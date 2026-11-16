@@ -29,3 +29,15 @@ Thumbs.db
 *.unitypackage
 # Claude Code per-machine settings
 .claude/settings.local.json
+
+# Asset Store packs stay out of git (too big for the LFS quota). Only folders listed here are tracked.
+# Art we actually use gets copied into Assets/_Project/Art/ (see docs/asset-packs.md).
+/PathOfTheLightKeeper/Assets/*
+!/PathOfTheLightKeeper/Assets/_Project/
+!/PathOfTheLightKeeper/Assets/_Project.meta
+!/PathOfTheLightKeeper/Assets/Scenes/
+!/PathOfTheLightKeeper/Assets/Scenes.meta
+!/PathOfTheLightKeeper/Assets/Settings/
+!/PathOfTheLightKeeper/Assets/Settings.meta
+!/PathOfTheLightKeeper/Assets/Welcome/
+!/PathOfTheLightKeeper/Assets/Welcome.meta
