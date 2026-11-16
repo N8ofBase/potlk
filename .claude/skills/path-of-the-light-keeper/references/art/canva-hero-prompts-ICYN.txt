@@ -1,0 +1,17 @@
+STYLE (same for every Hero):
+Stylized fantasy tabletop game character art, painted 3D look like a premium board game miniature brought to life, bold clean silhouette, rich but limited palette, soft studio light with warm rim light, full body visible head to feet with space around the figure, single character, centered, plain solid light gray background, no scenery, no text, no logo, no border.
+
+BRAWLER (Sapien, Power, crimson): A huge, broad-shouldered muscular humanoid bare-knuckle fighter with blue-gray skin. Closed iron bucket helm with rivets and a barred grille visor. One bronze shoulder pauldron, crossed brown leather straps over a bare chest, wide belt with round bronze medallions, tattered olive loincloth over pale gray wraps. Spiked leather wrist cuffs, spiked knuckles, spiked shin guards, bare feet with sandal straps. Crimson cloth accents. No weapon, fists only.
+
+CHAMPION (Lizerus, Power, gold): A tall green-scaled lizardfolk knight. Polished silver plate armor with gold trim, crested silver great helm with gold rivets and a T visor that shows a reptile snout, chainmail skirt, small leather pouch at the hip. Wooden heater shield rimmed in gold on one arm, short steel broadsword in the other hand. Bare clawed reptile feet. Noble, disciplined bearing.
+
+MAVERICK (Leyf, Charm, olive): A lean frog-like amphibian ranger with orange-gold skin, a wide frog face and large webbed feet. Olive green hood and padded ranger tunic, leather bandolier across the chest, quiver of black-fletched arrows on the back, maroon trousers rolled at the knee, knife at the belt. Holds a tall wrapped longbow with an arrow. Sharp-eyed, confident smirk.
+
+SOUL SEER (Dimoneesh, Energy, teal and violet): A slender mystic with deep violet skin and glowing eyes, wearing a deep black hood and flowing black robe with lavender trim and a lavender sash, gold collar with a blue gem, rolled scroll at the belt. Cloven hooves with pale lower legs. Holds a tall dark wooden staff topped with a glowing teal crystal. Calm, powerful presence.
+
+WHISPER (Melkin, Speed, slate): A small, stocky, child-height rogue about half the height of a human, fully hooded and masked in charcoal leather, only a dark visor slit showing. Fitted dark leather armor with buckles, coiled rope on one hip, small pouch, tall soft gray boots. Holds two curved dark daggers. Quick, crouched, shadowy.
+
+POSE LINES (add one to the end of a Hero prompt):
+Select: standing heroic ready pose, three-quarter view facing left, weapon in hand.
+Fight: dynamic attack pose mid-strike, three-quarter view facing left, motion and energy.
+Lose: fallen and defeated, kneeling or slumped on the ground, weapon dropped, head bowed.

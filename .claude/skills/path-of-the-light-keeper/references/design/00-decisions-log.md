@@ -1,0 +1,26 @@
+# Decisions log (newest truth wins)
+
+The design tabs in this folder are copies of the Google/Claude design doc. Parts of **01-design-overview-tab1.md** are older ideas that were later changed. Where this log and a tab disagree, **this log wins**.
+
+| Topic | Old idea in the doc | Current decision |
+|---|---|---|
+| Name | Crit Quest | Path of the Light Keeper, "A tale on Talus", Mandala Crest logo |
+| Castle Comet | 20 Corridors | A ring or hall that grows as you restore it. Teleportation crystals stand in a centered ring in the Courtyard. |
+| Inspire / Talk action on the map | An Inspire or Talk action in battle | Removed. 0 Life means the being is inspired and gives up. |
+| Abilities | Big lists in Ability trees | Use **02-abilities-current-N8-picks.md** (N8's Y/N calls, Nov 11). Each Focus slot at levels 1 and 3 offers 2 approved choices; the player picks 1. |
+| Role branches | Free picks | Each Role has 3 Focuses (branches); pick 1 ability from the 2 to 3 in your branch per slot. |
+| Removed moves | Help, Shove, Hide, Lifeform moves | Removed. |
+| Greedy | Greedy style | Renamed **Collector**. |
+| Styles | n/a | Serious, Silly, Shy, Smug. Chosen by 3 questions at wake-up. A Style adds one bonus answer to every talk; some beings like some Styles more. |
+| Starting abilities | Several | Level 1 Keeper starts with **1** ability (Farluck). |
+| Travel home | Teleport anywhere | Break a **Return Shard**, or use an **Icosa Crystal** (only in towns). Landing beams are one-way. |
+| Knocked out | Lose items | KO sends you home; your **Pack** stays where you fell and can be recovered **once**. |
+| Materials | Flat list | Materials have **tiers**. |
+| Cecil | Named at once | The farmer stays unnamed until you meet him at the farm. |
+| Bruxanna | Uses your name a lot | Uses your name **only in the greeting**. |
+| Scrap Yard | Always loot | No loot if the star isn't found. |
+| Plague gremlins | Green | Red and black, never green. |
+| Balance | Older numbers | Balance fixes from balance test 1 were adopted (see 08-balance-test-1.md and prototypes/sim). |
+| Dark side | Planned | Love side only for now. |
+| Starvos' return | Unclear how the story's Scorch fits the game | Starvos fell at The Scorch long ago. The Legion gathers energy from the Life Crystals and the Heart of Starvos to bring it back through the Fear Rift (N8, Nov 16). |
+| Timing vs the book | Not set | Leaning (not final): the Lightbringer is on Talus when the Hinon and Umatu Life Crystals are corrupted; the Keepers arrive a little before and during that time. The crystal corruption is still being written in Project Lightbringer, so ask N8 before writing how it happens (N8, Nov 16). |

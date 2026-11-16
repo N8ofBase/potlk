@@ -1,0 +1,22 @@
+# Path of the Light Keeper ("A tale on Talus")
+
+Unity C# port of the HTML and Godot prototypes. **Read `.claude/skills/path-of-the-light-keeper/references/00-canon-rules.md` first**, and use the `path-of-the-light-keeper` skill for any game work.
+
+- **Unity**: 6000.6.9f1 (Universal 2D). Don't upgrade uninvited.
+- **Project folder**: `PathOfTheLightKeeper/` (one level below the repo root). Game code is in `PathOfTheLightKeeper/Assets/_Project/`.
+- **Assemblies**: `LightKeeper.Core` (pure C#, no UnityEngine: HexGrid, dice, rules), `LightKeeper.Core.Tests` (edit-mode NUnit), `LightKeeper.Game` (MonoBehaviours, view, UI).
+- **Port order**: HexGrid ✅ → dice → battle rules and C&E → CPU AI → dialog runner → screens. Each step green before the next.
+
+## Tests
+From the repo root in PowerShell, with the Editor **closed**:
+```powershell
+$unity = "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe"
+& $unity -batchmode -projectPath .\PathOfTheLightKeeper -runTests -testPlatform EditMode -testResults .\TestResults\editmode.xml -logFile .\TestResults\editmode.log
+```
+Exit code 0 = pass. With the Editor open: Window → General → Test Runner → EditMode → Run All.
+
+Parity fixtures (`Core.Tests/Fixtures/hex.json`, `rng.json`) come from the prototypes. Regenerate when the prototype changes:
+```
+node tools/make_parity_fixtures.mjs .claude/skills/path-of-the-light-keeper/prototypes/html/hex-3v3.html PathOfTheLightKeeper/Assets/_Project/Core.Tests/Fixtures
+```
+Never edit fixtures or prototypes to make a test pass: the C# is wrong until proven otherwise.

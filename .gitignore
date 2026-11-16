@@ -1,0 +1,31 @@
+# Unity project lives in PathOfTheLightKeeper/ (one level down from the repo root)
+/PathOfTheLightKeeper/[Ll]ibrary/
+/PathOfTheLightKeeper/[Tt]emp/
+/PathOfTheLightKeeper/[Oo]bj/
+/PathOfTheLightKeeper/[Bb]uild/
+/PathOfTheLightKeeper/[Bb]uilds/
+/PathOfTheLightKeeper/[Ll]ogs/
+/PathOfTheLightKeeper/[Uu]ser[Ss]ettings/
+/PathOfTheLightKeeper/[Mm]emoryCaptures/
+/PathOfTheLightKeeper/[Rr]ecordings/
+/PathOfTheLightKeeper/TestResults/
+/TestResults/
+*.pidb.meta
+*.pdb.meta
+*.mdb.meta
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.slnx
+*.suo
+*.user
+*.userprefs
+.DS_Store
+Thumbs.db
+*.apk
+*.aab
+*.unitypackage
+# Claude Code per-machine settings
+.claude/settings.local.json

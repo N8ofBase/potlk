@@ -1,0 +1,1699 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farluck Battle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;1,400&family=Alegreya+SC:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Same field-journal look as the first hex prototype: one warm daylight parchment theme on purpose. */
+:root {
+  color-scheme: light;
+  --paper: #efe5cc; --paper-2: #e4d6b3; --ink: #2c2416; --ink-soft: #5d4f37; --rule: #c8b68c;
+  --ember: #b5462a; --gold: #c9922c; --sky: #3f6f8f; --leaf: #4f6b3a;
+  --display: "Alegreya SC", "Palatino Linotype", Georgia, serif;
+  --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+}
+html, body { min-height: 100%; }
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 24px; box-sizing: border-box;
+}
+*, *::before, *::after { box-sizing: border-box; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; text-wrap: balance; margin: 0; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 10px; }
+.top h1 { font-size: 1.6rem; letter-spacing: .02em; }
+.top .sub { color: var(--ink-soft); font-size: .95rem; }
+.lead { margin: 0 0 12px; max-width: 70ch; color: var(--ink-soft); }
+.card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: 6px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.card h2 { font-size: 1.15rem; }
+.card h3 { font-size: .92rem; color: var(--ink-soft); letter-spacing: .04em; }
+.note { font-size: .82rem; color: var(--ink-soft); margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 4px 12px; font-variant-numeric: tabular-nums; font-size: .9rem; }
+
+/* ---------- setup */
+.builders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 980px) { .builders { grid-template-columns: minmax(0, 1fr); } }
+.choices { display: flex; flex-wrap: wrap; gap: 5px; }
+.choices button { padding: 5px 10px; border: 1px solid var(--ink-soft); background: var(--paper); border-radius: 14px; cursor: pointer; font-size: .9rem; }
+.choices button[aria-pressed="true"] { background: var(--gold); border-color: #8a6416; }
+.abil { display: grid; gap: 5px; }
+.abil button { text-align: left; padding: 7px 10px; border: 1px solid var(--ink-soft); background: var(--paper); border-radius: 6px; cursor: pointer; font-size: .9rem; }
+.abil button[aria-pressed="true"] { background: var(--gold); border-color: #8a6416; }
+.abil small { display: block; color: var(--ink-soft); font-size: .8rem; }
+.abil button[aria-pressed="true"] small { color: var(--ink); }
+.setupFoot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+@media (max-width: 760px) { .setupFoot { grid-template-columns: minmax(0, 1fr); } }
+.combo-line { font-size: .88rem; }
+.combo-line b { font-family: var(--display); }
+.rv { font-size: .9rem; }
+.rv small { display: block; color: var(--ink-soft); }
+.btn { padding: 8px 12px; border: 1px solid var(--ink-soft); background: var(--paper); border-radius: 5px; cursor: pointer; font-weight: 500; }
+.btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.big { margin-top: 14px; padding: 11px 22px; font-size: 1.05rem; }
+button:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+
+/* ---------- battle */
+.wrap { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+@media (max-width: 900px) { .wrap { grid-template-columns: minmax(0, 1fr); } }
+.board { min-width: 0; background: #d7c79c; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; position: relative; }
+.board svg { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; }
+.caption { min-height: 76px; padding: 8px 12px; background: var(--paper); border-bottom: 3px solid var(--rule); font-size: .92rem; display: grid; gap: 2px; align-content: start; }
+.caption.mine { border-bottom-color: var(--gold); }
+.caption.rival { border-bottom-color: var(--ember); background: #f3e4d6; }
+.caption .who { color: var(--ink-soft); font-size: .85rem; }
+.caption .hd b { font-family: var(--display); font-size: 1.02rem; }
+.caption .ctl { display: flex; justify-content: flex-end; }
+.status { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; padding: 8px 12px; background: var(--paper-2); border-top: 1px solid var(--rule); font-size: .9rem; }
+.status b { font-family: var(--display); }
+.order { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip { padding: 1px 7px; border-radius: 10px; font-size: .76rem; border: 1px solid var(--rule); background: var(--paper); }
+.chip.A { border-color: var(--gold); }
+.chip.B { border-color: var(--ember); }
+.chip.now { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip.done { opacity: .5; }
+.side { display: grid; gap: 12px; min-width: 0; }
+.bar { height: 9px; background: #cdbd93; border-radius: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--gold); transition: width .3s; }
+.bar.B i { background: var(--ember); }
+.acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.acts button { padding: 7px 5px; border: 1px solid var(--ink-soft); background: var(--paper); border-radius: 5px; cursor: pointer; font-weight: 500; line-height: 1.15; font-size: .92rem; }
+.acts button small { display: block; font-size: .7rem; color: var(--ink-soft); font-weight: 400; }
+.acts button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.acts button[aria-pressed="true"] small { color: var(--paper-2); }
+.acts button:disabled { opacity: .42; cursor: default; }
+.acts .combo { grid-column: 1 / -1; background: #f6e3b0; border-color: #8a6416; }
+.pips { display: inline-flex; gap: 4px; vertical-align: middle; }
+.pip { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); }
+.pip.on { background: var(--gold); }
+.pipgap { width: 6px; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: .74rem; padding: 0 6px; border-radius: 8px; background: var(--paper); border: 1px solid var(--rule); }
+.tag.bad { border-color: var(--ember); color: #8a2e16; }
+.tag.good { border-color: var(--sky); color: #2b5068; }
+.roster { display: grid; gap: 6px; }
+.roster .unit { display: grid; gap: 3px; padding: 6px 8px; border-radius: 5px; background: var(--paper); border: 1px solid var(--rule); cursor: default; font-size: .86rem; }
+.roster .unit.now { outline: 2px solid var(--ink); }
+.roster .unit.out { opacity: .45; }
+.roster .unit .nm { display: flex; justify-content: space-between; gap: 6px; }
+.roster .unit .nm b { font-family: var(--display); }
+.roster h3 { margin-top: 2px; }
+.log { max-height: 260px; overflow-y: auto; font-size: .85rem; display: grid; gap: 3px; padding-right: 4px; }
+.log p { margin: 0; }
+.log .A { border-left: 3px solid var(--gold); padding-left: 6px; }
+.log .B { border-left: 3px solid var(--ember); padding-left: 6px; }
+.log .sys { color: var(--ink-soft); font-style: italic; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .8rem; color: var(--ink-soft); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; border: 1px solid #0003; }
+.banner { position: absolute; inset: 0; display: grid; place-items: center; background: #2c241699; padding: 16px; }
+.banner div { background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 18px 22px; text-align: center; display: grid; gap: 10px; max-width: 360px; }
+.banner h2 { font-size: 1.5rem; }
+.tip { position: fixed; z-index: 20; max-width: 300px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 6px; padding: 8px 10px; font-size: .84rem; box-shadow: 0 6px 18px #2c241640; pointer-events: none; display: grid; gap: 3px; }
+.tip b { font-family: var(--display); }
+.tip .t2 { color: var(--ink-soft); }
+.tip .ab { border-top: 1px solid var(--rule); padding-top: 3px; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+/* ---------- world-style battle screen (matches farluck-adventure.html) */
+body.inBattle { overflow: hidden; }
+#battleView { --role: #a8821f; --gold2: #c99a3c; --stone1: #2a231d; --stone2: #17120e; --barInk: #f3e6c8;
+  position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; background: #141010; font-family: Alegreya, Georgia, serif; }
+#battleView .frame { position: relative; flex: 1; min-height: 0; border: 10px solid var(--role); box-shadow: inset 0 0 0 2px #000, 0 0 0 2px #000; background: radial-gradient(ellipse at 50% 45%, #6f7a3e, #3c4422 70%, #22270f); }
+#battleView .frame::before { content: ""; position: absolute; inset: -6px; border: 2px solid var(--gold2); pointer-events: none; z-index: 6; border-radius: 2px; opacity: .85; }
+#battleView .corner { position: absolute; width: 46px; height: 46px; z-index: 7; pointer-events: none; }
+#battleView .corner svg { width: 100%; height: 100%; }
+.c-tl { left: -22px; top: -22px; } .c-tr { right: -22px; top: -22px; transform: scaleX(-1); } .c-bl { left: -22px; bottom: -22px; transform: scaleY(-1); } .c-br { right: -22px; bottom: -22px; transform: scale(-1, -1); }
+#board.stage { position: absolute; inset: 0; overflow: hidden; border: 0; border-radius: 0; background: none; }
+#board.stage svg#map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plateTop { position: absolute; left: 14px; top: 12px; z-index: 5; background: rgba(15, 10, 6, .78); border: 1px solid var(--gold2); border-radius: 8px; padding: 5px 12px; color: #f3e6c8; font-family: "Alegreya SC", serif; max-width: min(60%, 520px); }
+.plateTop b { display: block; font-size: 16px; }
+.plateTop .rnd { font-size: 13px; opacity: .9; }
+.plateTop .order { margin-top: 4px; }
+#battleView .chip { background: #2a221a; color: #f3e6c8; border-color: #6b5537; font-family: Alegreya, serif; }
+#battleView .chip.A { border-color: var(--gold2); } #battleView .chip.B { border-color: #b5462a; }
+#battleView .chip.now { background: var(--gold2); color: #22170d; border-color: #ffe2a0; }
+.hintStrip { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 5; max-width: min(640px, 88%); background: rgba(15, 10, 6, .78); color: #f3e6c8; border: 1px solid var(--gold2); border-radius: 8px; padding: 4px 12px; font-size: 14px; text-align: center; }
+.hintStrip:empty { display: none; }
+/* action text over the unit */
+#caption.bubble { position: absolute; z-index: 6; min-height: 0; max-width: min(380px, 80%); background: rgba(20, 14, 9, .9); color: #f6ead0; border: 1px solid var(--gold2); border-radius: 10px; padding: 7px 11px; font-size: 14.5px; line-height: 1.35; pointer-events: none; transform: translate(-50%, -100%); display: grid; gap: 2px; transition: opacity .2s; }
+#caption.bubble:empty { opacity: 0; }
+#caption.bubble.mine { border-color: var(--gold2); } #caption.bubble.rival { border-color: #b5462a; }
+#caption.bubble::after { content: ""; position: absolute; left: var(--tail, 50%); bottom: -7px; transform: translateX(-50%) rotate(45deg); width: 12px; height: 12px; background: rgba(20, 14, 9, .9); border-right: 1px solid var(--gold2); border-bottom: 1px solid var(--gold2); }
+#caption.bubble .hd b { font-family: "Alegreya SC", serif; color: #ffe2a0; }
+#caption.bubble .who { color: #cdb98e; font-size: 12px; }
+#caption.bubble b { color: #ffe2a0; }
+#caption.bubble .ctl { pointer-events: auto; display: flex; justify-content: flex-end; }
+/* turn pop-up beside the active Hero */
+.turnPop { position: absolute; z-index: 7; left: 0; top: 0; width: 0; height: 0; --rb: 46px; }
+.turnPop .rb { position: absolute; width: var(--rb); height: var(--rb); margin: calc(var(--rb) / -2) 0 0 calc(var(--rb) / -2); border-radius: 50%; padding: 0; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #4a3b2c, #1c140e 75%); border: 2px solid #c99a3c; box-shadow: 0 2px 6px #000a, inset 0 1px 0 #ffffff22; transition: transform .15s, box-shadow .15s, opacity .2s; animation: rbIn .25s ease-out both; animation-delay: calc(var(--i) * 30ms); }
+.turnPop .rb svg { width: 72%; height: 72%; pointer-events: none; }
+.turnPop .rb:hover, .turnPop .rb:focus-visible, .turnPop .rb.armed { transform: scale(1.22); z-index: 2; box-shadow: 0 0 0 3px #ffe2a088, 0 0 14px #ffd36a; outline: none; }
+.turnPop .rb[aria-pressed="true"] { background: radial-gradient(circle at 50% 35%, #ffe2a0, #c99a3c 75%); border-color: #fff3cf; }
+.turnPop .rb.off { filter: grayscale(1) brightness(.7); opacity: .55; cursor: default; }
+.turnPop .rb.combo { border-color: #6fc8e8; }
+.turnPop .rb .cd { position: absolute; right: -4px; bottom: -4px; min-width: 15px; height: 15px; border-radius: 8px; background: #2a1612; border: 1px solid #c99a3c; font: 10px/13px Alegreya, serif; color: #ffe2a0; }
+.turnPop.dim .rb:not([aria-pressed="true"]):not(:hover) { opacity: .5; }
+@keyframes rbIn { from { opacity: 0; transform: scale(.4); } }
+@media (max-height: 520px), (max-width: 760px) { .turnPop { --rb: 34px; } }
+/* phone landscape: one short bar row so the map keeps the screen; actions become icons (the ring has the words on tap) */
+@media (max-height: 520px) {
+  .hintStrip { font-size: 12px; padding: 3px 10px; }
+  #battleView .frame { border-width: 5px; } #battleView .corner { width: 26px; height: 26px; }
+  .hud2 { flex-wrap: nowrap; max-height: 74px; } .hud2 .sec { padding: 4px 8px; gap: 3px; } .hud2 .who { display: none; }
+  .hud2 .sec h4 { font-size: 10px; } .lifebar { min-width: 120px; height: 13px; } .lifebar span { font-size: 10px; line-height: 13px; }
+  .stg div { min-width: 22px; padding: 1px 2px; } .stg div b { font-size: 12px; }
+  .hud2 .acts { flex-wrap: nowrap; max-width: none; } .hud2 .acts button { padding: 3px; border-radius: 50%; } .hud2 .acts button > span:last-child { display: none; }
+  .hud2 .acts button .aic { width: 30px; height: 30px; border: 0; } .hud2 .acts button .aic svg { width: 22px; height: 22px; }
+  .icons { grid-template-columns: repeat(5, 34px); gap: 4px; } .ibtn { width: 34px; height: 34px; } .ibtn svg { width: 22px; height: 22px; }
+  .plateTop { padding: 3px 8px; } .plateTop b { font-size: 13px; }
+}
+.tip .use { margin-top: 4px; font: 13px "Alegreya SC", serif; color: #22170d; background: var(--gold2); border: 1px solid #8a6416; border-radius: 6px; padding: 4px 10px; justify-self: start; }
+.hud2 .acts button { display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+.hud2 .acts button .aic { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: #1c140e; border: 1px solid #c99a3c; display: grid; place-items: center; }
+.hud2 .acts button .aic svg { width: 19px; height: 19px; }
+.hud2 .acts button[aria-pressed="true"] .aic { background: #fff3cf; }
+/* rolling Crit Dice */
+.tray.gone { opacity: 0; transition: opacity .6s; }
+.tray { position: absolute; z-index: 5; display: flex; gap: 4px; transform: translate(-50%, -50%); pointer-events: none; }
+.die { --sz: var(--dz, 46px); width: var(--sz); height: var(--sz); position: relative; filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .6)); }
+.die.sm { --sz: calc(var(--dz, 46px) * .75); }
+.die svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.die.rolling { animation: tumble var(--t, 800ms) cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes tumble { 0% { transform: translate(var(--fx, -50px), -40px) rotate(-560deg) scale(.5); opacity: 0 } 15% { opacity: 1 } 60% { transform: translate(0, 4px) rotate(-30deg) scale(1.08) } 80% { transform: translate(0, 0) rotate(8deg) scale(.97) } 100% { transform: none } }
+.die.crit::after { content: ""; position: absolute; inset: -30%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 220, 120, .85), transparent); z-index: -1; animation: burst 1s ease-out forwards; }
+.die.fumble svg { filter: grayscale(.6) brightness(.7); }
+.die.fumble::after { content: ""; position: absolute; inset: -20%; border-radius: 50%; background: radial-gradient(closest-side, rgba(220, 30, 40, .7), transparent); z-index: -1; animation: burst 1s ease-out forwards; }
+@keyframes burst { 0% { transform: scale(.4); opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
+.die .lbl { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); font: 11px/1 "Alegreya SC", serif; color: #fff; text-shadow: 0 1px 2px #000, 0 0 3px #000; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .die.rolling { animation: none; } }
+/* bottom action bar */
+.hud2 { flex: 0 0 auto; min-height: 112px; display: flex; align-items: stretch; justify-content: safe center; background: linear-gradient(180deg, var(--stone1), var(--stone2)); border-top: 3px solid var(--role); box-shadow: inset 0 2px 0 var(--gold2); color: var(--barInk); font-family: "Alegreya SC", serif; overflow-x: auto; }
+.hud2 .sec { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 8px 12px; border-right: 2px solid #000; box-shadow: 1px 0 0 #3a2f25; }
+.hud2 .sec:first-child { border-left: 2px solid #000; }
+.hud2 .sec:last-child { border-right: 0; box-shadow: none; }
+.hud2 h4 { margin: 0; font-size: 11px; letter-spacing: .08em; color: #bfa77a; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+.hud2 .who { min-width: 150px; max-width: 210px; }
+.hud2 .who b { font-size: 15px; } .hud2 .who small { font-size: 12px; color: #cdb98e; font-family: Alegreya, serif; }
+.hud2 .tags .tag { background: #2a221a; color: #f3e6c8; border-color: #6b5537; font-family: Alegreya, serif; }
+.hud2 .tags .tag.bad { border-color: #b5462a; color: #f2a08a; } .hud2 .tags .tag.good { border-color: #6fa8c8; color: #a8d4f0; }
+.lifebar { position: relative; height: 16px; border: 1px solid #000; border-radius: 8px; background: #2a1612; overflow: hidden; box-shadow: inset 0 1px 2px #000; min-width: 170px; }
+.lifebar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#e0584a, #8a1e18); border-radius: 8px; transition: width .3s; }
+.lifebar span { position: relative; display: block; text-align: center; font: 11px/16px Alegreya, serif; color: #fff; text-shadow: 0 1px 1px #000; }
+.stg { display: grid; grid-template-columns: repeat(6, auto); gap: 4px; }
+.stg div { display: flex; flex-direction: column; align-items: center; min-width: 28px; padding: 2px 3px; border: 1px solid #6b5537; border-radius: 5px; background: #2a221a; font-size: 9px; color: #bfa77a; line-height: 1.1; }
+.stg div b { font: 600 15px/1.1 Alegreya, serif; color: var(--barInk); } .stg div.main { border-color: var(--gold2); box-shadow: 0 0 0 1px var(--gold2) inset; }
+.hud2 .pips { gap: 4px; } .hud2 .pip { border-color: #bfa77a; width: 10px; height: 10px; } .hud2 .pip.on { background: var(--gold2); border-color: #ffe2a0; }
+.hud2 .acts { display: flex; flex-wrap: wrap; gap: 5px; max-width: 520px; }
+.hud2 .acts button { font: 14px/1.1 "Alegreya SC", serif; color: var(--barInk); background: #3a2e24; border: 1px solid #6b5537; border-radius: 6px; padding: 5px 9px; cursor: pointer; text-align: center; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+.hud2 .acts button small { display: block; font: 10.5px/1.1 Alegreya, serif; color: #cdb98e; }
+.hud2 .acts button[aria-pressed="true"] { background: var(--gold2); color: #22170d; border-color: #ffe2a0; }
+.hud2 .acts button[aria-pressed="true"] small { color: #3a2a14; }
+.hud2 .acts button:disabled { opacity: .4; cursor: default; }
+.hud2 .acts .combo { background: #4a3a1e; border-color: var(--gold2); }
+.icons { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; }
+.ibtn { width: 44px; height: 44px; border: 2px solid #6b5537; border-radius: 8px; background: #120d0a; box-shadow: inset 0 0 10px #000; display: grid; place-items: center; cursor: pointer; padding: 0; color: #f3e6c8; position: relative; }
+.ibtn svg { width: 28px; height: 28px; }
+.ibtn:hover, .ibtn:focus-visible, .ibtn[aria-expanded="true"] { border-color: var(--gold2); outline: none; }
+.ibtn .n { position: absolute; right: 2px; bottom: 0; font: 10px Alegreya, serif; color: #ffe2a0; }
+/* parchment windows */
+.win { display: none; position: fixed; z-index: 15; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(520px, 94vw); max-height: 74vh; overflow: auto; background: linear-gradient(#f3e6c8, #e6d3a8); border: 3px solid #8a6a3a; border-radius: 12px; box-shadow: 0 0 0 2px #000, 0 20px 50px rgba(0, 0, 0, .7); padding: 12px 16px; color: #2b1d10; }
+.win.on { display: block; }
+.win h3 { display: flex; justify-content: space-between; align-items: center; font-family: "Alegreya SC", serif; margin-bottom: 8px; }
+.win h3 button { font: 13px "Alegreya SC", serif; background: #3a2e24; color: #f3e6c8; border: 1px solid #6b5537; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.win .log { max-height: 50vh; }
+#board .banner { z-index: 8; background: #0008; }
+#board .banner div { background: linear-gradient(#f3e6c8, #e6d3a8); border: 3px solid #8a6a3a; box-shadow: 0 0 0 2px #000, 0 20px 50px rgba(0, 0, 0, .7); }
+@media (max-width: 760px) {
+  #battleView .frame { border-width: 6px; } #battleView .corner { width: 30px; height: 30px; }
+  .hud2 { flex-wrap: wrap; justify-content: center; } .hud2 .sec { padding: 6px 8px; border-right: 0; box-shadow: none; } .hud2 .sec:first-child { border-left: 0; }
+  .hud2 .who { display: none; } .icons { grid-template-columns: repeat(5, 40px); } .ibtn { width: 40px; height: 40px; }
+  .plateTop { max-width: 70%; padding: 4px 8px; } .plateTop b { font-size: 14px; }
+}
+</style>
+
+<div class="top">
+  <h1>Light Keeper Sparring</h1>
+  <span class="sub">Path of the Light Keeper hex prototype 2 · three level 3 Heroes against three, with Combos</span>
+</div>
+
+<!-- ======================= setup -->
+<section id="setupView">
+  <p class="lead">Build three Light Keepers for a sparring bout on the Castle Comet. Each Hero follows <b>one Focus</b> of their Role and picks 1 of 2 abilities at level 1 and again at level 3. Each turn is <b>one free Move plus two actions</b>; you may Attack twice, but only one ability (or Combo) a round. Heroes with different Focuses can join their abilities into <b>Combos</b>.</p>
+  <div class="builders" id="builders"></div>
+  <div class="setupFoot">
+    <section class="card"><h3>Combos your team can make</h3><div id="myCombos"></div></section>
+    <section class="card"><h3>Rival Keepers (the computer)</h3><div id="rivalPreview"></div><div><button class="btn" id="rerollBtn" type="button">New rivals</button></div></section>
+  </div>
+  <button class="btn primary big" id="startBtn" type="button">Start the bout</button>
+</section>
+
+<!-- ======================= battle -->
+<section id="battleView" hidden>
+  <div class="frame" id="frame">
+    <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
+    <div class="stage" id="board">
+      <svg id="map" viewBox="0 0 768 395" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Hex map of the battlefield"></svg>
+      <div class="plateTop"><b id="bTitle">Sparring on the Comet</b><span class="rnd" id="status"></span><div class="order" id="order"></div></div>
+      <div class="caption bubble" id="caption"></div>
+      <div class="hintStrip" id="hint"></div>
+      <div class="turnPop" id="turnPop" hidden></div>
+    </div>
+  </div>
+  <div class="hud2" id="hud2">
+    <div id="actCard" style="display:contents">
+      <div class="sec who"><h4>Light Keeper</h4><b id="actName">Hero</b><small id="actSub"></small><div class="tags" id="actTags"></div></div>
+      <div class="sec"><h4>Stats</h4><div class="lifebar" id="actBarWrap"><i id="actBar"></i><span id="actLife"></span></div><div class="stg" id="actStats"></div></div>
+      <div class="sec"><h4>Actions <span class="pips" id="pips"></span></h4><div class="acts" id="acts"></div></div>
+    </div>
+    <div class="sec"><h4>Battle</h4><div class="icons">
+      <button type="button" class="ibtn" data-win="rosterWin" title="Heroes and foes" aria-label="Heroes and foes"><svg viewBox="0 0 32 32"><path d="M16 3 L27 7 V15 Q27 24 16 29 Q5 24 5 15 V7Z" fill="#7a2e1c" stroke="#e8c260" stroke-width="2"/><path d="M11 15 l4 4 l7 -8" stroke="#e8c260" stroke-width="2.5" fill="none"/></svg></button>
+      <button type="button" class="ibtn" data-win="logWin" title="Chronicle" aria-label="Chronicle"><svg viewBox="0 0 32 32"><rect x="7" y="5" width="18" height="22" rx="2" fill="#e6d3a8" stroke="#8a6a3a" stroke-width="2"/><path d="M11 11h10M11 15h10M11 19h7" stroke="#5a4630" stroke-width="1.8"/><circle cx="7" cy="7" r="3" fill="#c99a3c"/><circle cx="7" cy="25" r="3" fill="#c99a3c"/></svg></button>
+      <button type="button" class="ibtn" data-win="keyWin" title="Map key" aria-label="Map key"><svg viewBox="0 0 32 32"><polygon points="16,4 27,10 27,22 16,28 5,22 5,10" fill="#8aa04a" stroke="#e8c260" stroke-width="2"/><circle cx="16" cy="14" r="5" fill="#3f6b2f"/><rect x="15" y="18" width="2" height="5" fill="#5b4026"/></svg></button>
+      <button type="button" class="ibtn" data-win="paceWin" title="Computer speed" aria-label="Computer speed"><svg viewBox="0 0 32 32"><path d="M9 4h14M9 28h14M10 4 Q10 13 16 16 Q10 19 10 28 M22 4 Q22 13 16 16 Q22 19 22 28" stroke="#e8c260" stroke-width="2" fill="none"/><path d="M12 25 Q16 20 20 25Z" fill="#c99a3c"/></svg></button>
+      <button type="button" class="ibtn" data-win="helpWin" title="How to play" aria-label="How to play"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#3a2e24" stroke="#e8c260" stroke-width="2"/><text x="16" y="22" text-anchor="middle" font-size="17" font-family="Alegreya SC, serif" fill="#f3e6c8">?</text></svg></button>
+    </div></div>
+  </div>
+  <div class="win" id="rosterWin" role="dialog" aria-label="Heroes and foes"><h3>Heroes and foes <button type="button" data-close>Close</button></h3><div class="roster" id="rosters"></div></div>
+  <div class="win" id="logWin" role="dialog" aria-label="Chronicle"><h3>Chronicle <button type="button" data-close>Close</button></h3><div class="log" id="log" aria-live="polite"></div></div>
+  <div class="win" id="keyWin" role="dialog" aria-label="Map key"><h3>Map key <button type="button" data-close>Close</button></h3>
+    <div class="legend">
+      <span><i style="background:#a8b05a"></i>Grass</span>
+      <span><i style="background:#4f6b3a"></i>Trees: cover +2, 2 to enter</span>
+      <span><i style="background:#c9ae74"></i>Hill: +1 to hit from above, 2 to climb</span>
+      <span><i style="background:#9c8562"></i>Dry creek: 2 to enter</span>
+      <span><i style="background:#7c7468"></i>Rocks: block moving and sight</span>
+      <span><i style="background:#8a6a3c"></i>Fence: blocks moving, cover +2 behind it</span>
+    </div>
+    <p class="note" style="margin-top:8px">Hover (or tap) any Hero or foe to see their stats and what is affecting them.</p></div>
+  <div class="win" id="paceWin" role="dialog" aria-label="Computer speed"><h3>Computer speed <button type="button" data-close>Close</button></h3><div class="choices" id="paceChoices"></div><p class="note" style="margin-top:8px">Step by step waits for you to press Next after each thing a foe does.</p></div>
+  <div class="win" id="helpWin" role="dialog" aria-label="How to play"><h3>How to play <button type="button" data-close>Close</button></h3>
+    <p>Each turn you get <b>one free Move plus two actions</b>. You may Attack twice, but only one ability (or Combo) a round.</p>
+    <p>Press an action in the bar, then tap a lit hex or a circled target. Hover a button or a Hero for a reminder.</p>
+    <p>Your <b>Crit Dice</b> roll on the field: a D20 to hit (beat the target's Defense), then the damage dice. A natural 20 is a crit and doubles the damage dice. A natural 1 misses and brings a Calamity.</p>
+    <p>Trees give cover, hills give +1 to hit from above, rocks block sight. The Chronicle keeps every roll.</p></div>
+</section>
+
+<div class="tip" id="tip" hidden></div>
+
+<script>
+// ============================================================ rules data
+const LIFEFORMS = { Dimoneesh: { def: 1, E: 1 }, Leyf: { E: 1, S: 1 }, Lizerus: { def: 1, P: 1 }, Melkin: { S: 1, C: 1 }, Sapien: { P: 1, C: 1 } };
+const ROLES = {
+  Brawler:     { life: 40, grow: 4, P: 1, S: 1, main: 'P', wRange: 1, weapon: 'Fists', color: '#7a2232', branches: ['Que Bao', 'Fury', 'Bedrock'] },
+  Champion:    { life: 33, grow: 5, def: 1, P: 2, E: 1, main: 'P', wRange: 1, weapon: 'Blade', color: '#a8913a', branches: ['Honor', 'Sacred', 'Oath'] },
+  Maverick:    { life: 30, grow: 4, S: 1, C: 2, main: 'C', wRange: 8, weapon: 'Stringbow', color: '#5e6a3e', branches: ['Sharpsight', 'Trickster', 'Wayfinder'] },
+  'Soul Seer': { life: 30, grow: 4, E: 2, S: 1, main: 'E', wRange: 4, weapon: 'Staff spark', color: '#3f7480', branches: ['Mender', 'Sound', 'Nature'] },
+  Whisper:     { life: 30, grow: 4, S: 1, C: 1, dmg: 1, main: 'S', wRange: 1, weapon: 'Daggers', color: '#4a4a63', branches: ['Wind', 'Shadow', 'Blade'] },
+};
+const STATN = { P: 'Power', E: 'Energy', S: 'Speed', C: 'Charm' };
+const TIER_CD = { 1: 1, 3: 2 };
+
+// Each Focus slot (level 1 and level 3) offers the 2 abilities N8 approved on Nov 11 (tab "Updated abilities").
+// A slot is named "<Focus> <level>"; Combos pair slots, so either pick counts.
+const FAMS = [];
+const F = (role, branch, tier, versions) => FAMS.push({ role, branch, tier, fam: `${branch} ${tier}`, versions: versions.map(v => ({ role, branch, tier, fam: `${branch} ${tier}`, kind: 'foe', ...v })) });
+F('Brawler', 'Que Bao', 1, [
+  { name: 'Suplex', range: 1, stat: 'P', dmg: [1, 8], on: { last: 1 }, t: 'Slam the foe down: 1d8+P, and it acts last next round.' },
+  { name: 'Body Slam', range: 1, stat: 'P', dmg: [1, 10], t: 'A plain, heavy slam: 1d10+P.' }]);
+F('Brawler', 'Que Bao', 3, [
+  { name: 'Crushing Hug', range: 1, stat: 'P', dmg: [2, 6], on: { hit: [-2, 1] }, t: '2d6+P, and the foe is -2 to hit on its next turn.' },
+  { name: 'Calming Hug', range: 1, stat: 'C', dmg: [1, 6], on: { root: 2 }, t: '1d6+C. The foe can’t move for 2 rounds.' }]);
+F('Brawler', 'Fury', 1, [
+  { name: 'Hammer Fist', range: 1, stat: 'P', dmg: [1, 8], critMin: 18, t: '1d8+P that crits on 18 to 20.' },
+  { name: 'Rushing Crush', range: 1, stat: 'S', dmg: [2, 6], self: { def: [-2, 1] }, t: '2d6+S, but you are -2 Defense until your next turn.' }]);
+F('Brawler', 'Fury', 3, [
+  { name: 'Fury Flurry', kind: 'attacks', n: 3, hitMod: -3, t: 'Three Fists attacks, each rolled to hit at -3.' },
+  { name: 'Focused Fury', kind: 'attacks', n: 1, hitMod: 3, extraDie: 1, t: 'One Fists attack at +3 to hit with an extra die (2d6+P).' }]);
+F('Brawler', 'Bedrock', 1, [
+  { name: 'Sky Crash', leap: 4, stat: 'S', dmg: [1, 4], on: { hit: [-1, 1] }, t: 'Jump up to 4 hexes to a foe, then 1d4+S; it is -1 to hit on its next turn.' },
+  { name: 'Jump Punch', leap: 2, stat: 'P', dmg: [1, 8], t: 'Jump up to 2 hexes to a foe, then 1d8+P.' }]);
+F('Brawler', 'Bedrock', 3, [
+  { name: 'Second Wind', kind: 'self', self: { heal: [1, 6, 'E'], defUp: [2, 2] }, t: 'Heal 1d6+E and get +2 Defense for 2 rounds.' },
+  { name: 'Thick Skin', kind: 'self', self: { defUp: [3, 2] }, t: '+3 Defense for 2 rounds.' }]);
+
+F('Champion', 'Honor', 1, [
+  { name: 'Mighty Strike', range: 1, stat: 'P', dmg: [1, 10], t: 'A two-handed swing: 1d10+P.' },
+  { name: 'Guard Strike', range: 1, stat: 'P', dmg: [1, 6], self: { defUp: [1, 1] }, t: '1d6+P, and you get +1 Defense until your next turn.' }]);
+F('Champion', 'Honor', 3, [
+  { name: 'Shield Bash', range: 1, stat: 'P', dmg: [1, 8], on: { knock: 1, last: 1 }, t: '1d8+P, knock the foe back 1 hex, and it acts last next round.' },
+  { name: 'Shield Wall', kind: 'aura', radius: 1, self: { defUp: [1, 2] }, t: 'You and allies next to you get +1 Defense for 2 rounds.' }]);
+F('Champion', 'Sacred', 1, [
+  { name: 'Holy Spark', range: 4, stat: 'E', dmg: [1, 8], on: { hit: [-1, 1] }, t: '1d8+E at range 4; the foe is -1 to hit for 1 round.' },
+  { name: 'Mending Light', kind: 'ally', range: 4, self: { heal: [2, 6, 'E'] }, t: 'Heal an ally (or yourself) within 4 for 2d6+E.' }]);
+F('Champion', 'Sacred', 3, [
+  { name: 'Weaken', range: 4, stat: 'E', dmg: [1, 6], on: { weak: [2, 2] }, t: '1d6+E at range 4; the foe deals 2 less for 2 rounds.' },
+  { name: 'Expose', range: 4, stat: 'C', on: { def: [-2, 2] }, t: 'Charm roll at range 4: the foe is -2 Defense for 2 rounds.' }]);
+F('Champion', 'Oath', 1, [
+  { name: 'Refresh', kind: 'ally', range: 2, self: { heal: [2, 6, 'C'] }, t: 'Heal an ally (or yourself) within 2 for 2d6+C.' },
+  { name: 'Vigor', kind: 'self', self: { defUp: [1, 2], hitUp: [1, 2] }, t: '+1 Defense and +1 to hit for 2 rounds.' }]);
+F('Champion', 'Oath', 3, [
+  { name: 'Sworn Strike', range: 2, stat: 'C', dmg: [2, 6], t: '2d6+C to a foe within 2.' },
+  { name: 'Rally', kind: 'aura', radius: 2, self: { hitUp: [1, 2] }, t: 'You and allies within 2 get +1 to hit for 2 rounds.' }]);
+
+F('Maverick', 'Sharpsight', 1, [
+  { name: 'Long Shot', range: 10, stat: 'C', dmg: [1, 8], noCover: true, t: 'Stringbow 1d8+C out to 10 hexes, ignoring cover.' },
+  { name: 'Pierce', range: 8, stat: 'C', dmg: [1, 6], on: { root: 1 }, t: 'Stringbow 1d6+C; the foe can’t move on its next turn.' }]);
+F('Maverick', 'Sharpsight', 3, [
+  { name: 'Flight', kind: 'fly', fly: 3, shot: [1, 8, 'S'], t: 'Fly up to 3 hexes, then take a free 1d8+S shot.' },
+  { name: 'Quick Shot', range: 8, stat: 'S', dmg: [1, 6], hits: 2, hitMod: -2, t: 'Two stringbow shots of 1d6+S, each at -2 to hit.' }]);
+F('Maverick', 'Trickster', 1, [
+  { name: 'Mock', range: 4, stat: 'C', on: { charm: [-2, 2], hit: [-1, 2] }, t: 'Charm roll at range 4: the foe is -2 Charm and -1 to hit for 2 rounds.' },
+  { name: 'Sly Shot', range: 8, stat: 'C', dmg: [1, 6], on: { hit: [-1, 2] }, t: 'Stringbow 1d6+C; the foe is -1 to hit for 2 rounds.' }]);
+F('Maverick', 'Trickster', 3, [
+  { name: 'Tangle Bola', range: 4, stat: 'C', dmg: [1, 4], on: { root: 2 }, t: '1d4+C at range 4; the foe can’t move for 2 rounds.' },
+  { name: 'Weighted Bola', range: 3, stat: 'P', dmg: [1, 8], on: { exposed: 1, slow: [3, 1] }, t: '1d8+P at range 3; the foe is knocked down and -3 Speed next round.' }]);
+F('Maverick', 'Wayfinder', 1, [
+  { name: 'Venom Shot', range: 8, stat: 'E', dmg: [1, 6], on: { dot: [1, 3] }, t: 'Stringbow 1d6+E; the foe loses 1 Life a turn for 3 turns.' },
+  { name: 'Numbing Dart', range: 4, stat: 'C', on: { move: [-2, 2], slow: [2, 2] }, t: 'Charm roll at range 4: the foe is Move -2 and Speed -2 for 2 rounds.' }]);
+F('Maverick', 'Wayfinder', 3, [
+  { name: 'Snare', range: 4, stat: 'C', dmg: [1, 6], on: { exposed: 1, root: 1 }, t: '1d6+C at range 4; the foe is knocked down and can’t move on its next turn.' },
+  { name: 'Stop Shot', range: 4, stat: 'E', dmg: [1, 8], on: { root: 2 }, t: '1d8+E at range 4; the foe can’t move for 2 rounds.' }]);
+
+F('Soul Seer', 'Mender', 1, [
+  { name: 'Life Thread', range: 4, stat: 'E', dmg: [1, 6], mendAlly: [1, 6], t: '1d6+E at range 4, and your most hurt ally within 4 heals 1d6 if it hits.' },
+  { name: 'Wither Touch', range: 2, stat: 'E', dmg: [1, 10], t: '1d10+E to a foe within 2.' }]);
+F('Soul Seer', 'Mender', 3, [
+  { name: 'Gust', range: 4, stat: 'S', dmg: [2, 6], on: { knock: 1 }, t: '2d6+S at range 4, and the foe is pushed back 1 hex.' },
+  { name: 'Cleansing Breeze', kind: 'aura', radius: 2, self: { heal: [1, 4], cleanse: true }, t: 'You and allies within 2 heal 1d4 and shake off holds, poison and penalties.' }]);
+F('Soul Seer', 'Sound', 1, [
+  { name: 'Shriek', range: 4, stat: 'E', dmg: [1, 6], on: { last: 1 }, t: '1d6+E at range 4; the foe acts last next round.' },
+  { name: 'Rumble', range: 2, stat: 'P', dmg: [1, 10], t: 'A low, heavy tone: 1d10+P at range 2.' }]);
+F('Soul Seer', 'Sound', 3, [
+  { name: 'Mind Spike', range: 4, stat: 'E', dmg: [1, 6], on: { hit: [-2, 2] }, t: '1d6+E at range 4; the foe is -2 to hit for 2 rounds.' },
+  { name: 'Shatter Blast', kind: 'burst', radius: 1, stat: 'C', dmg: [2, 6], t: 'Every foe next to you takes 2d6+C.' }]);
+F('Soul Seer', 'Nature', 1, [
+  { name: 'Bramble Shield', kind: 'ally', range: 4, self: { thorns: 2 }, t: 'For 2 rounds, foes that hit an ally (or you) within 4 take 1d6.' },
+  { name: 'Thorn Shot', range: 4, stat: 'S', dmg: [1, 6], on: { move: [-1, 2] }, t: '1d6+S at range 4; the foe is Move -1 for 2 rounds.' }]);
+F('Soul Seer', 'Nature', 3, [
+  { name: 'Root Grip', range: 4, stat: 'S', on: { root: 2, def: [-1, 2] }, t: 'Speed roll at range 4: the foe can’t move for 2 rounds and is -1 Defense.' },
+  { name: 'Vine Lash', range: 4, stat: 'E', dmg: [1, 8], on: { pull: 1, root: 1 }, t: '1d8+E at range 4; pull the foe 1 hex closer, and it can’t move on its next turn.' }]);
+
+F('Whisper', 'Wind', 1, [
+  { name: 'Double Strike', range: 1, stat: 'S', dmg: [1, 4], hits: 2, t: 'Two quick hits of 1d4+S.' },
+  { name: 'Speed Strike', range: 1, stat: 'S', dmg: [1, 6], self: { moveNow: 2 }, t: '1d6+S, and you get +2 Move for the rest of this turn.' }]);
+F('Whisper', 'Wind', 3, [
+  { name: 'Pressing Wind', range: 2, stat: 'P', dmg: [1, 10], on: { knock: 2 }, t: '1d10+P at range 2, and the foe is pushed back 2 hexes.' },
+  { name: 'Tailwind', kind: 'aura', radius: 2, self: { moveUp: [2, 2] }, t: 'You and allies within 2 get +2 Move for 2 rounds.' }]);
+F('Whisper', 'Shadow', 1, [
+  { name: 'Shade', kind: 'self', self: { defUp: [3, 2] }, t: 'Wrap yourself in shadow: +3 Defense for 2 rounds.' },
+  { name: 'Shadow Stab', range: 1, stat: 'E', dmg: [1, 8], allyBonus: 2, t: '1d8+E, and +2 to hit if one of your allies is next to the foe.' }]);
+F('Whisper', 'Shadow', 3, [
+  { name: 'Fade Strike', range: 1, stat: 'C', dmg: [2, 6], fadeAfter: 4, t: '2d6+C, then vanish and reappear up to 4 hexes away.' },
+  { name: 'Ambush', blink: 3, stat: 'S', dmg: [1, 8], on: { exposed: 1 }, t: 'Step to a foe within 3, strike 1d8+S, and knock it down.' }]);
+F('Whisper', 'Blade', 1, [
+  { name: 'Weak Spot', range: 4, stat: 'C', dmg: [1, 4], on: { mark: 2, def: [-1, 2] }, t: 'Charm roll at range 4: 1d4+C, and the foe is Marked and -1 Defense for 2 rounds.' },
+  { name: 'Throwing Knife', range: 4, stat: 'P', dmg: [1, 8], critMin: 19, t: '1d8+P at range 4; crits on 19 to 20.' }]);
+F('Whisper', 'Blade', 3, [
+  { name: 'Knife Fan', kind: 'burst', radius: 2, max: 3, stat: 'P', dmg: [1, 6], t: '1d6+P to up to 3 foes within 2.' },
+  { name: 'Hidden Dagger', range: 1, stat: 'S', dmg: [2, 8], t: '2d8+S.' }]);
+const famOf = (role, branch, tier) => FAMS.find(x => x.role === role && x.branch === branch && x.tier === tier);
+
+// Combos: levels 1 and 3 (tab "Combos: all levels"). Each pairs two slots; either pick in a slot counts.
+// The partner must be within 4 hexes of the leader. Combo dice add no stat; the hit roll uses the leader's main stat +2 for teamwork.
+const COMBOS = [
+  { name: 'Snare and Slam', pair: ['Trickster 3', 'Que Bao 1'], range: 4, dice: [[3, 8]], on: { stun: 1 }, t: 'The bola trips the foe into the slam: 3d8 at range 4, and the foe loses its next turn.' },
+  { name: 'Hammerfall', pair: ['Bedrock 1', 'Honor 3'], range: 4, dice: [[3, 6]], on: { exposed: 1 }, t: 'Leap in and slam together: 3d6 to a foe within 4, and it is knocked down.' },
+  { name: 'Skyfall', pair: ['Sharpsight 3', 'Honor 1'], range: 4, dice: [[3, 8]], on: { root: 1 }, t: 'The Maverick lifts the Champion and drops them on a foe within 4: 3d8, and it can’t move on its next turn.' },
+  { name: 'Inescapable', pair: ['Que Bao 3', 'Wind 3'], range: 4, adjTo: 'Que Bao 3', dice: [[2, 8]], on: { held: [[[1, 6]], 2] }, t: 'The wind pins the hold: 2d8 to a foe next to the Brawler; it is held for 2 rounds and takes 1d6 at the start of its turns.' },
+  { name: 'Eclipse', pair: ['Shadow 1', 'Sacred 3'], range: 4, dice: [[2, 8]], on: { def: [-2, 2] }, t: '2d8 at range 4, and the foe is -2 Defense for 2 rounds.' },
+  { name: 'Rootbind', pair: ['Wayfinder 3', 'Nature 3'], range: 4, dice: [[2, 6]], on: { held: [[[1, 6]], 2] }, t: '2d6 at range 4; the foe is held for 2 rounds and takes 1d6 at the start of its turns.' },
+  { name: 'Sanctuary', pair: ['Oath 1', 'Mender 3'], kind: 'party', heal: [[2, 6]], self: { defUp: [1, 1] }, t: 'Your whole party heals 2d6 plus the leader’s main stat and gets +1 Defense until their next turn.' },
+  { name: 'Piercing Truth', pair: ['Sharpsight 1', 'Blade 1'], range: 8, sure: true, dice: [[2, 8]], on: { mark: 2 }, t: 'A shot that can’t miss: 2d8 at range 8, and the foe is Marked for 2 rounds.' },
+  { name: 'Thorned Bulwark', pair: ['Bedrock 3', 'Nature 1'], kind: 'guard', holder: 'Bedrock 3', self: { defUp: [2, 2], thorns: 2, thornsN: 2 }, t: 'For 2 rounds the Brawler gets +2 Defense, and foes that hit the Brawler take 2d6.' },
+  { name: 'Vanishing Slam', pair: ['Shadow 3', 'Fury 1'], range: 4, dice: [[2, 8]], critMin: 18, t: 'The Whisper slips the Brawler behind a foe within 4: 2d8 that crits on 18 to 20.' },
+  { name: 'Storm Surge', pair: ['Fury 3', 'Wind 1'], range: 4, adjEither: true, hits: 4, dice: [[1, 6]], critMin: 18, t: 'Four quick hits of 1d6 on a foe next to either Hero; each one crits on 18 to 20.' },
+  { name: 'Mind Games', pair: ['Trickster 1', 'Sound 3'], range: 4, dice: [[2, 6]], on: { hit: [-3, 2] }, t: '2d6 at range 4, and the foe is -3 to hit for 2 rounds.' },
+  { name: 'Battle Hymn', pair: ['Sound 1', 'Oath 3'], kind: 'burst', radius: 1, dice: [[1, 8]], aura: { radius: 3, self: { hitUp: [2, 2] } }, t: 'Every foe next to the leader takes 1d8, and allies within 3 get +2 to hit for 2 rounds.' },
+  { name: 'Lifelight', pair: ['Sacred 1', 'Mender 1'], kind: 'lifelight', range: 4, heal: [[3, 6]], payback: [[2, 6]], t: 'An ally within 4 heals 3d6, and the foe that last hit them takes 2d6.' },
+  { name: 'Venom Fan', pair: ['Wayfinder 1', 'Blade 3'], kind: 'burst', radius: 3, max: 3, dice: [[1, 8]], on: { dot: [1, 3] }, t: 'Poisoned knives: up to 3 foes within 3 take 1d8 each and lose 1 Life a turn for 3 turns.' },
+];
+
+// ============================================================ map: a mirror-fair sparring field
+// . grass  T trees  H hill  C dry creek  R rocks  F fence
+const MAP = [
+  'TT..R.....R..TT',
+  'T....T...T....T',
+  '...F...H...F...',
+  '...F..HHH..F...',
+  '.T....CHC....T.',
+  '......C.C......',
+  '..R...C.C...R..',
+  '.T..T..C..T..T.',
+  '....TT...TT....',
+  'R.....R.R.....R',
+];
+const START = { A: [[1, 3], [0, 5], [1, 7]], B: [[13, 3], [14, 5], [13, 7]] };
+const COLS = MAP[0].length, ROWS = MAP.length;
+const TER = {
+  '.': { cost: 1, fill: '#a9a85c' }, T: { cost: 2, cover: true, fill: '#919d55' }, H: { cost: 2, high: true, fill: '#c9ae74' },
+  C: { cost: 2, fill: '#9c8562' }, R: { block: true, sight: true, fill: '#a0a060' }, F: { block: true, lowCover: true, fill: '#a9a85c' },
+};
+const ter = (c, r) => (MAP[r] && TER[MAP[r][c]]) || TER['.'];
+const HS = 30, HW = HS * 1.5, HH = Math.sqrt(3) * HS * 0.62;
+const OX = 40, OY = 46;
+function center(c, r) { return [OX + c * HW, OY + r * HH + (c & 1 ? HH / 2 : 0)]; }
+function toCube(c, r) { const x = c, z = r - (c - (c & 1)) / 2; return [x, -x - z, z]; }
+function fromCube(x, y, z) { return [x, z + (x - (x & 1)) / 2]; }
+function dist(a, b) { const A = toCube(...a), B = toCube(...b); return Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), Math.abs(A[2] - B[2])); }
+const DIRS = [[[+1, 0], [+1, -1], [0, -1], [-1, -1], [-1, 0], [0, +1]], [[+1, +1], [+1, 0], [0, -1], [-1, 0], [-1, +1], [0, +1]]];
+function neighbors(c, r) { return DIRS[c & 1].map(([dc, dr]) => [c + dc, r + dr]).filter(([x, y]) => x >= 0 && y >= 0 && x < COLS && y < ROWS); }
+function cubeRound(x, y, z) {
+  let rx = Math.round(x), ry = Math.round(y), rz = Math.round(z);
+  const dx = Math.abs(rx - x), dy = Math.abs(ry - y), dz = Math.abs(rz - z);
+  if (dx > dy && dx > dz) rx = -ry - rz; else if (dy > dz) ry = -rx - rz; else rz = -rx - ry;
+  return [rx, ry, rz];
+}
+function line(a, b) {
+  const n = dist(a, b), A = toCube(...a), B = toCube(...b), out = [];
+  for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; out.push(fromCube(...cubeRound(A[0] + (B[0] - A[0]) * t + 1e-6, A[1] + (B[1] - A[1]) * t + 1e-6, A[2] + (B[2] - A[2]) * t - 2e-6))); }
+  return out;
+}
+function sight(a, b) {
+  const L = line(a, b); let cover = false;
+  for (let i = 1; i < L.length - 1; i++) { const t = ter(...L[i]); if (t.sight) return { ok: false }; if ((t.lowCover || t.cover) && dist(L[i], b) === 1) cover = true; }
+  if (ter(...b).cover) cover = true;
+  return { ok: true, cover: cover && dist(a, b) > 1 };
+}
+
+// ============================================================ state + helpers
+const G = { team: [], rivals: [], units: [], round: 0, order: [], turn: 0, mode: null, over: false, busy: true, pace: 'normal', floats: [], beams: [], autoA: false };
+const $ = id => document.getElementById(id);
+const rng = n => 1 + Math.floor(Math.random() * n);
+const rollDice = list => list.reduce((s, [n, d]) => { for (let i = 0; i < n; i++) s += rng(d); return s; }, 0);
+const diceTxt = list => list.map(([n, d]) => `${n}d${d}`).join('+');
+const avgDice = list => list.reduce((s, [n, d]) => s + n * (d + 1) / 2, 0);
+const key = (c, r) => c + ',' + r;
+const pos = u => [u.c, u.r];
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const rds = n => n === 1 ? '1 round' : `${n} rounds`;
+const occupied = (c, r, except) => G.units.find(u => u.alive && u !== except && u.c === c && u.r === r);
+const cur = () => G.order[G.turn];
+const enemiesOf = u => G.units.filter(x => x.alive && x.team !== u.team);
+const alliesOf = u => G.units.filter(x => x.alive && x.team === u.team);
+const stat = (u, k) => Math.max(0, (u.st[k] || 0) + (k === 'C' && u.fx.charm ? u.fx.charm[0] : 0));
+const timed = (t, [v, d]) => [v, d + (t === cur() ? 1 : 0)]; // a buff on the Hero whose turn it is lasts through their next turns too
+const strip = s => s.replace(/<[^>]+>/g, '');
+const abOf = (sp, tier) => famOf(sp.role, sp.branch, tier).versions[tier === 1 ? sp.a1 : sp.a3];
+const famsOf = sp => [famOf(sp.role, sp.branch, 1).fam, famOf(sp.role, sp.branch, 3).fam];
+const PACE = { slow: 1.8, normal: 1, fast: .35, step: 1 };
+let reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let contResolve = null;
+async function beat(ms, major) {
+  if (G.pace === 'step' && major && !G.autoA) { $('caption').insertAdjacentHTML('beforeend', '<div class="ctl"><button class="btn primary" id="contBtn" type="button">Next ▸</button></div>'); placeCaption(G.capU); $('contBtn').onclick = () => contResolve && contResolve(); $('contBtn').focus({ preventScroll: true }); return new Promise(res => { contResolve = () => { contResolve = null; res(); }; }); }
+  return sleep(ms * PACE[G.pace]);
+}
+
+// ============================================================ heroes
+function defaultSpec(lf, role, branch, a1 = 0, a3 = 0) { return { lf, role, branch, a1, a3, l2: ROLES[role].main }; }
+function randomSpec() {
+  const lfs = Object.keys(LIFEFORMS), roles = Object.keys(ROLES);
+  const role = roles[rng(5) - 1];
+  return defaultSpec(lfs[rng(5) - 1], role, ROLES[role].branches[rng(3) - 1], rng(2) - 1, rng(2) - 1);
+}
+function teamCombos(specs) {
+  const out = [];
+  for (let i = 0; i < specs.length; i++) for (let j = i + 1; j < specs.length; j++) {
+    const a = famsOf(specs[i]), b = famsOf(specs[j]);
+    for (const C of COMBOS) if ((a.includes(C.pair[0]) && b.includes(C.pair[1])) || (a.includes(C.pair[1]) && b.includes(C.pair[0]))) out.push({ C, i, j });
+  }
+  return out;
+}
+function randomRivals() {
+  for (let k = 0; k < 400; k++) { const t = [randomSpec(), randomSpec(), randomSpec()]; if (new Set(t.map(s => s.role)).size >= 2 && teamCombos(t).length) return t; }
+  return [randomSpec(), randomSpec(), randomSpec()];
+}
+function buildUnit(sp, team, i) {
+  const R = ROLES[sp.role], L = LIFEFORMS[sp.lf], st = {};
+  for (const k of 'PESC') st[k] = (R[k] || 0) + (L[k] || 0);
+  st[sp.l2] += 1;
+  const [c, r] = START[team][i];
+  const life = R.life + 2 * R.grow;
+  return { id: team + i, team, sp, role: sp.role, lf: sp.lf, branch: sp.branch, name: '', alive: true, c, r, life, max: life,
+    def: 10 + (L.def || 0) + (R.def || 0), st, main: R.main, wRange: R.wRange, weapon: R.weapon, roleDmg: R.dmg || 0, color: R.color,
+    abs: [abOf(sp, 1), abOf(sp, 3)], cd: [0, 0], fx: {}, actions: 0, freeMove: false, abUsed: false, spent: false };
+}
+function nameTeam(list, word) {
+  const count = {}; list.forEach(u => count[u.role] = (count[u.role] || 0) + 1);
+  const seen = {}; list.forEach(u => { seen[u.role] = (seen[u.role] || 0) + 1; u.name = `${word} ${u.role}${count[u.role] > 1 ? ' ' + seen[u.role] : ''}`; });
+}
+
+// ============================================================ setup screen
+function builderHTML(sp, i) {
+  const R = ROLES[sp.role];
+  const chips = (k, list, label = x => x) => `<div class="choices">${list.map(v => `<button type="button" data-slot="${i}" data-k="${k}" data-v="${v}" aria-pressed="${sp[k] === v}">${label(v)}</button>`).join('')}</div>`;
+  const abList = tier => famOf(sp.role, sp.branch, tier).versions.map((a, n) => `<button type="button" data-slot="${i}" data-k="${tier === 1 ? 'a1' : 'a3'}" data-v="${n}" aria-pressed="${(tier === 1 ? sp.a1 : sp.a3) === n}"><b>${a.name}</b><small>${a.t}${rangeTxt(a)} · rests ${rds(TIER_CD[tier])}</small></button>`).join('');
+  const u = buildUnit(sp, 'A', i);
+  return `<section class="card">
+    <h2>Hero ${i + 1}: ${sp.lf} ${sp.role}</h2>
+    <h3>Lifeform</h3>${chips('lf', Object.keys(LIFEFORMS))}
+    <h3>Role</h3>${chips('role', Object.keys(ROLES))}
+    <h3>Focus</h3>${chips('branch', R.branches)}
+    <h3>Level 1 ability · pick 1 of 2</h3><div class="abil">${abList(1)}</div>
+    <h3>Level 3 ability · pick 1 of 2</h3><div class="abil">${abList(3)}</div>
+    <h3>Level 2 · +1 to</h3>${chips('l2', ['P', 'E', 'S', 'C'], k => STATN[k])}
+    <div class="row"><span>Life <b>${u.max}</b></span><span>Defense <b>${u.def}</b></span>${'PESC'.split('').map(k => `<span>${STATN[k]} <b>${u.st[k]}</b></span>`).join('')}<span>Move <b>${3 + u.st.S}</b></span><span>${u.weapon} 1d6+${u.main}${u.roleDmg ? '+1' : ''}, range ${u.wRange}</span></div>
+  </section>`;
+}
+function rangeTxt(a) {
+  if (a.kind === 'self') return ' · on yourself';
+  if (a.kind === 'aura') return a.radius === 1 ? ' · you and allies next to you' : ` · you and allies within ${a.radius}`;
+  if (a.kind === 'fly' || a.kind === 'attacks') return '';
+  if (a.leap) return ` · jump ${a.leap}`;
+  if (a.blink) return ` · step ${a.blink}`;
+  return a.range ? ` · range ${a.range}` : '';
+}
+function renderSetup() {
+  $('builders').innerHTML = G.team.map(builderHTML).join('');
+  const mine = teamCombos(G.team);
+  $('myCombos').innerHTML = mine.length ? mine.map(({ C, i, j }) => `<p class="combo-line"><b>${C.name}</b> · Hero ${i + 1} + Hero ${j + 1} (${C.pair.join(' + ')})<br><span class="note">${C.t}</span></p>`).join('')
+    : '<p class="note">No Combos yet. A Combo pairs two Focus slots on different Heroes (either pick in a slot counts), for example Honor 3 with Bedrock 1 (Hammerfall) or Oath 1 with Mender 3 (Sanctuary).</p>';
+  $('rivalPreview').innerHTML = G.rivals.map(sp => `<div class="rv"><b>${sp.lf} ${sp.role}</b> · ${sp.branch}<small>${abOf(sp, 1).name}, ${abOf(sp, 3).name}</small></div>`).join('')
+    + `<p class="note">Their Combos: ${teamCombos(G.rivals).map(x => x.C.name).join(', ') || 'none'}</p>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-slot]'); if (!b) return;
+  const sp = G.team[+b.dataset.slot], k = b.dataset.k, v = b.dataset.v;
+  if (k === 'role') { sp.role = v; sp.branch = ROLES[v].branches[0]; sp.a1 = 0; sp.a3 = 0; sp.l2 = ROLES[v].main; }
+  else if (k === 'branch') { sp.branch = v; sp.a1 = 0; sp.a3 = 0; }
+  else if (k === 'a1' || k === 'a3') sp[k] = +v;
+  else sp[k] = v;
+  renderSetup();
+});
+$('rerollBtn').onclick = () => { G.rivals = randomRivals(); renderSetup(); };
+$('startBtn').onclick = () => startBout();
+
+// ============================================================ dice, Calamities, Enhancements
+function d20(u, lines) {
+  let r = rng(20);
+  if (r === 1 && u.fx.lucky) { u.fx.lucky--; lines.push(`Lucky Star: ${u.name} rerolls the 1.`); r = rng(20); }
+  if (u.fx.curse) { u.fx.curse = false; if (r >= 2 && r <= 9) { lines.push(`Die Curse turns the ${r} into a 1.`); r = 1; } }
+  if (u.fx.bless) { u.fx.bless = false; if (r >= 11 && r <= 19) { lines.push(`Die Blessing turns the ${r} into a 20.`); r = 20; } }
+  return r;
+}
+function calamity(u) {
+  const n = rng(12);
+  const T = {
+    1: ['Die Curse', 'the next D20 counts any 2 to 9 as a 1', () => u.fx.curse = true],
+    2: ['Butterfingers', '-3 on the next attack roll', () => u.fx.fumble = 1],
+    3: ['Twisted Ankle', 'Move -2 for the rest of the bout', () => u.fx.ankle = 2],
+    4: ['Shaken', '-2 Charm for the rest of the bout', () => u.st.C -= 2],
+    5: ['Winded', 'loses an action on the next turn', () => u.fx.winded = 1],
+    6: ['Off Balance', 'falls down: the next attack on them is +2', () => u.fx.exposed = 1],
+    7: ['Tangled Gear', 'both abilities rest 2 more rounds', () => u.cd = u.cd.map(x => x + 2)],
+    8: ['Wild Swing', 'embarrassing, but nothing else', () => {}],
+    9: ['Rattled', '-1 to hit for 2 rounds', () => u.fx.hit = timed(u, [-1, 2])],
+    10: ['Dropped Guard', '-1 Defense for 2 rounds', () => u.fx.def = timed(u, [-1, 2])],
+    11: ['Slow Start', '-3 Speed next round', () => u.fx.slow = [3, 1]],
+    12: ['Stumble', 'the rest of this turn is lost', () => { if (cur() === u) u.actions = 0; }],
+  }[n];
+  T[2]();
+  return `<span style="color:#8a2e16">Calamity ${n}, ${T[0]}: ${u.name} ${T[1]}.</span>`;
+}
+function enhancement(u) {
+  const n = rng(12);
+  const T = {
+    1: ['Second Wind', 'heals 1d6+E', () => healUnit(u, rng(6) + stat(u, 'E'))], 2: ['Fleet Foot', 'Move +2 for the bout', () => u.fx.fleet = 2],
+    3: ['Keen Edge', '+1 damage die for the bout', () => u.fx.keen = 1], 4: ['Steady Heart', '+2 Charm for the bout', () => u.st.C += 2],
+    5: ['Stone Skin', 'Defense +1 for the bout', () => u.def++], 6: ['Clear Mind', 'both abilities are ready', () => u.cd = [0, 0]],
+    7: ['Rally', '+1 to hit for the bout', () => u.fx.rally = 1], 8: ['Far Sight', 'ranges +2 for the bout', () => u.fx.far = 2],
+    9: ['Lucky Star', 'one free reroll of a 1', () => u.fx.lucky = (u.fx.lucky || 0) + 1], 10: ['Light Step', 'rough ground costs 1', () => u.fx.light = true],
+    11: ['Second Breath', '+1 action this turn', () => { if (cur() === u) u.actions++; }], 12: ['Die Blessing', 'the next D20 counts 11 to 19 as a 20', () => u.fx.bless = true],
+  }[n];
+  T[2]();
+  return `<span style="color:#7a560f">Enhancement ${n}, ${T[0]}: ${u.name} ${T[1]}.</span>`;
+}
+
+// ============================================================ combat core
+function flanked(t, att) {
+  const adj = G.units.filter(x => x.alive && x.team === att.team && dist(pos(x), pos(t)) === 1);
+  if (adj.length < 2) return false;
+  const N = neighbors(t.c, t.r).map(([c, r]) => key(c, r));
+  const idx = adj.map(f => N.indexOf(key(f.c, f.r)));
+  return idx.some(i => idx.includes((i + 3) % 6));
+}
+function mods(att, tgt, statKey, o = {}) {
+  const parts = []; let sum = 0;
+  const add = (n, label) => { if (n) { sum += n; parts.push(`${n > 0 ? '+' : ''}${n} ${label}`); } };
+  if (statKey) add(stat(att, statKey), STATN[statKey]);
+  add(o.hitMod || 0, o.hitLabel || 'ability');
+  if (ter(att.c, att.r).high && !ter(tgt.c, tgt.r).high) add(1, 'high ground');
+  if (att.fx.hitUp) add(att.fx.hitUp[0], 'rallied');
+  if (att.fx.hit) add(att.fx.hit[0], 'shaken');
+  if (att.fx.rally) add(1, 'Rally');
+  if (att.fx.fumble) add(-3, 'Butterfingers');
+  if (flanked(tgt, att)) add(2, 'flanking');
+  if (tgt.fx.mark && tgt.team !== att.team) add(2, 'Marked');
+  if (o.allyBonus && alliesOf(att).some(a => a !== att && dist(pos(a), pos(tgt)) === 1)) add(o.allyBonus, 'ally close');
+  let def = tgt.def; const dp = [];
+  const dadd = (n, label) => { if (n) { def += n; dp.push(`${n > 0 ? '+' : ''}${n} ${label}`); } };
+  if (tgt.fx.defUp) dadd(tgt.fx.defUp[0], 'guarded');
+  if (tgt.fx.def) dadd(tgt.fx.def[0], 'weakened');
+  if (!o.noCover && dist(pos(att), pos(tgt)) > 1 && sight(pos(att), pos(tgt)).cover) dadd(2, 'cover');
+  if (tgt.fx.exposed) dadd(-2, 'knocked down');
+  return { sum, parts, def, dp };
+}
+function hitP(att, tgt, sp = {}) {
+  const m = mods(att, tgt, sp.statKey, sp);
+  const need = m.def - m.sum; // must beat Defense: roll > need
+  return clamp(20 - need, Math.max(1, 21 - (sp.critMin || 20)), 19) / 20;
+}
+function healUnit(t, n) { const before = t.life; t.life = Math.min(t.max, t.life + n); return t.life - before; }
+function floatOn(u, text, cls) {
+  const f = { id: u.id, text, cls }; G.floats.push(f); draw();
+  setTimeout(() => { G.floats = G.floats.filter(x => x !== f); draw(); }, 1500 * PACE[G.pace] + 200);
+}
+function hurt(t, n, src) {
+  const notes = [];
+  if (src && src.team !== t.team) t.lastHitBy = src;
+  t.life = Math.max(0, t.life - n);
+  floatOn(t, '-' + n, 'dmg');
+  if (t.life === 0) { t.alive = false; t.out = 'ko'; notes.push(`${t.name} is inspired and gives up`); }
+  if (src && src.alive && t.fx.thorns) { const d = rollDice([[t.fx.thornsN || 1, 6]]); notes.push(`thorns sting ${src.name} for ${d}`); const r = hurt(src, d, null); notes.push(...r); }
+  return notes;
+}
+function barbs(att) {
+  if (!att.fx.barbs) return null;
+  const d = rollDice(att.fx.barbs.dice); const n = hurt(att, d, null);
+  return `Thorned Bulwark bites ${att.name} for ${d}${n.length ? ' · ' + n.join(' · ') : ''}.`;
+}
+// One attack (or roll-only effect when sp.dice is empty). Returns { hit, lines }.
+async function strike(att, tgt, sp) {
+  const res = { hit: false, lines: [] };
+  for (let i = 0; i < (sp.hits || 1); i++) {
+    if (!tgt.alive || !att.alive) break;
+    const b = barbs(att); if (b) res.lines.push(b);
+    if (!att.alive) break;
+    const m = mods(att, tgt, sp.statKey, sp);
+    const r = d20(att, res.lines);
+    att.fx.fumble = 0;
+    await showRoll(att, tgt, [{ s: 20, v: r, cls: r === 1 && !sp.sure ? 'fumble' : (r !== 1 && r >= (sp.critMin || 20) ? 'crit' : ''), lbl: 'to hit' }]);
+    const total = r + m.sum, crit = r !== 1 && r >= (sp.critMin || 20), hit = sp.sure || (r !== 1 && (crit || total > m.def));
+    G.beams = [{ a: pos(att), b: pos(tgt), team: att.team }];
+    let line = `${sp.label} → ${tgt.name}: rolled <b>${r}</b>${m.parts.length ? ' ' + m.parts.join(' ') : ''} = ${total} vs Defense ${m.def}${m.dp.length ? ' (' + m.dp.join(', ') + ')' : ''}`;
+    if (tgt.fx.exposed) tgt.fx.exposed = 0;
+    if (r === 1 && !sp.sure) { res.lines.push(line + ' · <b>natural 1, miss</b>'); floatOn(tgt, 'miss', 'miss'); res.lines.push(calamity(att)); continue; }
+    if (!hit) { res.lines.push(line + ' · <b>miss</b>'); floatOn(tgt, 'miss', 'miss'); continue; }
+    res.hit = true;
+    if (!sp.dice) { res.lines.push(line + ` · <b>${crit ? 'CRIT' : 'it works'}</b>`); if (crit) res.lines.push(enhancement(att)); continue; }
+    let dice = sp.dice.map(d => [...d]);
+    if (att.fx.keen) dice[0][0] += 1;
+    if (sp.extraDie) dice[0][0] += sp.extraDie;
+    if (crit) dice = dice.map(([n, s]) => [n * 2, s]);
+    const add = (sp.dmgStat ? stat(att, sp.dmgStat) : 0) + (sp.bonus || 0) + (att.fx.dmgUp ? att.fx.dmgUp[0] : 0) - (att.fx.weak ? att.fx.weak[0] : 0);
+    const dl = rollList(dice); if (dl.length) dl[0].lbl = 'damage'; await showRoll(att, tgt, dl, true);
+    let dmg = Math.max(1, dl.reduce((t, d) => t + d.v, 0) + add);
+    let gnote = '';
+    if (tgt.fx.guard && dmg > 1) { dmg -= 1; delete tgt.fx.guard; gnote = ' (Defend took 1 off)'; }
+    const notes = hurt(tgt, dmg, att);
+    res.lines.push(line + ` · <b>${crit ? 'CRIT! ' : 'Hit, '}${dmg} damage</b>${gnote}${notes.length ? ' · ' + notes.join(' · ') : ''}`);
+    if (crit) res.lines.push(enhancement(att));
+    await sleep(reduce ? 0 : 120);
+  }
+  return res;
+}
+const weaponSpec = u => ({ label: u.weapon, dice: [[1, 6]], statKey: u.main, dmgStat: u.main, bonus: u.roleDmg });
+
+// ---------- effects
+function applyOn(src, t, on) {
+  const n = []; if (!on || !t.alive) return n;
+  const fx = t.fx;
+  if (on.weak) { fx.weak = timed(t, on.weak); n.push(`deals ${on.weak[0]} less for ${rds(on.weak[1])}`); }
+  if (on.hit) { fx.hit = timed(t, on.hit); n.push(`${on.hit[0]} to hit for ${rds(on.hit[1])}`); }
+  if (on.def) { fx.def = timed(t, on.def); n.push(`${on.def[0]} Defense for ${rds(on.def[1])}`); }
+  if (on.dot) { fx.dot = timed(t, on.dot); n.push(`loses ${on.dot[0]} Life a turn for ${on.dot[1]} turns`); }
+  if (on.held) { fx.held = { dice: on.held[0], dur: on.held[1] }; fx.root = Math.max(fx.root || 0, on.held[1]); n.push(`held for ${rds(on.held[1])} (${diceTxt(on.held[0])} each turn)`); }
+  if (on.root) { fx.root = Math.max(fx.root || 0, on.root); n.push(`can’t move for ${rds(on.root)}`); }
+  if (on.stun) { fx.stun = Math.max(fx.stun || 0, on.stun); n.push(on.stun > 1 ? `can’t act for ${on.stun} turns` : 'loses the next turn'); }
+  if (on.last) { fx.last = true; n.push('acts last next round'); }
+  if (on.exposed) { fx.exposed = 1; n.push('knocked down (next attack on it +2)'); }
+  if (on.slow) { fx.slow = [...on.slow]; n.push(`Speed -${on.slow[0]}`); }
+  if (on.move) { fx.move = timed(t, on.move); n.push(`Move ${on.move[0]}`); }
+  if (on.charm) { fx.charm = timed(t, on.charm); n.push(`${on.charm[0]} Charm`); }
+  if (on.talk) { fx.talk = (fx.talk || 0) + on.talk; n.push(`+${on.talk} to Talk it down`); }
+  if (on.barbs) { fx.barbs = { dice: on.barbs[0], dur: on.barbs[1] }; n.push(`each attack it makes costs it ${diceTxt(on.barbs[0])}`); }
+  if (on.mark) { fx.mark = timed(t, [2, on.mark]); n.push(`Marked for ${rds(on.mark)} (allies +2 to hit it)`); }
+  if (on.knock) n.push(shove(src, t, on.knock, +1));
+  if (on.pull) n.push(shove(src, t, on.pull, -1));
+  return n.filter(Boolean);
+}
+function shove(src, t, steps, dir) {
+  let moved = 0;
+  for (let s = 0; s < steps; s++) {
+    const d0 = dist(pos(src), pos(t));
+    const N = neighbors(t.c, t.r).filter(([c, r]) => dist(pos(src), [c, r]) === d0 + dir && !ter(c, r).block && !occupied(c, r) && !(c === src.c && r === src.r));
+    if (!N.length) break;
+    [t.c, t.r] = N[0]; moved++;
+  }
+  return moved ? `${dir > 0 ? 'pushed back' : 'pulled in'} ${moved} hex${moved > 1 ? 'es' : ''}` : (dir > 0 ? 'can’t be pushed (something solid is behind)' : 'can’t be pulled');
+}
+function cleanse(t) {
+  const bad = [];
+  for (const k of ['dot', 'held', 'root', 'weak', 'charm', 'barbs', 'slow', 'exposed']) if (t.fx[k]) { delete t.fx[k]; bad.push(k); }
+  for (const k of ['hit', 'def', 'move']) if (t.fx[k] && t.fx[k][0] < 0) { delete t.fx[k]; bad.push(k); }
+  return bad.length ? 'their penalties' : '';
+}
+function buff(c, t, s) {
+  if (!s || !t.alive) return [];
+  const p = [];
+  if (s.heal || s.healFlat) { const n = s.healFlat || (rollDice([[s.heal[0], s.heal[1]]]) + (s.heal[2] ? stat(c, s.heal[2]) : 0)); const got = healUnit(t, n); p.push(`heals ${got}`); if (got) floatOn(t, '+' + got, 'heal'); }
+  if (s.cleanse) { const had = cleanse(t); if (had) p.push(`shakes off ${had}`); }
+  if (s.defUp) { if (!t.fx.defUp || t.fx.defUp[0] <= s.defUp[0]) t.fx.defUp = timed(t, s.defUp); p.push(`+${s.defUp[0]} Defense for ${rds(s.defUp[1])}`); }
+  if (s.def) { t.fx.def = timed(t, s.def); p.push(`${s.def[0]} Defense until the next turn`); }
+  if (s.dmgUp) { t.fx.dmgUp = timed(t, s.dmgUp); p.push(`+${s.dmgUp[0]} damage for ${rds(s.dmgUp[1])}`); }
+  if (s.hitUp) { t.fx.hitUp = timed(t, s.hitUp); p.push(`+${s.hitUp[0]} to hit for ${rds(s.hitUp[1])}`); }
+  if (s.moveUp) { t.fx.moveUp = timed(t, s.moveUp); p.push(`+${s.moveUp[0]} Move for ${rds(s.moveUp[1])}`); }
+  if (s.moveNow) { t.fx.moveNow = s.moveNow; p.push(`+${s.moveNow} Move this turn`); }
+  if (s.thorns) { t.fx.thorns = s.thorns + (t === cur() ? 1 : 0); t.fx.thornsN = s.thornsN || 1; p.push(`wrapped in thorns (${t.fx.thornsN}d6) for ${rds(s.thorns)}`); }
+  return p.length ? [`${t.name}: ${p.join(', ')}.`] : [];
+}
+function mostHurt(u, R) { return alliesOf(u).filter(x => dist(pos(x), pos(u)) <= R && x.life < x.max).sort((a, b) => a.life / a.max - b.life / b.max)[0]; }
+
+// ---------- reach and targets
+function moveRange(u) { if (u.fx.root) return 0; return Math.max(1, 3 + stat(u, 'S') + (u.fx.fleet || 0) - (u.fx.ankle || 0) + (u.fx.moveUp ? u.fx.moveUp[0] : 0) + (u.fx.move ? u.fx.move[0] : 0) + (u.fx.moveNow || 0)); }
+function reachable(u, budget) {
+  const best = new Map([[key(u.c, u.r), 0]]), prev = new Map(), q = [[0, u.c, u.r]];
+  while (q.length) {
+    q.sort((a, b) => a[0] - b[0]); const [d, c, r] = q.shift();
+    for (const [nc, nr] of neighbors(c, r)) {
+      const t = ter(nc, nr); if (t.block || occupied(nc, nr, u)) continue;
+      const nd = d + (u.fx.light ? 1 : t.cost); if (nd > budget) continue;
+      if (nd < (best.get(key(nc, nr)) ?? 99)) { best.set(key(nc, nr), nd); prev.set(key(nc, nr), key(c, r)); q.push([nd, nc, nr]); }
+    }
+  }
+  best.delete(key(u.c, u.r)); return { best, prev };
+}
+function pathTo(R, u, c, r) { const path = []; let k = key(c, r); while (k && k !== key(u.c, u.r)) { path.unshift(k.split(',').map(Number)); k = R.prev.get(k); } return path; }
+const inReach = (u, f, R) => { const d = dist(pos(u), pos(f)); return d <= R && (d === 1 || sight(pos(u), pos(f)).ok); };
+function weaponRange(u) { return u.wRange + (u.wRange > 1 ? (u.fx.far || 0) : 0); }
+function weaponTargets(u) { return enemiesOf(u).filter(f => inReach(u, f, weaponRange(u))); }
+function landing(u, f, n) {
+  if (dist(pos(u), pos(f)) === 1) return pos(u);
+  let best = null;
+  for (const [c, r] of neighbors(f.c, f.r)) { if (ter(c, r).block || occupied(c, r, u)) continue; const d = dist(pos(u), [c, r]); if (d <= n && (!best || d < best[2])) best = [c, r, d]; }
+  return best && [best[0], best[1]];
+}
+function flyHexes(u, n) {
+  const out = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const d = dist(pos(u), [c, r]); if (d >= 1 && d <= n && !ter(c, r).block && !occupied(c, r)) out.push([c, r]); }
+  return out;
+}
+function abTargets(u, a) {
+  if (a.kind === 'self' || a.kind === 'aura') return [u];
+  if (a.kind === 'burst') return burstFoes(u, a.radius, a.max).length ? [u] : [];
+  if (a.kind === 'attacks') return weaponTargets(u);
+  if (a.kind === 'ally') return alliesOf(u).filter(x => dist(pos(u), pos(x)) <= a.range);
+  if (a.kind === 'fly') return flyHexes(u, a.fly);
+  const R = a.range > 1 ? a.range + (u.fx.far || 0) : a.range;
+  const foes = (a.leap || a.blink) ? enemiesOf(u).filter(f => landing(u, f, a.leap || a.blink)) : enemiesOf(u).filter(f => inReach(u, f, R));
+  if (a.kind === 'foeOrAlly') return [...foes, ...alliesOf(u).filter(x => dist(pos(u), pos(x)) <= a.range)];
+  return foes;
+}
+function burstFoes(u, radius, max) { const f = enemiesOf(u).filter(e => inReach(u, e, radius)).sort((a, b) => a.life - b.life); return max ? f.slice(0, max) : f; }
+function talkTargets(u) { return []; } // map Talk removed (N8, Nov 12): at 0 Life a Hero or foe is inspired and gives up
+function talkChance(u, f) { const need = 10 + stat(f, 'C') - stat(u, 'C') - (f.fx.talk || 0); return clamp(21 - need, 1, 19) / 20; }
+function famReady(u, fam) { const i = u.abs.findIndex(a => a.fam === fam); return i >= 0 && !u.cd[i] ? i : -1; }
+function comboList(u) {
+  const out = [];
+  for (const C of COMBOS) for (let s = 0; s < 2; s++) {
+    if (u.abUsed) continue;
+    const i = famReady(u, C.pair[s]); if (i < 0) continue;
+    for (const p of alliesOf(u)) { if (p === u || p.fx.stun || p.spent || dist(pos(p), pos(u)) > 4) continue; const j = famReady(p, C.pair[1 - s]); if (j >= 0) out.push({ C, partner: p, i, j }); }
+  }
+  return out;
+}
+function holderOf(u, K, slot) { return u.abs[K.i].fam === slot ? u : K.partner; }
+function comboTargets(u, K) {
+  const C = K.C;
+  if (C.kind === 'party') return [u];
+  if (C.kind === 'guard') return [holderOf(u, K, C.holder)];
+  if (C.kind === 'burst') return burstFoes(u, C.radius, C.max).length ? [u] : [];
+  if (C.kind === 'lifelight') return alliesOf(u).filter(x => dist(pos(u), pos(x)) <= C.range && x.life < x.max);
+  const R = C.range > 1 ? C.range + (u.fx.far || 0) : 1;
+  return enemiesOf(u).filter(f => {
+    if (C.adjTo) return dist(pos(holderOf(u, K, C.adjTo)), pos(f)) === 1;
+    if (C.adjEither) return dist(pos(u), pos(f)) === 1 || dist(pos(K.partner), pos(f)) === 1;
+    return inReach(u, f, R) && dist(pos(K.partner), pos(f)) <= 6;
+  });
+}
+const comboInstant = C => C.kind === 'party' || C.kind === 'guard' || C.kind === 'burst';
+
+// ---------- doing things (shared by you and the computer)
+async function walk(u, path) { for (const [c, r] of path) { u.c = c; u.r = r; draw(); await sleep(reduce ? 0 : 150 * Math.min(1.4, PACE[G.pace])); } }
+async function hop(u, c, r) { u.c = c; u.r = r; draw(); await sleep(reduce ? 0 : 220); }
+function terrainNote(c, r) { const t = ter(c, r); return t.cover ? ' (into the trees: cover +2)' : t.high ? ' (onto the hill: +1 to hit from above)' : ''; }
+async function perform(u, a, tgt) {
+  const i = u.abs.indexOf(a); if (i >= 0) u.cd[i] = TIER_CD[a.tier] + 1;
+  u.abUsed = true;
+  const L = [];
+  if (a.kind === 'burst') {
+    L.push(`<b>${a.name}</b>`);
+    for (const f of burstFoes(u, a.radius, a.max)) {
+      const res = await strike(u, f, { label: a.name, dice: [a.dmg], statKey: a.stat, dmgStat: a.stat });
+      L.push(...res.lines);
+      if (res.hit && f.alive && a.on) { const n = applyOn(u, f, a.on); if (n.length) L.push(`${f.name}: ${n.join(', ')}.`); }
+    }
+  } else if (a.kind === 'self' || a.kind === 'aura') {
+    const grp = a.kind === 'self' ? [u] : alliesOf(u).filter(x => dist(pos(x), pos(u)) <= a.radius);
+    L.push(`<b>${a.name}</b>`);
+    for (const t of grp) L.push(...buff(u, t, a.self));
+  } else if (a.kind === 'ally' || (a.kind === 'foeOrAlly' && tgt.team === u.team)) {
+    G.beams = tgt === u ? [] : [{ a: pos(u), b: pos(tgt), team: u.team, heal: true }];
+    L.push(`<b>${a.name}</b> → ${tgt === u ? 'self' : tgt.name}`);
+    L.push(...buff(u, tgt, a.kind === 'ally' ? a.self : { heal: a.heal }));
+  } else if (a.kind === 'fly') {
+    const [c, r] = tgt; await hop(u, c, r);
+    L.push(`<b>${a.name}</b>: ${u.name} ${a.name === 'Fade' ? 'vanishes and reappears' : 'flies'} ${terrainNote(c, r) || 'to a new spot'}.`);
+    if (a.self) L.push(...buff(u, u, a.self));
+    if (a.shot) {
+      const T = weaponTargets(u).sort((x, y) => x.life - y.life)[0];
+      if (T) { const res = await strike(u, T, { label: 'Free shot', dice: [[a.shot[0], a.shot[1]]], statKey: a.shot[2], dmgStat: a.shot[2] }); L.push(...res.lines); }
+      else L.push('No foe in range for the free shot.');
+    }
+  } else if (a.kind === 'attacks') {
+    L.push(`<b>${a.name}</b>`);
+    for (let k = 0; k < a.n && tgt.alive && u.alive; k++) { const res = await strike(u, tgt, { ...weaponSpec(u), label: `${u.weapon} ${k + 1}`, hitMod: a.hitMod, hitLabel: a.name, extraDie: a.extraDie }); L.push(...res.lines); }
+  } else {
+    if (a.leap || a.blink) { const spot = landing(u, tgt, a.leap || a.blink); if (spot[0] !== u.c || spot[1] !== u.r) { await hop(u, ...spot); L.push(`${u.name} ${a.leap ? 'leaps' : 'steps through the shadows'} next to ${tgt.name}.`); } }
+    const res = await strike(u, tgt, { label: a.name, dice: a.dmg ? [a.dmg] : null, statKey: a.stat, dmgStat: a.stat, hits: a.hits, hitMod: a.hitMod, hitLabel: a.name, critMin: a.critMin, noCover: a.noCover, allyBonus: a.allyBonus });
+    L.push(...res.lines);
+    if (res.hit && tgt.alive && a.on) { const n = applyOn(u, tgt, a.on); if (n.length) L.push(`${tgt.name}: ${n.join(', ')}.`); }
+    if (res.hit && a.mendAlly) { const m = mostHurt(u, 4); if (m) L.push(...buff(u, m, { heal: a.mendAlly })); }
+    if (a.self) { const s = { ...a.self }; if (!res.hit) delete s.heal; L.push(...buff(u, u, s)); }
+    if (a.fadeAfter && u.alive) {
+      let best = null;
+      for (const [c, r] of flyHexes(u, a.fadeAfter)) { const v = at(u, c, r, () => spotVal(u) - (enemiesOf(u).some(e => dist(pos(e), [c, r]) === 1) ? 2 : 0)); if (!best || v > best.v) best = { v, c, r }; }
+      if (best) { await hop(u, best.c, best.r); L.push(`${u.name} vanishes and reappears${terrainNote(best.c, best.r) || ' a few hexes away'}.`); }
+    }
+  }
+  return L;
+}
+async function performCombo(u, K, t) {
+  const { C, partner, i, j } = K;
+  u.cd[i] = TIER_CD[u.abs[i].tier] + 1; partner.cd[j] = TIER_CD[partner.abs[j].tier] + 1;
+  u.abUsed = true;
+  const already = G.order.indexOf(partner) < G.turn;
+  partner.spent = true;
+  const L = [`<b>Combo: ${C.name}</b> · ${u.abs[i].name} + ${partner.name}’s ${partner.abs[j].name}`];
+  const team = { statKey: u.main, hitMod: 2, hitLabel: 'teamwork' };
+  if (C.kind === 'party') {
+    G.beams = [];
+    const n = rollDice(C.heal) + stat(u, u.main);
+    for (const x of alliesOf(u)) L.push(...buff(u, x, { healFlat: n, defUp: C.self.defUp }));
+  } else if (C.kind === 'guard') {
+    G.beams = [{ a: pos(partner), b: pos(t), team: u.team, heal: true }];
+    L.push(...buff(u, t, C.self));
+  } else if (C.kind === 'burst') {
+    for (const f of burstFoes(u, C.radius, C.max)) {
+      const res = await strike(u, f, { ...team, label: C.name, dice: C.dice });
+      L.push(...res.lines);
+      if (res.hit && f.alive && C.on) { const n = applyOn(u, f, C.on); if (n.length) L.push(`${f.name}: ${n.join(', ')}.`); }
+    }
+    if (C.aura) for (const x of alliesOf(u).filter(x => dist(pos(x), pos(u)) <= C.aura.radius)) L.push(...buff(u, x, C.aura.self));
+  } else if (C.kind === 'lifelight') {
+    G.beams = [{ a: pos(u), b: pos(t), team: u.team, heal: true }];
+    L.push(...buff(u, t, { healFlat: rollDice(C.heal) }));
+    const f = t.lastHitBy;
+    if (f && f.alive) { const d = rollDice(C.payback); const n = hurt(f, d, null); G.beams.push({ a: pos(t), b: pos(f), team: u.team }); L.push(`The light lashes ${f.name} for ${d}${n.length ? ' · ' + n.join(' · ') : ''}.`); }
+  } else {
+    const res = await strike(u, t, { ...team, label: C.name, dice: C.dice, critMin: C.critMin, sure: C.sure, hits: C.hits });
+    G.beams.push({ a: pos(partner), b: pos(t), team: u.team });
+    L.push(...res.lines);
+    if (res.hit && t.alive && C.on) { const n = applyOn(u, t, C.on); if (n.length) L.push(`${t.name}: ${n.join(', ')}.`); }
+  }
+  L.push(`${partner.name} gives ${already ? 'their next turn' : 'their turn this round'} to the Combo.`);
+  return L;
+}
+async function doTalk(u, f) {
+  const L = [];
+  const r = d20(u, L), mod = stat(u, 'C') + (f.fx.talk || 0), dc = 10 + stat(f, 'C');
+  G.beams = [{ a: pos(u), b: pos(f), team: u.team, talk: true }];
+  const ok = r === 20 || (r !== 1 && r + mod >= dc);
+  L.push(`<b>Talk</b> → ${f.name}: rolled <b>${r}</b> +${mod} Charm = ${r + mod}, needs ${dc} · <b>${ok ? 'they yield the bout' : 'not yet'}</b>`);
+  if (ok) { f.alive = false; f.out = 'talk'; floatOn(f, 'yields', 'heal'); }
+  if (r === 1) L.push(calamity(u));
+  return L;
+}
+function startOfTurn(u) {
+  const L = [];
+  if (u.fx.dot) { const n = hurt(u, u.fx.dot[0], null); L.push(`Poison: loses ${u.fx.dot[0]} Life${n.length ? ' · ' + n.join(' · ') : ''}.`); }
+  if (u.alive && u.fx.held) { const d = rollDice(u.fx.held.dice); const n = hurt(u, d, null); L.push(`Held tight: takes ${d}${n.length ? ' · ' + n.join(' · ') : ''}.`); }
+  return L;
+}
+function endTurnTick(u) {
+  for (const k of ['hit', 'weak', 'def', 'dot', 'defUp', 'hitUp', 'dmgUp', 'moveUp', 'move', 'charm', 'mark']) if (u.fx[k] && --u.fx[k][1] <= 0) delete u.fx[k];
+  for (const k of ['thorns', 'root']) if (u.fx[k] && --u.fx[k] <= 0) delete u.fx[k];
+  if (u.fx.held && --u.fx.held.dur <= 0) delete u.fx.held;
+  if (u.fx.barbs && --u.fx.barbs.dur <= 0) delete u.fx.barbs;
+  u.fx.exposed = 0; u.fx.moveNow = 0;
+  u.cd = u.cd.map(x => Math.max(0, x - 1));
+}
+
+// ============================================================ rounds and turns
+function say(u, lines) {
+  const cap = $('caption'); G.capU = u;
+  cap.className = 'caption bubble ' + (u ? (u.team === 'A' ? 'mine' : 'rival') : '');
+  cap.innerHTML = (u ? `<div class="hd"><b>${u.name}</b></div>` : '') + lines.map(l => `<div>${l}</div>`).join('');
+  placeCaption(u);
+}
+function log(u, lines) {
+  const p = document.createElement('p'); p.className = u ? u.team : 'sys';
+  p.textContent = (u ? u.name + ': ' : '') + lines.map(strip).join(' ');
+  $('log').prepend(p);
+}
+function startBout() {
+  const A = G.team.map((sp, i) => buildUnit(sp, 'A', i)), B = G.rivals.map((sp, i) => buildUnit(sp, 'B', i));
+  nameTeam(A, 'Your'); nameTeam(B, 'Rival');
+  G.units = [...A, ...B]; G.round = 0; G.over = false; G.mode = null; G.floats = []; G.beams = [];
+  $('setupView').hidden = true; $('battleView').hidden = false; document.body.classList.add('inBattle'); clearTrays();
+  $('log').innerHTML = ''; document.querySelectorAll('.banner').forEach(b => b.remove());
+  log(null, [document.title === 'Farluck Battle' ? 'Plague gremlins burst out of the seed shed! Bring each one to 0 Life and it gives up and scurries off.' : 'The bout begins. At 0 Life a Keeper is inspired and gives up the bout.']);
+  draw(); nextRound();
+}
+async function nextRound() {
+  if (checkEnd()) return;
+  G.round++;
+  G.order = G.units.filter(u => u.alive).map(u => ({ u, s: rng(20) + stat(u, 'S') - (u.fx.slow ? u.fx.slow[0] : 0) - (u.fx.last ? 40 : 0) + Math.random() }))
+    .sort((a, b) => b.s - a.s).map(x => x.u);
+  G.order.forEach(u => { u.fx.last = false; if (u.fx.slow && --u.fx.slow[1] <= 0) delete u.fx.slow; });
+  log(null, [`Round ${G.round}: ${G.order.map(u => u.name).join(', ')}.`]);
+  G.turn = -1; return nextTurn();
+}
+async function nextTurn() {
+  if (checkEnd()) return;
+  G.turn++;
+  if (G.turn >= G.order.length) return nextRound();
+  clearTrays();
+  const u = G.order[G.turn];
+  if (!u.alive) return nextTurn();
+  G.mode = null; G.beams = []; G.busy = true;
+  const pre = startOfTurn(u);
+  draw();
+  const skip = async msg => { if (msg) pre.push(msg); say(u, pre); log(u, pre); endTurnTick(u); draw(); await beat(1100, true); return nextTurn(); };
+  if (!u.alive) return skip();
+  if (u.fx.stun) { u.fx.stun--; return skip('Can’t act this turn.'); }
+  if (u.spent) { u.spent = false; return skip('Gave this turn to a Combo.'); }
+  u.actions = 2; u.freeMove = true; u.abUsed = false; delete u.fx.guard;
+  if (u.fx.winded) { u.actions = 1; u.fx.winded = 0; pre.push('Winded: only 1 action this turn.'); }
+  if (u.team === 'A' && !G.autoA) {
+    if (pre.length) log(u, pre);
+    if (pre.length) say(u, pre); else { $('caption').innerHTML = ''; G.capU = null; } // the action ring says it's your turn
+    G.busy = false; draw(); return;
+  }
+  if (pre.length) log(u, pre);
+  say(u, [...pre, 'Thinking…']); draw(); await beat(700, false);
+  await aiTurn(u);
+  endTurnTick(u); draw(); await beat(250, false);
+  return nextTurn();
+}
+function checkEnd() {
+  if (G.over) return true;
+  const a = G.units.filter(u => u.team === 'A' && u.alive).length, b = G.units.filter(u => u.team === 'B' && u.alive).length;
+  if (a && b) return false;
+  G.over = true; G.busy = true; draw();
+  const talked = G.units.filter(u => u.out === 'talk').length;
+  banner(b ? 'The Rivals take the bout' : 'Your Keepers win the bout',
+    `${G.round} rounds. ${b ? 'Your three tapped out this time.' : `Your team stood with ${G.units.filter(u => u.team === 'A' && u.alive).map(u => `${u.life}/${u.max}`).join(', ')} Life.`}${talked ? ` ${talked} Hero${talked > 1 ? 'es were' : ' was'} talked into yielding.` : ''}`);
+  return true;
+}
+function banner(title, text) {
+  const b = document.createElement('div'); b.className = 'banner';
+  b.innerHTML = `<div><h2>${title}</h2><p>${text}</p><button class="btn primary" type="button" id="againBtn">Same teams again</button><button class="btn" type="button" id="newBtn">Change Heroes</button></div>`;
+  $('board').appendChild(b);
+  $('againBtn').onclick = () => { b.remove(); startBout(); };
+  $('newBtn').onclick = () => { b.remove(); $('battleView').hidden = true; document.body.classList.remove('inBattle'); $('setupView').hidden = false; renderSetup(); };
+}
+
+// ============================================================ your turn
+const myTurn = () => !G.over && !G.busy && cur() && cur().team === 'A' && !G.autoA && cur().alive && (cur().actions > 0 || canFreeMove(cur()));
+const canFreeMove = u => u.freeMove && moveRange(u) > 0;
+function setMode(m) { G.mode = G.mode === m ? null : m; draw(); }
+async function finish(u, lines, cost = 1) {
+  say(u, lines); log(u, lines); draw();
+  u.actions = cost === 'all' ? 0 : u.actions - cost;
+  await beat(350, false); G.beams = [];
+  if (checkEnd()) return;
+  if (!u.alive || (u.actions <= 0 && !canFreeMove(u))) { endTurnTick(u); G.mode = null; draw(); await beat(500, false); return nextTurn(); }
+  G.busy = false; draw();
+}
+async function clickHex(c, r) {
+  const t = occupied(c, r);
+  if (!myTurn() || !G.mode) { if (t) showUnitTip(t, null); return; }
+  const u = cur(), m = G.mode;
+  if (m === 'move') {
+    const R = reachable(u, moveRange(u)); if (!R.best.has(key(c, r))) return;
+    const free = u.freeMove;
+    G.busy = true; G.mode = null; const path = pathTo(R, u, c, r); await walk(u, path);
+    if (free) u.freeMove = false;
+    return finish(u, [`${free ? 'Free move' : 'Moves again'}: ${path.length} hex${path.length > 1 ? 'es' : ''}${terrainNote(c, r)}.`], free ? 0 : 1);
+  }
+  if (m === 'attack') { if (!t || !weaponTargets(u).includes(t)) return; G.busy = true; G.mode = null; const res = await strike(u, t, weaponSpec(u)); return finish(u, res.lines); }
+  if (m === 'talk') { if (!t || !talkTargets(u).includes(t)) return; G.busy = true; G.mode = null; return finish(u, await doTalk(u, t)); }
+  if (m.startsWith('ab')) {
+    const a = u.abs[+m[2]], v = abTargets(u, a);
+    if (a.kind === 'fly') { if (!v.some(h => h[0] === c && h[1] === r)) return; G.busy = true; G.mode = null; return finish(u, await perform(u, a, [c, r])); }
+    if (!t || !v.includes(t)) return; G.busy = true; G.mode = null; return finish(u, await perform(u, a, t));
+  }
+  if (m.startsWith('combo')) {
+    const K = comboList(u)[+m.slice(5)]; if (!K || !t || !comboTargets(u, K).includes(t)) return;
+    G.busy = true; G.mode = null; return finish(u, await performCombo(u, K, t));
+  }
+}
+async function pressAct(act) {
+  const u = cur(); if (!myTurn()) return;
+  if (act === 'move' || act === 'attack' || act === 'talk') return setMode(act);
+  if (act === 'defend') { G.busy = true; G.mode = null; u.fx.guard = 1; return finish(u, [`<b>Defend</b>: the next hit on ${u.name} does 1 less damage.`]); }
+  if (act === 'end') { G.busy = true; G.mode = null; say(u, ['Ends the turn.']); endTurnTick(u); draw(); await beat(300, false); return nextTurn(); }
+  if (act.startsWith('ab')) {
+    const a = u.abs[+act[2]];
+    if (a.kind === 'self' || a.kind === 'aura' || a.kind === 'burst') { G.busy = true; G.mode = null; return finish(u, await perform(u, a, u)); }
+    return setMode(act);
+  }
+  if (act.startsWith('combo')) {
+    const K = comboList(u)[+act.slice(5)];
+    if (comboInstant(K.C)) { G.busy = true; G.mode = null; return finish(u, await performCombo(u, K, comboTargets(u, K)[0])); }
+    return setMode(act);
+  }
+}
+
+// ============================================================ the computer
+function riderVal(on, t) {
+  if (!on) return 0; let v = 0;
+  if (on.stun) v += (t.fx.stun ? 1 : 7) * on.stun;
+  if (on.held) v += t.fx.held ? 1 : 5 + avgDice(on.held[0]) * on.held[1] * .6;
+  if (on.root) v += t.fx.root ? .2 : 1.2 * on.root * (t.wRange > 1 ? .5 : 1);
+  if (on.weak) v += on.weak[0] * on.weak[1] * .7;
+  if (on.hit) v += -on.hit[0] * on.hit[1] * 1.1;
+  if (on.def) v += -on.def[0] * on.def[1] * .9;
+  if (on.dot) v += t.fx.dot ? .5 : on.dot[0] * on.dot[1];
+  if (on.last) v += 1; if (on.exposed) v += 1.5; if (on.slow) v += .6 * on.slow[1]; if (on.move) v += .5 * on.move[1];
+  if (on.knock) v += .8; if (on.pull) v += .5; if (on.charm) v += .8; if (on.talk) v += 1 + (t.life < t.max / 2 ? 2 : 0);
+  if (on.barbs) v += 1.5 * on.barbs[1];
+  return v;
+}
+function evStrike(u, t, sp) {
+  const p = sp.sure ? 1 : hitP(u, t, sp);
+  if (!sp.dice) return { v: 0, p };
+  const avg = avgDice(sp.dice) + (sp.dmgStat ? stat(u, sp.dmgStat) : 0) + (sp.bonus || 0) + (u.fx.dmgUp ? u.fx.dmgUp[0] : 0) - (u.fx.weak ? u.fx.weak[0] : 0);
+  const hits = sp.hits || 1;
+  let v = p * Math.max(1, avg) * hits;
+  if (avg * hits >= t.life) v += 8 * p;
+  v += (1 - t.life / t.max) * 3 * p;
+  return { v, p };
+}
+function buffVal(u, t, s) {
+  if (!s) return 0;
+  let v = 0; const near = r => enemiesOf(u).some(e => dist(pos(e), pos(t)) <= r);
+  if (s.heal || s.healFlat) { const avg = s.healFlat || (s.heal[0] * (s.heal[1] + 1) / 2 + (s.heal[2] ? stat(u, s.heal[2]) : 0)); const miss = t.max - t.life; v += miss >= avg * .6 ? Math.min(miss, avg) * 1.1 : 0; }
+  if (s.cleanse) v += ['dot', 'held', 'root', 'weak', 'charm', 'barbs'].filter(k => t.fx[k]).length * 2.5 + (t.fx.hit && t.fx.hit[0] < 0 ? 2 : 0);
+  if (s.defUp && near(5)) v += s.defUp[0] * s.defUp[1] * .8 * (t.fx.defUp ? .25 : 1);
+  if (s.hitUp && near(5)) v += s.hitUp[0] * s.hitUp[1] * (t.fx.hitUp ? .2 : 1);
+  if (s.dmgUp && near(3)) v += s.dmgUp[0] * s.dmgUp[1] * 1.2 * (t.fx.dmgUp ? .2 : 1);
+  if (s.moveUp) v += near(6) ? .3 : 1.2;
+  if (s.thorns && near(3)) v += 3.5 * (t.fx.thorns ? .2 : 1);
+  return v;
+}
+function evAbility(u, a, t) {
+  switch (a.kind) {
+    case 'self': return buffVal(u, u, a.self);
+    case 'aura': return alliesOf(u).filter(x => dist(pos(x), pos(u)) <= a.radius).reduce((s, x) => s + buffVal(u, x, a.self), 0);
+    case 'ally': return buffVal(u, t, a.self);
+    case 'burst': return burstFoes(u, a.radius, a.max).reduce((s, f) => s + evStrike(u, f, { dice: [a.dmg], statKey: a.stat, dmgStat: a.stat }).v, 0);
+    case 'attacks': return evStrike(u, t, { ...weaponSpec(u), dice: [[1 + (a.extraDie || 0), 6]], hitMod: a.hitMod, hits: a.n }).v;
+    case 'foeOrAlly': if (t.team === u.team) return buffVal(u, t, { heal: a.heal }); // falls through for foes
+    default: {
+      const E = evStrike(u, t, { dice: a.dmg ? [a.dmg] : null, statKey: a.stat, dmgStat: a.stat, hits: a.hits, hitMod: a.hitMod, critMin: a.critMin, noCover: a.noCover, allyBonus: a.allyBonus });
+      let v = E.v + E.p * riderVal(a.on, t);
+      if (a.self) v += buffVal(u, u, a.self) * (a.self.heal ? E.p : 1);
+      if (a.mendAlly) { const m = mostHurt(u, 4); if (m) v += E.p * buffVal(u, m, { heal: a.mendAlly }); }
+      return v;
+    }
+  }
+}
+// best value this Hero could get from where it stands (no flying, no combos), plus how safe the spot is
+function spotVal(u) {
+  let best = 0;
+  for (const t of weaponTargets(u)) best = Math.max(best, evStrike(u, t, weaponSpec(u)).v);
+  u.abs.forEach((a, i) => { if (u.cd[i] > 1 || a.kind === 'fly' || a.kind === 'self' || a.kind === 'aura' || a.kind === 'ally') return; for (const t of abTargets(u, a)) if (t.team !== u.team) best = Math.max(best, evAbility(u, a, t) * (u.cd[i] ? .5 : 1)); });
+  const E = enemiesOf(u); if (!E.length) return best;
+  const near = Math.min(...E.map(e => dist(pos(e), pos(u))));
+  const adj = E.filter(e => dist(pos(e), pos(u)) === 1).length;
+  const t = ter(u.c, u.r);
+  let v = best + (t.cover ? 1.2 : 0) + (t.high ? .8 : 0) - near * .35;
+  if (u.wRange > 1) v -= adj * 3;
+  if (u.life < u.max / 3) v -= adj * 1.5;
+  return v;
+}
+function at(u, c, r, fn) { const o = [u.c, u.r]; u.c = c; u.r = r; const v = fn(); u.c = o[0]; u.r = o[1]; return v; }
+function bestMove(u) {
+  const R = reachable(u, moveRange(u)); let best = null;
+  for (const k of R.best.keys()) { const [c, r] = k.split(',').map(Number); const v = at(u, c, r, () => spotVal(u)); if (!best || v > best.v) best = { v, c, r, R }; }
+  return best;
+}
+function optionsHere(u) {
+  const o = [];
+  for (const t of weaponTargets(u)) o.push({ type: 'attack', tgt: t, score: evStrike(u, t, weaponSpec(u)).v });
+  u.abs.forEach((a, i) => {
+    if (u.cd[i] || u.abUsed) return;
+    if (a.kind === 'fly') {
+      const here = spotVal(u); let best = null;
+      for (const [c, r] of abTargets(u, a)) {
+        let v = at(u, c, r, () => spotVal(u)) - here + buffVal(u, u, a.self);
+        if (a.shot) v += at(u, c, r, () => Math.max(0, ...weaponTargets(u).map(t => evStrike(u, t, { dice: [[a.shot[0], a.shot[1]]], statKey: a.shot[2], dmgStat: a.shot[2] }).v)));
+        if (!best || v > best.score) best = { type: 'ab', a, tgt: [c, r], score: v };
+      }
+      if (best) o.push(best); return;
+    }
+    for (const t of abTargets(u, a)) o.push({ type: 'ab', a, tgt: t, score: evAbility(u, a, t) });
+  });
+  for (const t of talkTargets(u)) o.push({ type: 'talk', tgt: t, score: talkChance(u, t) * 20 });
+  for (const K of comboList(u)) for (const t of comboTargets(u, K)) {
+    let v; const C = K.C, team = { statKey: u.main, hitMod: 2, dice: C.dice };
+    if (C.kind === 'party') v = alliesOf(u).reduce((s, x) => s + buffVal(u, x, { healFlat: avgDice(C.heal) + stat(u, u.main), defUp: C.self.defUp }), 0);
+    else if (C.kind === 'guard') v = enemiesOf(u).some(e => dist(pos(e), pos(t)) <= 2) ? buffVal(u, t, { defUp: C.self.defUp }) + 5 : 0;
+    else if (C.kind === 'burst') v = burstFoes(u, C.radius, C.max).reduce((s, f) => { const E = evStrike(u, f, team); return s + E.v + E.p * riderVal(C.on, f); }, 0) + (C.aura ? alliesOf(u).filter(x => dist(pos(x), pos(u)) <= C.aura.radius).reduce((s, x) => s + buffVal(u, x, C.aura.self), 0) : 0);
+    else if (C.kind === 'lifelight') v = buffVal(u, t, { healFlat: avgDice(C.heal) }) + (t.lastHitBy && t.lastHitBy.alive ? avgDice(C.payback) : 0);
+    else { const E = evStrike(u, t, { ...team, critMin: C.critMin, sure: C.sure, hits: C.hits }); v = E.v + E.p * riderVal(C.on, t); }
+    o.push({ type: 'combo', K, tgt: t, score: v - 5 });
+  }
+  return o.sort((a, b) => b.score - a.score);
+}
+function describeMove(u, c, r, n) {
+  const E = enemiesOf(u); const nearest = E.sort((a, b) => dist(pos(a), [c, r]) - dist(pos(b), [c, r]))[0];
+  return `Moves ${n} hex${n > 1 ? 'es' : ''}${nearest ? ` toward ${nearest.name}` : ''}${terrainNote(c, r)}.`;
+}
+async function aiTurn(u) {
+  for (let step = 0; step < 8 && u.alive && !G.over; step++) {
+    const canAct = u.actions > 0;
+    const opts = canAct ? optionsHere(u) : [], best = opts[0];
+    const mv = (!u.fx.root && (u.freeMove || canAct)) ? bestMove(u) : null;
+    const here = spotVal(u);
+    let L, cost = 0;
+    const go = async () => { const path = pathTo(mv.R, u, mv.c, mv.r); L = [(u.freeMove ? 'Free move: ' : 'Moves again: ') + describeMove(u, mv.c, mv.r, path.length)]; say(u, L); await walk(u, path); if (u.freeMove) u.freeMove = false; else cost = 1; };
+    if (mv && u.freeMove && mv.v > here + 1 && !(best && best.type === 'combo' && best.score > 4)) await go();
+    else if (canAct && best && best.score > .6) {
+      cost = 1;
+      if (best.type === 'attack') L = (await strike(u, best.tgt, weaponSpec(u))).lines;
+      else if (best.type === 'ab') L = await perform(u, best.a, best.tgt);
+      else if (best.type === 'talk') L = await doTalk(u, best.tgt);
+      else L = await performCombo(u, best.K, best.tgt);
+    } else if (mv && u.freeMove && mv.v > here - .5) await go();
+    else if (canAct && !u.freeMove && mv && mv.v > here + 1.5) await go();
+    else if (canAct && !u.fx.guard) { u.fx.guard = 1; L = [`<b>Defend</b>: the next hit on ${u.name} does 1 less damage.`]; cost = 1; }
+    else break;
+    say(u, L); log(u, L); draw();
+    await beat(1500, true); G.beams = []; draw();
+    u.actions -= cost;
+    if (checkEnd()) return;
+    if (u.actions <= 0 && !canFreeMove(u)) break;
+  }
+}
+
+// ============================================================ tooltips
+const tip = $('tip');
+function fxTags(u) {
+  const t = [], f = u.fx;
+  const bad = (s) => t.push(['bad', s]), good = (s) => t.push(['good', s]);
+  if (f.stun) bad(`can’t act ${f.stun}`); if (f.held) bad(`held ${f.held.dur}`); else if (f.root) bad(`can’t move ${f.root}`);
+  if (f.dot) bad(`poison ${f.dot[0]}/turn`); if (f.weak) bad(`deals ${f.weak[0]} less`); if (f.hit) bad(`${f.hit[0]} to hit`);
+  if (f.def) bad(`${f.def[0]} Defense`); if (f.exposed) bad('knocked down'); if (f.charm) bad(`${f.charm[0]} Charm`); if (f.slow) bad(`Speed -${f.slow[0]}`);
+  if (f.move && f.move[0] < 0) bad(`Move ${f.move[0]}`); if (f.barbs) bad('thorned'); if (f.curse) bad('Die Curse'); if (f.fumble) bad('Butterfingers'); if (f.ankle) bad('Twisted Ankle');
+  if (f.mark) bad('Marked'); if (f.talk) bad(`+${f.talk} to Talk down`); if (u.spent) bad('gave next turn to a Combo');
+  if (f.guard) good('Defending'); if (f.defUp) good(`+${f.defUp[0]} Defense`); if (f.hitUp) good(`+${f.hitUp[0]} to hit`); if (f.dmgUp) good(`+${f.dmgUp[0]} damage`);
+  if (f.moveUp) good(`+${f.moveUp[0]} Move`); if (f.thorns) good('thorns'); if (f.keen) good('Keen Edge'); if (f.bless) good('Die Blessing'); if (f.fleet) good('Fleet Foot'); if (f.far) good('Far Sight');
+  return t;
+}
+const tagsHTML = u => fxTags(u).map(([k, s]) => `<span class="tag ${k}">${s}</span>`).join('');
+function abTip(a, u) {
+  const cd = u && u.cd[u.abs.indexOf(a)];
+  const partners = u ? COMBOS.filter(C => C.pair.includes(a.fam)).map(C => C.name + ' with ' + C.pair.find(p => p !== a.fam)) : [];
+  return `<b>${a.name}</b> <span class="t2">${a.branch} · level ${a.tier}${rangeTxt(a)}</span><div>${a.t}</div><div class="t2">Rests ${rds(TIER_CD[a.tier])} after use${cd ? ` · resting now (${cd})` : ''}.</div>${partners.length ? `<div class="t2">Combos: ${partners.join('; ')}</div>` : ''}`;
+}
+function unitTip(u) {
+  return `<b>${u.name}</b> <span class="t2">${u.lf} · ${u.branch}${u.team === 'B' ? ' · computer' : ''}</span>
+    <div>Life ${u.life}/${u.max} · Defense ${u.def} · Move ${moveRange(u)}</div>
+    <div>${'PESC'.split('').map(k => `${STATN[k]} ${stat(u, k)}`).join(' · ')}</div>
+    <div class="t2">${u.weapon}: 1d6+${STATN[u.main]}${u.roleDmg ? '+1' : ''}, range ${u.wRange}</div>
+    ${u.abs.map((a, i) => `<div class="ab"><b>${a.name}</b> <span class="t2">${u.cd[i] ? `resting ${u.cd[i]}` : 'ready'}${rangeTxt(a)}</span><div>${a.t}</div></div>`).join('')}
+    ${fxTags(u).length ? `<div class="tags">${tagsHTML(u)}</div>` : ''}`;
+}
+function placeTip(x, y) {
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = clamp(x + 14, 8, innerWidth - w - 8) + 'px';
+  tip.style.top = (y + 18 + h > innerHeight - 8 ? Math.max(8, y - h - 12) : y + 18) + 'px';
+}
+let tipTimer;
+function showTip(html, x, y, ms) { tip.innerHTML = html; tip.hidden = false; placeTip(x, y); clearTimeout(tipTimer); if (ms) tipTimer = setTimeout(() => tip.hidden = true, ms); }
+function showUnitTip(u, ev) {
+  const [x, y] = unitXY(u), B = $('board').getBoundingClientRect();
+  showTip(unitTip(u), ev ? ev.clientX : B.left + x, ev ? ev.clientY : B.top + y - 30, ev ? 0 : 4000);
+}
+document.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(TIPS[el.dataset.tip] || '', e.clientX, e.clientY); });
+document.addEventListener('mousemove', e => { if (!tip.hidden && e.target.closest('[data-tip], g.unit')) placeTip(e.clientX, e.clientY); });
+document.addEventListener('mouseout', e => { if (TOUCH && armed) return; if (e.target.closest('[data-tip], g.unit')) tip.hidden = true; });
+document.addEventListener('focusin', e => { const el = e.target.closest('[data-tip]'); if (el) { const b = el.getBoundingClientRect(); showTip(TIPS[el.dataset.tip] || '', b.left, b.bottom); } });
+document.addEventListener('focusout', () => { if (!(TOUCH && armed)) tip.hidden = true; });
+let TIPS = {};
+
+// ============================================================ drawing
+const svg = $('map'), NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent = svg) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; }
+function hexPts(x, y, s = HS) { const p = []; for (let i = 0; i < 6; i++) { const a = Math.PI / 3 * i; p.push([x + s * Math.cos(a), y + s * Math.sin(a) * .62]); } return p.map(q => q.join(',')).join(' '); }
+const lift = (c, r) => ter(c, r).high ? 7 : 0;
+let hoverHex = null;
+function modeTargets() {
+  const u = cur(); if (!myTurn() || !G.mode) return { units: [], hexes: null };
+  const m = G.mode;
+  if (m === 'move') return { units: [], hexes: reachable(u, moveRange(u)).best };
+  if (m === 'attack') return { units: weaponTargets(u), hexes: null };
+  if (m === 'talk') return { units: talkTargets(u), hexes: null };
+  if (m.startsWith('ab')) { const a = u.abs[+m[2]]; const v = abTargets(u, a); return a.kind === 'fly' ? { units: [], hexes: new Map(v.map(([c, r]) => [key(c, r), 1])) } : { units: v, hexes: null }; }
+  if (m.startsWith('combo')) { const K = comboList(u)[+m.slice(5)]; return { units: K ? comboTargets(u, K) : [], hexes: null }; }
+  return { units: [], hexes: null };
+}
+function draw() {
+  svg.innerHTML = '';
+  el('rect', { x: -400, y: -300, width: 1568, height: 995, fill: '#55602e' });
+  el('ellipse', { cx: 384, cy: 200, rx: 470, ry: 260, fill: '#7d8740', opacity: .55 });
+  const MT = modeTargets();
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const [x, y] = center(c, r), t = ter(c, r), lf = lift(c, r);
+    if (t.high) el('polygon', { points: hexPts(x, y + 2), fill: '#a48a55' });
+    el('polygon', { points: hexPts(x, y - lf), fill: t.fill, stroke: '#2a2a1066', 'stroke-width': 1 });
+    el('polygon', { points: hexPts(x, y - lf - 2, HS - 6), fill: '#fff', opacity: .07 });
+    if (MAP[r][c] === '.' || MAP[r][c] === 'H') { const q = (c * 7 + r * 13) % 5; for (let k = 0; k < 2; k++) { const tx = x - 12 + ((q + k * 3) % 5) * 6, ty = y - lf - 2 + ((q + k) % 3) * 4; el('path', { d: `M${tx} ${ty} l-2 -5 M${tx} ${ty} l0 -6 M${tx} ${ty} l3 -5`, stroke: '#5f6a2a', 'stroke-width': 1.3, 'stroke-linecap': 'round', opacity: .7 }); } }
+    if (MAP[r][c] === 'C') el('path', { d: `M${x - 18} ${y - 2} q9 -5 18 0 t18 0`, stroke: '#7d6747', 'stroke-width': 2, fill: 'none', opacity: .7 });
+    if (MT.hexes && MT.hexes.has(key(c, r))) el('polygon', { points: hexPts(x, y - lf, HS - 3), fill: '#ffffff55', stroke: '#2c2416', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' });
+    const hit = el('polygon', { points: hexPts(x, y - lf), fill: 'transparent', style: 'cursor:pointer' });
+    hit.addEventListener('click', () => clickHex(c, r));
+    hit.addEventListener('mouseenter', () => { hoverHex = [c, r]; readout(); });
+  }
+  const items = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if ('TRF'.includes(MAP[r][c])) items.push({ c, r, prop: MAP[r][c] });
+  G.units.filter(u => u.alive).forEach(u => items.push({ c: u.c, r: u.r, unit: u }));
+  items.sort((a, b) => center(a.c, a.r)[1] - center(b.c, b.r)[1]);
+  for (const it of items) {
+    const [x, y0] = center(it.c, it.r), y = y0 - lift(it.c, it.r);
+    if (it.prop === 'T') { el('ellipse', { cx: x + 4, cy: y + 6, rx: 20, ry: 7, fill: '#00000033' }); el('path', { d: `M${x - 4} ${y + 2} L${x - 2} ${y - 16} L${x + 2} ${y - 16} L${x + 4} ${y + 2}Z`, fill: '#5b4026', stroke: '#1d140c', 'stroke-width': 1.2 });
+      el('circle', { cx: x, cy: y - 26, r: 17, fill: '#3a5a2a', stroke: '#1d140c', 'stroke-width': 1.4 }); el('circle', { cx: x - 9, cy: y - 20, r: 10, fill: '#3a5a2a', stroke: '#1d140c', 'stroke-width': 1.2 }); el('circle', { cx: x + 9, cy: y - 21, r: 11, fill: '#3a5a2a', stroke: '#1d140c', 'stroke-width': 1.2 });
+      el('circle', { cx: x - 2, cy: y - 29, r: 13, fill: '#4f7a3a' }); el('circle', { cx: x - 6, cy: y - 34, r: 6, fill: '#6f9a4a', opacity: .8 }); }
+    if (it.prop === 'R') { el('ellipse', { cx: x + 3, cy: y + 7, rx: 22, ry: 6, fill: '#00000033' }); el('path', { d: `M${x - 20} ${y + 6} L${x - 14} ${y - 14} L${x + 2} ${y - 20} L${x + 18} ${y - 8} L${x + 20} ${y + 6} Z`, fill: '#7c7468', stroke: '#1d140c', 'stroke-width': 1.4 }); el('path', { d: `M${x - 14} ${y - 14} L${x + 2} ${y - 20} L${x + 18} ${y - 8} L${x} ${y - 6} Z`, fill: '#958c7e' }); }
+    if (it.prop === 'F') { el('rect', { x: x - 19, y: y - 13, width: 38, height: 4, fill: '#9a7444', stroke: '#1d140c', 'stroke-width': 1 }); el('rect', { x: x - 19, y: y - 5, width: 38, height: 4, fill: '#9a7444', stroke: '#1d140c', 'stroke-width': 1 }); for (const dx of [-14, 0, 14]) el('rect', { x: x + dx - 2.5, y: y - 18, width: 5, height: 22, rx: 1, fill: '#7a5630', stroke: '#1d140c', 'stroke-width': 1 }); }
+    if (it.unit) drawUnit(it.unit, x, y, MT.units.includes(it.unit));
+  }
+  for (const b of G.beams) {
+    const [x1, y1] = center(...b.a), [x2, y2] = center(...b.b);
+    const col = b.heal ? '#3f6f8f' : b.talk ? '#7a560f' : b.team === 'A' ? '#c9922c' : '#b5462a';
+    el('line', { x1, y1: y1 - 18 - lift(...b.a), x2, y2: y2 - 18 - lift(...b.b), stroke: col, 'stroke-width': 3, 'stroke-dasharray': '7 4', 'stroke-linecap': 'round', opacity: .9 });
+    el('circle', { cx: x2, cy: y2 - 18 - lift(...b.b), r: 5, fill: col });
+  }
+  for (const f of G.floats) {
+    const u = G.units.find(x => x.id === f.id); if (!u) continue;
+    const [x, y] = center(u.c, u.r);
+    const t = el('text', { x, y: y - 70 - lift(u.c, u.r) - G.floats.filter(g => g.id === f.id).indexOf(f) * 15, 'text-anchor': 'middle', 'font-family': 'Alegreya SC, Georgia, serif', 'font-size': 17, 'font-weight': 700, fill: f.cls === 'heal' ? '#2b5f82' : f.cls === 'miss' ? '#2c2416' : '#a8321a', stroke: '#efe5cc', 'stroke-width': 3, 'paint-order': 'stroke' });
+    t.textContent = f.text;
+  }
+  hud();
+  if (G.capU !== undefined) placeCaption(G.capU);
+}
+function drawUnit(u, x, y, targetable) {
+  const teamCol = u.team === 'A' ? '#c9922c' : '#b5462a';
+  el('ellipse', { cx: x, cy: y + 4, rx: 17, ry: 7, fill: '#00000033' });
+  el('ellipse', { cx: x, cy: y + 4, rx: 19, ry: 8, fill: 'none', stroke: teamCol, 'stroke-width': 3 });
+  if (u === cur() && !G.over) el('ellipse', { cx: x, cy: y + 4, rx: 25, ry: 11, fill: 'none', stroke: '#2c2416', 'stroke-width': 2, 'stroke-dasharray': '4 3' });
+  if (targetable) el('ellipse', { cx: x, cy: y - 14, rx: 23, ry: 24, fill: 'none', stroke: u.team === cur().team ? '#3f6f8f' : '#b5462a', 'stroke-width': 3, 'stroke-dasharray': '5 3' });
+  if (u.fx.root || u.fx.held) el('ellipse', { cx: x, cy: y + 2, rx: 15, ry: 5, fill: 'none', stroke: '#4f6b3a', 'stroke-width': 3, 'stroke-dasharray': '2 2' });
+  const g = el('g', { class: 'unit', style: 'cursor:pointer' });
+  const k = u.gremlin ? .78 : .42, art = el('g', { transform: `translate(${x} ${y + 4}) scale(${(u.team === 'A' ? 1 : -1) * k} ${k})` }, g);
+  art.innerHTML = u.gremlin ? gremlinArt(0, 0) : heroSVG(unitLook(u));
+  el('rect', { x: x - 16, y: y - 48, width: 32, height: 54, fill: 'transparent' }, g);
+  if (u.fx.stun) { const z = el('text', { x: x + 14, y: y - 34, 'font-size': 13, 'font-weight': 700, fill: '#2c2416' }, g); z.textContent = 'zz'; }
+  g.addEventListener('click', ev => { ev.stopPropagation(); if (myTurn() && G.mode) clickHex(u.c, u.r); else showUnitTip(u, null); });
+  g.addEventListener('mouseenter', ev => { hoverHex = [u.c, u.r]; readout(); showUnitTip(u, ev); });
+  g.addEventListener('mouseleave', () => tip.hidden = true);
+  const w = 32, top = y - 58;
+  el('rect', { x: x - w / 2, y: top, width: w, height: 5, rx: 2, fill: '#2c241699' });
+  el('rect', { x: x - w / 2, y: top, width: w * u.life / u.max, height: 5, rx: 2, fill: teamCol });
+}
+function unitLook(u) { return { lf: u.lf, role: u.role, skin: (u.sp && u.sp.skin) || SKIN[u.lf] || '#8a5e3c', cloak: (u.sp && u.sp.color) || ROLE_LOOK[u.role] || '#3f6b45', size: u.lf === 'Melkin' ? .62 : u.lf === 'Dimoneesh' ? .9 : 1 }; }
+function readout() {
+  const u = cur(); if (!myTurn() || !hoverHex || !G.mode) return;
+  const [c, r] = hoverHex, t = occupied(c, r), m = G.mode;
+  if (m === 'move') { const R = reachable(u, moveRange(u)).best.get(key(c, r)); $('hint').textContent = R ? `Move here for ${R} of your ${moveRange(u)} movement.${terrainNote(c, r)}` : 'You can’t reach that hex this action.'; return; }
+  if (!t) return;
+  let sp = null, label = '';
+  if (m === 'attack') { sp = weaponSpec(u); label = u.weapon; }
+  if (m.startsWith('ab')) { const a = u.abs[+m[2]]; if (a.kind === 'fly') return; if (t.team === u.team) { $('hint').textContent = `${a.name} on ${t.name} (${t.life}/${t.max} Life).`; return; } sp = a.kind === 'attacks' ? { ...weaponSpec(u), hitMod: a.hitMod } : { statKey: a.stat, critMin: a.critMin, noCover: a.noCover, allyBonus: a.allyBonus }; label = a.name; }
+  if (m.startsWith('combo')) { const K = comboList(u)[+m.slice(5)]; sp = { statKey: u.main, hitMod: 2, critMin: K && K.C.critMin }; label = K ? K.C.name : ''; }
+  if (m === 'talk') { $('hint').textContent = `Talk ${t.name} into yielding: ${Math.round(talkChance(u, t) * 100)}% chance.`; return; }
+  if (!sp || t.team === u.team) return;
+  const d = dist(pos(u), pos(t)), M = mods(u, t, sp.statKey, sp);
+  if (!modeTargets().units.includes(t)) { $('hint').textContent = `${t.name}: ${d > 1 && !sight(pos(u), pos(t)).ok ? 'no line of sight' : `out of reach (${d} hexes)`}.`; return; }
+  $('hint').textContent = `${label} on ${t.name}: ${Math.round(hitP(u, t, sp) * 100)}% to hit (Defense ${M.def}${M.dp.length ? ': ' + M.dp.join(', ') : ''}). ${t.life}/${t.max} Life.`;
+}
+function hud() {
+  const actor = cur(); let u = actor;
+  if (u && u.team !== 'A') u = G.units.find(x => x.team === 'A' && x.alive) || u;
+  $('order').innerHTML = G.order.filter(x => x.alive).map(x => `<span class="chip ${x.team} ${x === actor ? 'now' : ''} ${G.order.indexOf(x) < G.turn ? 'done' : ''}">${x.name.replace('Your ', '').replace('Rival ', 'Rival ')}</span>`).join('');
+  $('status').innerHTML = G.over ? '<b>The bout is over.</b>' : `<b>Round ${G.round}</b>`;
+  TIPS = {};
+  // rosters
+  $('rosters').innerHTML = ['A', 'B'].map(team => `<h3>${team === 'A' ? 'Your Keepers' : (G.units.some(x => x.gremlin) ? 'Foes' : 'Rival Keepers')}</h3>` + G.units.filter(x => x.team === team).map(x => {
+    TIPS['u' + x.id] = unitTip(x);
+    return `<div class="unit ${x === actor ? 'now' : ''} ${x.alive ? '' : 'out'}" data-tip="u${x.id}"><div class="nm"><b>${x.name}</b><span>${x.alive ? `${x.life}/${x.max}` : x.out === 'talk' ? 'yielded' : 'out'}</span></div><div class="bar ${team}"><i style="width:${100 * x.life / x.max}%"></i></div>${x.alive && fxTags(x).length ? `<div class="tags">${tagsHTML(x)}</div>` : ''}</div>`;
+  }).join('')).join('');
+  // action card
+  const card = $('actCard');
+  if (!u || G.over) { card.hidden = true; turnPop(null); return; }
+  card.hidden = false;
+  const mine = actor.team === 'A' && !G.autoA, my = myTurn();
+  $('actName').textContent = u.name; $('actSub').textContent = `${u.lf} · ${u.branch}${mine ? ' · your turn' : ''}`;
+  $('actBar').style.width = (100 * u.life / u.max) + '%'; $('actLife').textContent = `Life ${u.life} / ${u.max}`;
+  $('actStats').innerHTML = `<div title="Defense"><b>${u.def + (u.fx.defUp ? u.fx.defUp[0] : 0) + (u.fx.def ? u.fx.def[0] : 0)}</b>Def</div>` + 'PESC'.split('').map(k => `<div class="${k === u.main ? 'main' : ''}" title="${STATN[k]}"><b>${stat(u, k)}</b>${STATN[k].slice(0, 3)}</div>`).join('') + `<div title="Move"><b>${moveRange(u)}</b>Move</div>`;
+  $('actTags').innerHTML = tagsHTML(u);
+  $('pips').innerHTML = `<span class="pip ${u.freeMove ? 'on' : ''}" title="Free move"></span><span class="pipgap"></span>` + [0, 1].map(i => `<span class="pip ${i < (u.actions || 0) ? 'on' : ''}" title="Action"></span>`).join('');
+
+  const LIST = []; const btn = (act, label, sub, ok, tipKey, cls = '') => { const on = !!(my && ok); LIST.push({ act, label, sub, on, tipKey, cls }); return `<button type="button" class="${cls}" data-act="${act}" aria-label="${label}: ${sub}" ${tipKey ? `data-tip="${tipKey}"` : ''} aria-pressed="${G.mode === act}" ${on ? '' : 'disabled'}><span class="aic">${actIcon(act, u)}</span><span>${label}<small>${sub}</small></span></button>`; };
+  TIPS.move = `<b>${u.freeMove ? 'Free move' : 'Move again'}</b><div>Walk up to your Move in hexes, all at once. Trees, hills and the creek cost 2. ${u.freeMove ? 'Your free Move can come before or after your actions, but it isn’t split up.' : 'Moving again costs an action.'}</div>`;
+  TIPS.attack = `<b>Attack</b><div>${u.weapon}: 1d6+${STATN[u.main]}${u.roleDmg ? '+1' : ''} at range ${weaponRange(u)}. Beat the foe’s Defense with D20 + ${STATN[u.main]}.</div>`;
+  TIPS.talk = '<b>Talk</b><div>A foe below a quarter of their Life can be talked into yielding: D20 + your Charm must reach 10 + their Charm. Range 4.</div>';
+  TIPS.defend = '<b>Defend</b><div>The next hit on you does 1 less damage (until your next turn).</div>';
+  TIPS.end = '<b>End turn</b><div>Skip any actions (and the free Move) you have left.</div>';
+  const act = u.actions > 0;
+  let h = btn('move', u.freeMove ? 'Free move' : 'Move again', u.fx.root ? 'can’t move' : `${moveRange(u)} hexes${u.freeMove ? '' : ' · 1 action'}`, moveRange(u) > 0 && (u.freeMove || act), 'move')
+    + btn('attack', 'Attack', `${u.weapon}, range ${weaponRange(u)}`, act && weaponTargets(u).length, 'attack')
+    + u.abs.map((a, i) => { TIPS['ab' + i] = abTip(a, u); const ok = act && !u.abUsed && !u.cd[i] && abTargets(u, a).length; return btn('ab' + i, a.name, u.cd[i] ? `resting ${u.cd[i]}` : u.abUsed ? 'one ability a round' : rangeTxt(a).replace(' · ', '') || (a.kind === 'fly' ? `fly ${a.fly}` : 'ready'), ok, 'ab' + i); }).join('')
+    + btn('defend', 'Defend', 'next hit -1', act && !u.fx.guard, 'defend')
+    + btn('end', 'End turn', `${u.actions || 0} action${u.actions === 1 ? '' : 's'}${u.freeMove ? ' + Move' : ''} left`, true, 'end');
+  comboList(u).forEach((K, j) => { TIPS['combo' + j] = `<b>Combo: ${K.C.name}</b><div>${K.C.t}</div><div class="t2">Uses your ${u.abs[K.i].name} and ${K.partner.name}’s ${K.partner.abs[K.j].name}. Counts as your one ability this round; +2 to hit for teamwork, and Combo dice add no stat. ${K.partner.name} gives up their next turn.</div>`; h += btn('combo' + j, `Combo: ${K.C.name}`, `with ${K.partner.name} · they skip a turn`, act && comboTargets(u, K).length, 'combo' + j, 'combo'); });
+  $('acts').innerHTML = h;
+  $('acts').querySelectorAll('button').forEach(b => b.onclick = () => pressAct(b.dataset.act));
+  turnPop(my ? u : null, LIST);
+  if (!G.mode) $('hint').textContent = my ? 'One free Move plus two actions. Pick one beside your Hero or in the bar.' : (mine || G.autoA ? '' : 'The foes are moving…');
+  else if (G.mode.startsWith('ab')) { const a = u.abs[+G.mode[2]]; $('hint').textContent = `${a.name}: ${a.t} ${a.kind === 'fly' ? 'Tap a lit hex.' : 'Tap a circled Hero.'}`; }
+  else if (G.mode.startsWith('combo')) { const K = comboList(u)[+G.mode.slice(5)]; $('hint').textContent = K ? `${K.C.name}: ${K.C.t} ${comboInstant(K.C) ? '' : ' Tap a circled target.'}` : ''; }
+  else $('hint').textContent = { move: 'Tap a lit hex to move there.', attack: 'Tap a circled foe. Hover one first to see your odds.', talk: 'Tap a circled foe to Talk.' }[G.mode] || '';
+}
+const TOUCH = matchMedia('(hover: none)').matches;
+let armed = null;
+// Action ring (N8, Nov 13): round icons curve around the back of the Light Keeper, like the duel and Starvos rings.
+// Hover or focus shows what each one does; on touch, the first tap explains it and the second tap (or Use) acts.
+function turnPop(u, list) {
+  const P = $('turnPop');
+  if (!u || !list) { P.hidden = true; armed = null; tip.style.pointerEvents = ''; return; }
+  P.hidden = false; P.classList.toggle('dim', !!G.mode);
+  const [x, y, k0] = unitXY(u), k = k0 || 1.5, B = $('board').getBoundingClientRect();
+  const rb = parseFloat(getComputedStyle(P).getPropertyValue('--rb')) || 40, n = list.length;
+  const step = (rb + 7), maxSpan = 230 * Math.PI / 180;
+  const R = Math.max(44 * k + rb * .5, step * (n - 1) / maxSpan);
+  const cy = y - 22 * k; let face = u.team === 'A' ? 1 : -1;
+  if (face === 1 && x - R < rb) face = -1; else if (face === -1 && x + R > B.width - rb) face = 1; // swing to the front at the map edge
+  const da = step / R, mid = -face * 60 * Math.PI / 180; // centered up-and-behind the Hero
+  P.style.left = x + 'px'; P.style.top = cy + 'px';
+  P.innerHTML = list.map((it, i) => {
+    const t = mid + face * (i - (n - 1) / 2) * da;
+    let bx = R * Math.sin(t), by = -R * Math.cos(t);
+    bx = clamp(x + bx, rb / 2 + 4, B.width - rb / 2 - 4) - x; by = clamp(cy + by, rb / 2 + 4, B.height - rb / 2 - 4) - cy;
+    const cdTxt = it.act.startsWith('ab') && u.cd[+it.act[2]] ? `<span class="cd">${u.cd[+it.act[2]]}</span>` : '';
+    return `<button type="button" class="rb ${it.cls} ${it.on ? '' : 'off'} ${armed === it.act ? 'armed' : ''}" style="left:${bx.toFixed(1)}px;top:${by.toFixed(1)}px;--i:${i}" data-act="${it.act}" data-tip="${it.tipKey || ''}" aria-pressed="${G.mode === it.act}" aria-disabled="${!it.on}" aria-label="${it.label}: ${it.sub}">${actIcon(it.act, u)}${cdTxt}</button>`;
+  }).join('');
+  P.querySelectorAll('.rb').forEach(b => b.onclick = ev => {
+    ev.stopPropagation();
+    const it = list.find(z => z.act === b.dataset.act);
+    if (TOUCH && armed !== it.act) { armed = it.act; P.querySelectorAll('.rb').forEach(z => z.classList.toggle('armed', z === b)); const r = b.getBoundingClientRect(); showTip(ringTip(it) + (it.on ? `<button type="button" class="use" data-use="${it.act}">Use</button>` : ''), r.left, r.bottom, 0); tip.style.pointerEvents = 'auto'; return; }
+    armed = null; tip.hidden = true; tip.style.pointerEvents = '';
+    if (it.on) pressAct(it.act);
+  });
+}
+function ringTip(it) { return (TIPS[it.tipKey] || `<b>${it.label}</b>`) + `<div class="t2">${it.on ? it.sub : 'Not right now: ' + it.sub}</div>`; }
+document.addEventListener('click', e => { if (armed && TOUCH && !e.target.closest('#turnPop, #tip')) { armed = null; tip.hidden = true; tip.style.pointerEvents = ''; document.querySelectorAll('#turnPop .rb.armed').forEach(z => z.classList.remove('armed')); } }, true);
+tip.addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (b) { tip.hidden = true; tip.style.pointerEvents = ''; const a = b.dataset.use; armed = null; pressAct(a); } });
+// drawn action icons (no emoji), shared by the ring and the action bar
+function actIcon(act, u) {
+  const G1 = '#e8c260', D = '#1d140c', sw = `stroke="${D}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"`;
+  const svg = b => `<svg viewBox="0 0 32 32" aria-hidden="true">${b}</svg>`;
+  const SH = (fill, extra = '') => `<path d="M16 4 L26 8 V15 Q26 24 16 28 Q6 24 6 15 V8Z" fill="${fill}" ${sw}/>${extra}`;
+  const HEART = (cx, cy, s, f) => `<path transform="translate(${cx} ${cy}) scale(${s})" d="M0 6 C-9 0 -7 -7 -3 -7 C-1 -7 0 -5 0 -4 C0 -5 1 -7 3 -7 C7 -7 9 0 0 6Z" fill="${f}" ${sw}/>`;
+  if (act === 'move') return svg(`<path d="M9 6 h6 v12 q7 1 9 6 v2 H8 Z" fill="#8a5a32" ${sw}/><path d="M8 22 h16" stroke="#5a3a1e" stroke-width="1.6"/><path d="M10 10 h4 M10 14 h4" stroke="${G1}" stroke-width="1.4"/>`);
+  if (act === 'defend') return svg(SH('#6a7a8a', `<path d="M16 8 V25 M10 14 h12" stroke="${G1}" stroke-width="2"/>`));
+  if (act === 'end') return svg(`<path d="M9 5h14M9 27h14" stroke="${G1}" stroke-width="2.2" stroke-linecap="round"/><path d="M10 5 Q10 13 16 16 Q10 19 10 27 H22 Q22 19 16 16 Q22 13 22 5Z" fill="#e6d3a8" ${sw}/><path d="M12 26 Q16 21 20 26Z M13 9 h6 Q18 13 16 14 Q14 13 13 9Z" fill="#c99a3c"/>`);
+  if (act.startsWith('combo')) return svg(`<circle cx="12" cy="16" r="7" fill="none" stroke="${G1}" stroke-width="3"/><circle cx="20" cy="16" r="7" fill="none" stroke="#6fc8e8" stroke-width="3"/><path d="M16 4 l1.4 3 3 .4 -2.2 2 .6 3 -2.8 -1.5 -2.8 1.5 .6 -3 -2.2 -2 3 -.4z" fill="#ffe2a0"/>`);
+  if (act === 'attack') {
+    const w = (u && u.weapon) || '';
+    if (/Fist/.test(w)) return svg(`<path d="M8 13 q0 -4 4 -4 h9 q4 0 4 4 v6 q0 6 -6 7 h-6 q-5 -1 -5 -6Z" fill="#a26a42" ${sw}/><path d="M12 9 v6 M16 9 v6 M20 9 v6 M8 17 q5 1 8 -1" stroke="${D}" stroke-width="1.3" fill="none"/>`);
+    if (/Stringbow/.test(w)) return svg(`<path d="M10 4 Q24 16 10 28" fill="none" stroke="#8a5a32" stroke-width="3"/><path d="M10 4 V28" stroke="#e6d3a8" stroke-width="1"/><path d="M6 16 H27" stroke="${G1}" stroke-width="2"/><path d="M27 16 l-5 -3 v6z" fill="#cfd6dc" ${sw}/><path d="M6 13 l3 3 -3 3" stroke="#b5462a" stroke-width="2" fill="none"/>`);
+    if (/Staff/.test(w)) return svg(`<path d="M10 28 L20 10" stroke="#8a5a32" stroke-width="3" stroke-linecap="round"/><circle cx="21" cy="9" r="4" fill="#9fd8f0" ${sw}/><path d="M21 1 v4 M21 13 v4 M13 9 h4 M25 9 h4" stroke="#ffe2a0" stroke-width="1.6" stroke-linecap="round"/>`);
+    if (/Dagger/.test(w)) return svg(`<path d="M7 25 L19 9 l4 -3 -2 5 L9 27Z" fill="#cfd6dc" ${sw}/><path d="M25 25 L13 9 l-4 -3 2 5 L23 27Z" fill="#b8c0c8" ${sw}/><path d="M6 22 l4 4 M26 22 l-4 4" stroke="${G1}" stroke-width="2.4" stroke-linecap="round"/>`);
+    return svg(`<path d="M16 3 l3 4 v13 h-6 V7Z" fill="#cfd6dc" ${sw}/><path d="M9 20 h14" stroke="${G1}" stroke-width="3" stroke-linecap="round"/><path d="M16 21 v7" stroke="#8a5a32" stroke-width="3"/>`);
+  }
+  if (act.startsWith('ab') && u) {
+    const a = u.abs[+act[2]] || {}, se = a.self || {};
+    if (a.kind === 'fly') return svg(`<path d="M4 20 Q10 6 28 6 Q22 10 24 12 Q18 12 20 15 Q14 15 15 18 Q10 18 4 20Z" fill="#e6d3a8" ${sw}/><path d="M6 26 H26" stroke="${G1}" stroke-width="1.6" stroke-dasharray="3 3"/>`);
+    if (a.kind === 'burst') return svg(`<path d="M16 3 l3 8 8 -3 -4 7 7 4 -8 2 2 8 -7 -5 -4 7 -1 -8 -8 1 5 -6 -6 -6 8 0z" fill="#e0584a" ${sw}/><circle cx="16" cy="16" r="4" fill="#ffe2a0"/>`);
+    if (a.kind === 'attacks') return svg(`<path d="M6 26 L22 6 l4 -2 -2 4 L8 28Z" fill="#cfd6dc" ${sw}/><path d="M26 26 L10 6 l-4 -2 2 4 L24 28Z" fill="#b8c0c8" ${sw}/><path d="M5 23 l4 4 M27 23 l-4 4" stroke="${G1}" stroke-width="2.6" stroke-linecap="round"/>`);
+    if (a.kind === 'party' || a.kind === 'lifelight') return svg(`<circle cx="16" cy="16" r="12" fill="#ffe2a033"/>${HEART(11, 15, 1, '#e0584a')}${HEART(21, 17, 1, '#e0584a')}`);
+    if (a.kind === 'aura') return svg(`<circle cx="16" cy="16" r="12" fill="none" stroke="${G1}" stroke-width="1.6" stroke-dasharray="3 2.5"/>${se.heal ? HEART(16, 17, 1.1, '#6fc8a0') : se.moveUp ? `<path d="M8 20 Q16 8 26 12 M20 9 l6 3 -5 4" stroke="#9fd8f0" stroke-width="2.4" fill="none"/>` : se.hitUp ? `<path d="M16 24 V9 M10 14 l6 -6 6 6" stroke="#ffe2a0" stroke-width="3" fill="none"/>` : SH('#6a7a8a').replace('M16 4', 'M16 8').replace('V15 Q26 24 16 28 Q6 24 6 15', 'V16 Q24 22 16 25 Q8 22 8 16')}`);
+    if (a.kind === 'ally') return svg(se.thorns ? `<path d="M16 28 V12 M16 18 q-6 -2 -8 -8 M16 15 q6 -2 8 -7" stroke="#4f6b3a" stroke-width="2.6" fill="none"/><path d="M10 12 l-3 -1 M22 10 l3 -2 M12 21 l-3 1 M20 21 l3 0" stroke="#8aa04a" stroke-width="2"/>` : `<path d="M5 24 q4 -6 11 -4 q7 -2 11 4" fill="#a26a42" ${sw}/>${HEART(16, 12, 1.2, '#6fc8a0')}`);
+    if (a.kind === 'guard') return svg(SH('#5a6a3a', `<path d="M16 2 v4 M4 9 l3 1 M28 9 l-3 1 M6 20 l3 -1 M26 20 l-3 -1" stroke="#8aa04a" stroke-width="2"/>`));
+    if (a.kind === 'self') return svg(se.heal ? SH('#3f6b45', HEART(16, 16, 1, '#6fc8a0')) : SH(a.name === 'Shade' ? '#2f3a4a' : '#6a7a8a', `<path d="M11 15 l4 4 7 -8" stroke="${G1}" stroke-width="2.4" fill="none"/>`));
+    if (a.on && a.on.dot) return svg(`<path d="M16 4 Q24 15 24 20 a8 8 0 0 1 -16 0 Q8 15 16 4Z" fill="#7ab04a" ${sw}/><circle cx="13" cy="20" r="2" fill="#d6f0a0"/>`);
+    return svg(`<circle cx="16" cy="16" r="11" fill="#2a1612" ${sw}/><circle cx="16" cy="16" r="7" fill="none" stroke="#e0584a" stroke-width="2"/><circle cx="16" cy="16" r="2.5" fill="#ffe2a0"/><path d="M16 2 v6 M16 24 v6 M2 16 h6 M24 16 h6" stroke="${G1}" stroke-width="1.6"/>`);
+  }
+  return svg(`<circle cx="16" cy="16" r="10" fill="#3a2e24" ${sw}/>`);
+}
+function renderPace() {
+  $('paceChoices').innerHTML = [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['step', 'Step by step']].map(([k, l]) => `<button type="button" data-pace="${k}" aria-pressed="${G.pace === k}">${l}</button>`).join('');
+  $('paceChoices').querySelectorAll('button').forEach(b => b.onclick = () => { G.pace = b.dataset.pace; try { localStorage.setItem('cq-pace', G.pace); } catch (e) {} renderPace(); if (G.pace !== 'step' && contResolve) contResolve(); });
+}
+
+const SKIN={Leyf:"#7fa36a",Sapien:"#8a5e3c",Lizerus:"#8fae5a",Melkin:"#c9a0d8",Dimoneesh:"#8fa8d0"};
+const ROLE_LOOK={Maverick:"#3f6b45",Brawler:"#8a4a2a",Champion:"#b08a2a","Soul Seer":"#5a4a8a",Whisper:"#2f3a4a"};
+function shade(c,f){ const n=parseInt(c.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; r=Math.min(255,Math.round(r*f)); g=Math.min(255,Math.round(g*f)); b=Math.min(255,Math.round(b*f)); return "#"+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1); }
+const OL="#1d140c";
+function heroSVG(L){
+  const lf=L.lf, role=L.role, sk=L.skin, skD=shade(sk,.72), skL=shade(sk,1.18);
+  const cl=L.cloak, clD=shade(cl,.62), clL=shade(cl,1.3);
+  const robe=role==="Soul Seer", hooded=role==="Whisper"||role==="Soul Seer", armored=role==="Champion", brawl=role==="Brawler";
+  const tun=armored?"#b9bcc6":brawl?"#6a4a2c":role==="Maverick"?"#7a5634":shade(cl,.8), tunD=shade(tun,.7);
+  const hoof=lf==="Dimoneesh";
+  const sw=`stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"`;
+  const leg=(id,x,dark)=>`<g id="${id}"><path d="M${x-4} -36 L${x+4} -36 L${x+4} -8 L${x-4} -8Z" fill="${dark?shade("#4a3a28",.75):"#4a3a28"}" ${sw}/>${hoof?`<path d="M${x-5} -9 h10 l1 9 h-12z" fill="#2a2420" ${sw}/><path d="M${x} -6 v6" stroke="#5a5048" stroke-width="1"/>`:`<path d="M${x-5} -12 h9 q6 0 7 8 v4 h-16z" fill="${dark?"#3a2616":"#5a3a1e"}" ${sw}/><path d="M${x-4} -10 h8" stroke="#8a6a3a" stroke-width="1.4"/>`}</g>`;
+  // head per Lifeform (faces right)
+  let head;
+  if(lf==="Leyf") head=`<path d="M-8 -84 Q-12 -104 4 -106 Q20 -106 22 -92 Q24 -84 16 -80 L-4 -78Z" fill="${sk}" ${sw}/>
+    <path d="M10 -86 Q20 -86 22 -90" stroke="${skD}" stroke-width="1.6" fill="none"/>
+    <path d="M-4 -102 q6 -3 12 0 M-6 -96 q6 -3 12 0" stroke="${skD}" stroke-width="1.2" fill="none" opacity=".7"/>
+    <ellipse cx="11" cy="-95" rx="4.2" ry="4.6" fill="#fff" ${sw}/><circle cx="12.5" cy="-95" r="2.4" fill="#1b140c"/><circle cx="13.3" cy="-96" r=".8" fill="#fff"/>
+    <path d="M5 -101 Q12 -104 16 -99" fill="none" stroke="${skL}" stroke-width="2" opacity=".7"/>`;
+  else if(lf==="Lizerus") head=`<path d="M-8 -82 Q-10 -102 4 -104 Q14 -104 18 -96 L30 -92 Q32 -86 26 -84 L6 -80Z" fill="${sk}" ${sw}/>
+    <path d="M10 -103 Q4 -116 -6 -118 L-4 -110 Q-12 -114 -18 -108 L-13 -103 Q-20 -102 -22 -94 L-14 -93 Q-12 -100 -4 -104 Q2 -106 10 -103Z" fill="${shade(sk,.78)}" ${sw}/>
+    <path d="M6 -105 L-4 -116 M0 -106 L-15 -109 M-6 -103 L-20 -96" stroke="${shade(sk,.5)}" stroke-width="1.3"/>
+    <path d="M14 -86 L28 -87" stroke="${OL}" stroke-width="1.2"/><circle cx="27" cy="-91" r=".9" fill="${OL}"/>
+    <ellipse cx="10" cy="-96" rx="3.4" ry="3" fill="#f2d23a" ${sw}/><rect x="9.6" y="-98.4" width="1.2" height="4.8" fill="#1b140c"/>
+    ${[0,1,2].map(k=>`<circle cx="${-2+k*5}" cy="${-90+k%2*3}" r="1.3" fill="${skD}"/>`).join("")}`;
+  else if(lf==="Sapien"){
+    const locks=(ox,oy,sc)=>{ let d=`M${ox+11*sc} ${oy-13*sc}`; const pts=[[16,-6],[14,4],[17,12],[10,10],[11,20],[4,14],[2,24],[-4,16],[-8,24],[-11,14],[-17,18],[-16,6],[-20,2],[-16,-6],[-18,-14],[-12,-14],[-12,-22],[-4,-18],[-2,-26],[4,-18],[10,-22],[10,-14]];
+      pts.forEach(([x,y])=>{ const a=Math.atan2(y,x), bx=Math.cos(a)*15, by=Math.sin(a)*17; x=bx+(x-bx)*.45; y=by+(y-by)*.45; d+=` L${(ox+x*sc).toFixed(1)} ${(oy+y*sc).toFixed(1)}`; }); return d+"Z"; };
+    head=`<path d="${locks(1,-92,1.05)}" fill="${skD}" ${sw}/><path d="${locks(1.5,-93,.9)}" fill="${sk}"/>
+    <path d="M5 -96 Q15 -98 19 -90 Q20 -82 12 -81 Q4 -82 5 -96Z" fill="${skL}" ${sw}/>
+    <path d="M5 -100 q7 -4 13 -1" stroke="${skD}" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="12" cy="-95" r="2" fill="#1b140c"/><circle cx="12.6" cy="-95.6" r=".7" fill="#fff"/>
+    <ellipse cx="18" cy="-89" rx="2.4" ry="1.8" fill="#2a1a10"/><path d="M11 -84 q4 2 7 0" stroke="${OL}" stroke-width="1.3" fill="none"/>
+    ${[[-10,-98],[-6,-104],[0,-108],[-12,-88],[-6,-86],[-2,-100],[2,-78],[-4,-76]].map(([x,y])=>`<path d="M${x} ${y} q2 5 0 10" stroke="${skL}" stroke-width="1.3" fill="none" opacity=".75"/>`).join("")}`; }
+  else if(lf==="Melkin") head=`<path d="M-10 -86 Q-12 -106 4 -108 Q20 -106 20 -90 Q18 -78 4 -78 Q-8 -78 -10 -86Z" fill="${sk}" ${sw}/>
+    <path d="M-6 -100 L-20 -112 L-4 -94Z" fill="${sk}" ${sw}/><path d="M-8 -100 L-16 -108" stroke="${skD}" stroke-width="2"/>
+    <ellipse cx="11" cy="-94" rx="4.6" ry="5.4" fill="#fff" ${sw}/><circle cx="12.4" cy="-93.4" r="3" fill="#3a2a5a"/><circle cx="13.4" cy="-95" r="1" fill="#fff"/>
+    <path d="M12 -84 q3 1 5 -1" stroke="${OL}" stroke-width="1.2" fill="none"/><circle cx="6" cy="-86" r="2.4" fill="#e88aa8" opacity=".5"/>`;
+  else head=`<path d="M-10 -82 Q-12 -104 4 -106 Q20 -104 20 -90 Q20 -78 6 -77 Q-6 -76 -10 -82Z" fill="${sk}" ${sw}/>
+    <path d="M-4 -102 Q-14 -114 -4 -120 Q-8 -112 2 -104Z" fill="#e8e0d0" ${sw}/><path d="M6 -105 Q4 -118 14 -120 Q8 -112 12 -104Z" fill="#e8e0d0" ${sw}/>
+    <ellipse cx="12" cy="-93" rx="3.6" ry="3.2" fill="#e8f4ff" ${sw}/><circle cx="13" cy="-93" r="1.8" fill="#4a6aa8"/>
+    <path d="M12 -84 q4 1 6 -1" stroke="${OL}" stroke-width="1.2" fill="none"/><path d="M-2 -98 q4 4 2 10" stroke="${skL}" stroke-width="2" fill="none" opacity=".6"/>`;
+  const hood="";
+  const mask="";
+  const tail="";
+  // body
+  const cape=`<path d="M-12 -76 Q-30 -56 -30 -22 Q-22 -16 -14 -22 Q-10 -18 -4 -24 L4 -74Z" fill="${cl}" ${sw}/>
+    <path d="M-20 -60 Q-24 -40 -22 -22 M-12 -58 Q-14 -40 -12 -24" stroke="${clD}" stroke-width="2" fill="none" opacity=".8"/>
+    <path d="M-10 -74 Q-22 -60 -26 -40" stroke="${clL}" stroke-width="2" fill="none" opacity=".6"/>`;
+  const torso=robe?`<path d="M-12 -76 L14 -76 Q18 -40 20 -6 Q2 0 -16 -6 Q-16 -40 -12 -76Z" fill="${cl}" ${sw}/><path d="M2 -74 L4 -6" stroke="${clL}" stroke-width="2.5"/><path d="M-6 -60 Q-8 -30 -10 -8" stroke="${clD}" stroke-width="2" fill="none"/>`
+    :`<path d="M-12 -76 L13 -76 Q16 -56 14 -32 L15 -26 Q0 -22 -14 -26 L-13 -32 Q-15 -56 -12 -76Z" fill="${tun}" ${sw}/>
+    <path d="M6 -74 Q10 -54 9 -34" stroke="${shade(tun,1.3)}" stroke-width="3" fill="none" opacity=".6"/><path d="M-8 -72 Q-10 -52 -9 -34" stroke="${tunD}" stroke-width="3" fill="none" opacity=".6"/>
+    ${armored?`<path d="M-11 -74 Q2 -66 13 -74 L12 -50 Q0 -44 -11 -50Z" fill="#d8dae2" ${sw}/><circle cx="1" cy="-60" r="4" fill="#e8b83a" ${sw}/>`:""}
+    ${brawl?`<path d="M-14 -78 Q0 -70 16 -78 L14 -68 Q0 -62 -14 -68Z" fill="#8a6a3a" ${sw}/>${[-10,-4,2,8].map(x=>`<path d="M${x} -66 l2 6 l2 -6" fill="#8a6a3a" ${sw}/>`).join("")}`:""}
+    <rect x="-14" y="-38" width="29" height="6" fill="#3a2414" ${sw}/><rect x="-1" y="-39" width="7" height="8" rx="1" fill="#d8b04a" ${sw}/>`;
+  const furMantle=lf==="Sapien"?`<path d="M-15 -80 L-15 -70 L-12 -72 L-10 -67 L-6 -71 L-3 -66 L0 -71 L3 -67 L6 -72 L9 -68 L12 -73 L15 -70 L16 -80 Q0 -86 -15 -80Z" fill="${sk}" ${sw}/>`:"";
+  const collar=lf==="Sapien"?furMantle:`<path d="M-13 -78 Q0 -70 15 -78 Q12 -84 0 -82 Q-10 -84 -13 -78Z" fill="${clD}" ${sw}/>`;
+  const armBack=`<path d="M8 -72 Q14 -60 16 -48" stroke="${OL}" stroke-width="8.5" stroke-linecap="round" fill="none"/><path d="M8 -72 Q14 -60 16 -48" stroke="${shade(robe?cl:tun,.7)}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16.5" cy="-46" r="3.6" fill="${skD}" ${sw}/>`;
+  const armFront=`<path d="M-2 -72 Q2 -56 12 -50" stroke="${OL}" stroke-width="9.5" stroke-linecap="round" fill="none"/><path d="M-2 -72 Q2 -56 12 -50" stroke="${robe?cl:brawl?sk:tun}" stroke-width="7" stroke-linecap="round" fill="none"/>${brawl?`<path d="M6 -54 l6 3" stroke="#e8e0cc" stroke-width="5"/>`:""}<circle cx="14" cy="-49" r="4.2" fill="${sk}" ${sw}/>${lf==="Sapien"?`<path d="M6 -56 l3 4 l1 -5 l3 5 l1 -4" stroke="${skD}" stroke-width="2" fill="none" stroke-linejoin="round"/>`:""}`;
+  // role props, drawn in hand at (14,-49)
+  let back="", front="";
+  if(role==="Maverick"){ back=`<rect x="-16" y="-80" width="8" height="30" rx="2" fill="#6a4426" ${sw} transform="rotate(-18 -12 -65)"/>${[0,1,2].map(k=>`<path d="M${-16+k*3} -82 l-2 -9 M${-16+k*3} -91 l-2 3 m2 -3 l2 3" stroke="#e8e0cc" stroke-width="1.4" transform="rotate(-18 -12 -65)"/>`).join("")}`;
+    front=`<path d="M22 -90 Q36 -50 22 -10" fill="none" stroke="${OL}" stroke-width="5" stroke-linecap="round"/><path d="M22 -90 Q36 -50 22 -10" fill="none" stroke="#9a6a34" stroke-width="3" stroke-linecap="round"/><line x1="22" y1="-90" x2="22" y2="-10" stroke="#efe6cc" stroke-width="1"/><path d="M28 -52 h6" stroke="#5a3a1e" stroke-width="4"/>`; }
+  else if(role==="Champion"){ back=`<path d="M19 -50 L44 -86 L47 -84 L22 -47Z" fill="#e6e8f0" ${sw}/><path d="M21 -51 L45 -85" stroke="#fff" stroke-width="1"/><path d="M13 -52 L25 -42" stroke="#7a5a2a" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="-48" r="3" fill="${skD}" ${sw}/><circle cx="12" cy="-53" r="2.2" fill="#d8b04a" ${sw}/>`;
+    front=`<path d="M8 -70 h22 v20 q-11 18 -22 0z" fill="#c9a03c" ${sw}/><circle cx="19" cy="-58" r="5.5" fill="#f2d86a" ${sw}/>${[0,45,90,135,180,225,270,315].map(a=>`<path d="M${(19+Math.cos(a*Math.PI/180)*6).toFixed(1)} ${(-58+Math.sin(a*Math.PI/180)*6).toFixed(1)} l${(Math.cos(a*Math.PI/180)*4).toFixed(1)} ${(Math.sin(a*Math.PI/180)*4).toFixed(1)}" stroke="#7a5a22" stroke-width="1.3"/>`).join("")}<path d="M10 -68 v14" stroke="#e8c868" stroke-width="1.5" opacity=".7"/>`; }
+  else if(role==="Soul Seer"){ front=`<rect x="22" y="-82" width="4" height="82" rx="2" fill="#6b4a2a" ${sw}/><path d="M20 -82 q4 -6 8 0" fill="none" stroke="#6b4a2a" stroke-width="2.5"/><path d="M24 -94 l4.5 7 l-4.5 6 l-4.5 -6z" fill="#bfe4ff" ${sw}/><circle cx="24" cy="-87" r="9" fill="#bfe4ff" opacity=".25"/><circle cx="33" cy="-78" r="2.4" fill="#e8f6ff" opacity=".8"/><path d="M14 -49 L22 -50" stroke="${OL}" stroke-width="1"/>`; }
+  else if(role==="Whisper"){ back=`<path d="M-14 -40 q-6 -6 0 -12 q6 -6 12 0" fill="none" stroke="#a88a5a" stroke-width="3"/>`;
+    front=`<path d="M16 -52 L32 -66 L34 -63 L19 -49Z" fill="#d8dae4" ${sw}/><path d="M12 -52 l6 4" stroke="#3a2414" stroke-width="4"/><path d="M14 -42 L22 -26 L19 -25 L12 -40Z" fill="#c8cad4" ${sw}/>`; }
+  else { front=`<circle cx="14" cy="-49" r="6" fill="${sk}" ${sw}/><path d="M9 -52 h10 M9 -48 h10" stroke="#e8e0cc" stroke-width="2"/>${[0,1,2].map(k=>`<path d="M${11+k*3} -55 l1 -4 l1 4" fill="#c8c8d0" ${sw}/>`).join("")}`; }
+  return `<g id="heroInner"><g transform="scale(${L.size})">
+   <ellipse cx="0" cy="0" rx="24" ry="6.5" fill="rgba(0,0,0,.35)"/>
+   ${cape}${tail}${back}${armBack}
+   <g id="legs">${leg("legR",4,true)}${leg("legL",-5,false)}</g>
+   ${torso}${collar}${hood}${head}${mask}${armFront}${front}
+  </g></g>`;
+}
+function cecilArt(x,y){ const sw=`stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"`; return `<g transform="translate(${x} ${y}) scale(-1 1)"><ellipse cx="0" cy="0" rx="24" ry="6.5" fill="rgba(0,0,0,.3)"/>
+  <path d="M26 -10 L34 -112" stroke="${OL}" stroke-width="5"/><path d="M26 -10 L34 -112" stroke="#8a6a3a" stroke-width="3"/><path d="M24 -112 h20 l-2 10 h-16z" fill="#8a8a92" ${sw}/>
+  <path d="M-9 -36 h8 v28 h-8z M2 -36 h8 v28 h-8z" fill="#3e5a7a" ${sw}/><path d="M-11 -10 h10 q4 0 4 6 v4 h-14z M1 -10 h10 q4 0 4 6 v4 h-14z" fill="#4a2e18" ${sw}/>
+  <path d="M-15 -78 Q-18 -56 -15 -34 L15 -34 Q18 -56 15 -78 Q0 -84 -15 -78Z" fill="#b84a3a" ${sw}/>
+  <path d="M-15 -66 h30 M-15 -54 h30 M-6 -80 v46 M6 -80 v46" stroke="#7a2a20" stroke-width="1.6" opacity=".7"/>
+  <path d="M-12 -62 h24 v26 h-24z" fill="#4f6f8f" ${sw}/><path d="M-10 -62 L-12 -80 M10 -62 L12 -80" stroke="#4f6f8f" stroke-width="4"/><rect x="-5" y="-56" width="10" height="7" fill="#3e5a7a" ${sw}/><circle cx="-8" cy="-60" r="1.6" fill="#d8b04a"/><circle cx="8" cy="-60" r="1.6" fill="#d8b04a"/>
+  <path d="M12 -74 Q22 -60 26 -50" stroke="${OL}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M12 -74 Q22 -60 26 -50" stroke="#b84a3a" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="27" cy="-48" r="4" fill="#8a5a3a" ${sw}/>
+  <path d="M-12 -82 Q-14 -104 2 -106 Q16 -104 15 -88 Q14 -78 2 -78 Q-10 -78 -12 -82Z" fill="#8a5a3a" ${sw}/>
+  <path d="M-8 -86 Q2 -66 14 -86 Q10 -80 2 -80 Q-4 -80 -8 -86Z" fill="#eeeae2" ${sw}/><path d="M-4 -88 q6 -3 12 0" stroke="#eeeae2" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="-3" cy="-94" r="1.6" fill="#1b140c"/><circle cx="8" cy="-94" r="1.6" fill="#1b140c"/><path d="M-6 -98 q3 -2 6 0 M5 -98 q3 -2 6 0" stroke="#eeeae2" stroke-width="1.6" fill="none"/><circle cx="2" cy="-90" r="2.6" fill="#6e4228"/>
+  <ellipse cx="2" cy="-102" rx="26" ry="6" fill="#d8b65a" ${sw}/><path d="M-11 -102 Q-10 -120 2 -120 Q14 -120 15 -102Z" fill="#e2c46a" ${sw}/><path d="M-11 -106 h26" stroke="#8a3a2a" stroke-width="3"/>
+  <path d="M-20 -101 l4 2 M-10 -98 l2 3 M14 -98 l-1 3 M24 -101 l-4 2" stroke="#a8863a" stroke-width="1.2"/></g>`; }
+function gremlinArt(x,y){ const sw=`stroke="#0c0708" stroke-width="1.5" stroke-linejoin="round"`; return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="13" ry="3.5" fill="rgba(0,0,0,.3)"/>
+  <path d="M-6 -2 l-3 2 M-4 -2 l0 2 M5 -2 l3 2 M3 -2 l0 2" stroke="#0c0708" stroke-width="1.4"/>
+  <path d="M-10 -1 Q-13 -16 -6 -22 Q0 -26 6 -22 Q13 -16 10 -1Z" fill="#231719" ${sw}/><path d="M-4 -4 Q-6 -14 0 -18" stroke="#c8261e" stroke-width="2" fill="none"/>
+  <circle cx="-5" cy="-10" r="1.6" fill="#e0352b"/><circle cx="5" cy="-6" r="1.3" fill="#e0352b"/><circle cx="2" cy="-14" r="1.1" fill="#e0352b"/>
+  <path d="M-7 -20 L-20 -30 L-9 -16Z M7 -20 L20 -30 L9 -16Z" fill="#8f1a16" ${sw}/><path d="M-8 -20 L-16 -26 M8 -20 L16 -26" stroke="#ff6a4a" stroke-width="1.5"/>
+  <ellipse cx="-3.5" cy="-17" rx="2.6" ry="3" fill="#ff4a30" ${sw}/><ellipse cx="3.5" cy="-17" rx="2.6" ry="3" fill="#ff4a30" ${sw}/><circle cx="-3" cy="-16.5" r="1" fill="#0c0708"/><circle cx="4" cy="-16.5" r="1" fill="#0c0708"/>
+  <path d="M-4 -11 Q0 -8 4 -11" fill="#3a1a14" ${sw}/><path d="M-2 -10.5 l1 2 l1 -2 M1 -10.5 l1 2 l1 -2" fill="#fff"/>
+  <path d="M-10 -10 l-6 4 l2 -1 l-1 3 M10 -10 l6 4 l-2 -1 l1 3" stroke="#231719" stroke-width="3" fill="none" stroke-linecap="round"/></g>`; }
+const ROLE_FRAME={Maverick:"#3f6b45",Brawler:"#8a4a2a",Champion:"#a8821f","Soul Seer":"#5a4a8a",Whisper:"#3d4b5c"};
+function cornerSVG(role){
+  const c="#e8c260";
+  const g={Maverick:`<path d="M8 38 Q10 10 38 8 Q30 22 20 26 Q26 30 8 38Z" fill="${c}"/>`,
+    Brawler:`<rect x="6" y="6" width="16" height="16" rx="3" fill="${c}"/><circle cx="30" cy="10" r="5" fill="${c}"/><circle cx="10" cy="30" r="5" fill="${c}"/>`,
+    Champion:`<circle cx="18" cy="18" r="9" fill="${c}"/>${[0,45,90,135,180,225,270,315].map(a=>`<rect x="17" y="2" width="2" height="7" fill="${c}" transform="rotate(${a} 18 18)"/>`).join("")}`,
+    "Soul Seer":`<polygon points="18,2 22,14 34,18 22,22 18,34 14,22 2,18 14,14" fill="${c}"/>`,
+    Whisper:`<path d="M30 6 A16 16 0 1 0 30 34 A12 12 0 1 1 30 6Z" fill="${c}"/>`};
+  return `<svg viewBox="0 0 40 40">${g[role]||g.Maverick}</svg>`;
+}
+
+// ============================================================ Crit Dice on the field (look follows the duel and Starvos dice)
+const DICE_LOOK = { A: { body: '#f0c04f', num: '#0c0f1f', finish: 'plain' }, B: { body: '#7f9e3a', num: '#16200a', finish: 'plain' } };
+let dieN = 0;
+function dieSVG(s, v, look) {
+  const id = 'dg' + (++dieN), b = look.body, n = look.num, ed = shade(b, .55);
+  const grad = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(b, 1.25)}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${shade(b, .7)}"/></linearGradient></defs>`;
+  const fin = look.finish === 'marbled' ? `<path d="M10 30 Q40 20 55 45 T92 60" stroke="#fff" stroke-width="5" fill="none" opacity=".35"/><path d="M12 70 Q38 58 60 74" stroke="#000" stroke-width="4" fill="none" opacity=".15"/>`
+    : look.finish === 'starlit' ? [[30, 30], [70, 58], [45, 80], [74, 30], [24, 62]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff" opacity=".9"/>`).join('') : '';
+  const num = (y, fs) => `<text x="50" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="Alegreya SC,Georgia,serif" font-weight="700" font-size="${fs}" fill="${n}" stroke="rgba(0,0,0,.25)" stroke-width=".6" paint-order="stroke">${v}</text>`;
+  if (s === 20) { const HEX = '50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5';
+    return `<svg viewBox="0 0 100 100">${grad}<polygon points="${HEX}" fill="url(#${id})"/>
+      <polygon points="50,3 91,26.5 50,22 9,26.5" fill="#fff" opacity=".18"/><polygon points="9,26.5 23,67 9,73.5" fill="#000" opacity=".2"/><polygon points="91,26.5 77,67 91,73.5" fill="#000" opacity=".28"/>
+      <polygon points="9,73.5 23,67 50,97" fill="#000" opacity=".26"/><polygon points="91,73.5 77,67 50,97" fill="#000" opacity=".36"/><polygon points="50,22 77,67 23,67" fill="#fff" opacity=".1"/>${fin}
+      <g fill="none" stroke="${ed}" stroke-width="1.4" stroke-linejoin="round" opacity=".85"><polygon points="${HEX}"/><polygon points="50,22 77,67 23,67"/><path d="M50 22 9 26.5M50 22 91 26.5M50 22 50 3M23 67 9 26.5M23 67 9 73.5M23 67 50 97M77 67 91 26.5M77 67 91 73.5M77 67 50 97"/></g>
+      ${num(v > 9 ? 55 : 56, v > 9 ? 22 : 25)}</svg>`; }
+  if (s === 6) { const P = { 1: [[50, 50]], 2: [[30, 30], [70, 70]], 3: [[28, 28], [50, 50], [72, 72]], 4: [[30, 30], [70, 30], [30, 70], [70, 70]], 5: [[28, 28], [72, 28], [50, 50], [28, 72], [72, 72]], 6: [[30, 26], [70, 26], [30, 50], [70, 50], [30, 74], [70, 74]] };
+    return `<svg viewBox="0 0 100 100">${grad}<rect x="6" y="6" width="88" height="88" rx="18" fill="url(#${id})" stroke="${ed}" stroke-width="2"/>${fin}<rect x="14" y="14" width="72" height="72" rx="12" fill="#fff" opacity=".08"/>${P[v].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8" fill="${n}"/>`).join('')}</svg>`; }
+  const shape = s === 4 ? '50,6 94,88 6,88' : s === 8 ? '50,4 94,50 50,96 6,50' : s === 10 ? '50,4 92,42 50,96 8,42' : '50,4 93,35 77,90 23,90 7,35';
+  return `<svg viewBox="0 0 100 100">${grad}<polygon points="${shape}" fill="url(#${id})" stroke="${ed}" stroke-width="2" stroke-linejoin="round"/>${fin}
+    <polygon points="${shape}" fill="none" stroke="#fff" stroke-width="1" opacity=".25" transform="translate(50 50) scale(.8) translate(-50 -50)"/>${num(s === 4 ? 66 : 52, 26)}</svg>`;
+}
+function unitXY(u) {
+  const [x, y] = center(u.c, u.r), m = svg.getScreenCTM(), B = $('board').getBoundingClientRect();
+  if (!m) return [B.width / 2, B.height / 2];
+  const p = svg.createSVGPoint(); p.x = x; p.y = y - lift(u.c, u.r); const q = p.matrixTransform(m);
+  return [q.x - B.left, q.y - B.top, m.a];
+}
+function clearTrays() { document.querySelectorAll('#board .tray').forEach(t => t.remove()); G.tray = null; }
+// dice: [{ s, v, cls, lbl }]. A new tray lands beside the roller, toward the target; add = put more dice in the same tray.
+async function showRoll(u, tgt, dice, add) {
+  const t = reduce ? 0 : Math.round(800 * PACE[G.pace]);
+  if (!add || !G.tray) {
+    clearTrays();
+    const [x, y, k] = unitXY(u), dir = tgt && tgt !== u ? Math.sign(center(tgt.c, tgt.r)[0] - center(u.c, u.r)[0]) || 1 : 1;
+    const tray = document.createElement('div'); tray.className = 'tray';
+    tray.style.left = (x + dir * 46 * Math.max(.7, k || 1)) + 'px'; tray.style.top = (y + 4) + 'px';
+    tray.style.setProperty('--fx', (-dir * 50) + 'px');
+    tray.style.setProperty('--dz', Math.round(clamp(30 * (k || 1.5), 24, 52)) + 'px');
+    $('board').appendChild(tray); G.tray = tray;
+  }
+  $('turnPop').hidden = true; // keep the roll in view
+  const look = u.team === 'A' ? (G.diceLook || DICE_LOOK.A) : DICE_LOOK.B;
+  for (const d of dice) {
+    const e = document.createElement('div'); e.className = `die ${u.gremlin ? 'sm' : ''} ${d.cls || ''} ${t ? 'rolling' : ''}`;
+    e.style.setProperty('--t', t + 'ms'); e.innerHTML = dieSVG(d.s, d.v, look) + (d.lbl ? `<span class="lbl">${d.lbl}</span>` : '');
+    G.tray.appendChild(e);
+  }
+  const tray = G.tray; clearTimeout(tray.fade);
+  tray.fade = setTimeout(() => { tray.classList.add('gone'); setTimeout(() => { tray.remove(); if (G.tray === tray) G.tray = null; }, 650); }, 3000 + t);
+  if (t) await sleep(t + 120);
+}
+function rollList(list) { const out = []; for (const [n, s] of list) for (let i = 0; i < n; i++) out.push({ s, v: rng(s) }); return out; }
+
+// ============================================================ action text over the unit
+function placeCaption(u) {
+  const cap = $('caption'); if (!cap.innerHTML) return;
+  const B = $('board').getBoundingClientRect();
+  let x = B.width / 2, y = 90;
+  if (u && u.alive !== undefined) { const p = unitXY(u); x = p[0]; y = p[1] - 58 * (p[2] || 1); }
+  const w = cap.offsetWidth, h = cap.offsetHeight;
+  const cx = clamp(x, w / 2 + 8, B.width - w / 2 - 8), cy = Math.max(h + 8, y);
+  cap.style.left = cx + 'px'; cap.style.top = cy + 'px'; cap.style.setProperty('--tail', clamp(50 + (x - cx) / w * 100, 10, 90) + '%');
+}
+addEventListener('resize', () => { placeCaption(G.capU); });
+
+// ============================================================ go
+try { const p = localStorage.getItem('cq-pace'); if (p && PACE[p]) G.pace = p; } catch (e) {}
+G.team = [defaultSpec('Lizerus', 'Champion', 'Honor'), defaultSpec('Dimoneesh', 'Soul Seer', 'Nature'), defaultSpec('Leyf', 'Maverick', 'Wayfinder')];
+G.rivals = randomRivals();
+renderSetup(); renderPace();
+document.querySelectorAll('#battleView .corner').forEach(c => c.innerHTML = cornerSVG('Champion'));
+document.querySelectorAll('.ibtn[data-win]').forEach(b => b.onclick = () => {
+  const w = $(b.dataset.win), on = !w.classList.contains('on');
+  document.querySelectorAll('.win.on').forEach(x => x.classList.remove('on')); document.querySelectorAll('.ibtn').forEach(x => x.setAttribute('aria-expanded', 'false'));
+  if (on) { w.classList.add('on'); b.setAttribute('aria-expanded', 'true'); }
+});
+document.querySelectorAll('.win [data-close]').forEach(b => b.onclick = () => { b.closest('.win').classList.remove('on'); document.querySelectorAll('.ibtn').forEach(x => x.setAttribute('aria-expanded', 'false')); });
+addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.win.on').forEach(x => x.classList.remove('on')); });
+
+// ============================================================ Farluck Farm battle mode
+// A copy of the 3v3 sparring map (hex-3v3.html, commit 05909b0), used by farluck-adventure.html when exploration turns into a fight.
+// The adventure passes your Hero in the URL hash; the result goes back with postMessage.
+(() => {
+  let cfg = null; try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
+  if (!cfg || !cfg.role) return;
+  document.title = 'Farluck Battle';
+  $('battleView').style.setProperty('--role', ROLE_FRAME[cfg.role] || '#a8821f');
+  document.querySelectorAll('#battleView .corner').forEach(c => c.innerHTML = cornerSVG(cfg.role));
+  $('bTitle').textContent = 'Battle at the seed shed';
+  if (cfg.dice) G.diceLook = { ...DICE_LOOK.A, ...cfg.dice };
+  document.querySelector('.top h1').textContent = 'Battle at the seed shed';
+  document.querySelector('.top .sub').textContent = 'One free Move plus two actions each turn. At 0 Life a foe is inspired and gives up.';
+  const baseBuild = buildUnit;
+  buildUnit = (sp, team, i) => {
+    const u = baseBuild(sp, team, i);
+    if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life;
+      if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.color) u.color = sp.color; }
+    else { // plague gremlin: small, quick, weak
+      u.abs = []; u.cd = []; u.life = u.max = 6; u.def = 9; u.st = { P: 0, E: 0, S: 1, C: 0 }; u.main = 'P';
+      u.weapon = 'Claws'; u.wRange = 1; u.roleDmg = 0; u.color = '#b3261e'; u.gremlin = true; u.lf = 'Plague'; u.branch = 'gremlin';
+    }
+    return u;
+  };
+  const baseName = nameTeam;
+  nameTeam = (list, word) => { baseName(list, word); list.forEach((u, n) => u.name = word === 'Your' ? (cfg.name ? String(cfg.name).slice(0, 18) : `You (${u.role})`) : `Plague Gremlin ${n + 1}`); };
+  banner = () => {
+    const won = G.units.some(u => u.team === 'A' && u.alive);
+    const b = document.createElement('div'); b.className = 'banner';
+    b.innerHTML = `<div><h2>${won ? 'The gremlins scatter!' : 'Knocked out'}</h2><p>${won ? 'Their fear melts away, and they scurry off into the fields, squeaking.' : 'The Castle Comet pulls you home. Your Pack stays behind by the shed.'} ${G.round} rounds.</p>
+      <button class="btn primary" type="button" id="newBtn">${won ? 'Back to the farm' : 'Wake on the Comet'}</button></div>`;
+    $('board').appendChild(b);
+    $('newBtn').onclick = () => { if (parent !== window) parent.postMessage({ type: 'cq-battle-close', won }, '*'); else { b.remove(); startBout(); } };
+    parent.postMessage({ type: 'cq-battle', won }, '*');
+  };
+  const me = { ...defaultSpec(cfg.lf, cfg.role, cfg.focus || ROLES[cfg.role].branches[0], cfg.ab || 0, 0), weapon: cfg.weapon, wRange: cfg.wRange, def: cfg.def || 0, color: cfg.color, skin: cfg.skin };
+  const grem = () => defaultSpec('Melkin', 'Whisper', ROLES.Whisper.branches[0], 0, 0);
+  talkTargets = () => [];
+  G.team = [me]; G.rivals = [grem(), grem(), grem()];
+  START.A[0] = [3, 5]; START.B[0] = [10, 3]; START.B[1] = [11, 5]; START.B[2] = [10, 7];
+  startBout();
+})();
+</script>

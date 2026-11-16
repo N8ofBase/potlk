@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farluck Farm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@500;700&family=Alegreya:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#141010; --parch:#f3e6c8; --parch2:#e6d3a8; --ink:#2b1d10; --ink2:#5a4630;
+  --edge:#8a6a3a; --gold:#c99a3c; --hover:#fff4d8; --accent:#7a2e1c; --bar:#231b15; --barInk:#f3e6c8;
+  --stone1:#2a231d; --stone2:#17120e; --role:#3f6b45; --hudH:112px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --parch:#3a2f22; --parch2:#2f261b; --ink:#f1e4c6; --ink2:#c9b38a; --edge:#a9844a; --hover:#4a3c2b; --accent:#e08a6a; }
+}
+:root[data-theme="dark"]{ --parch:#3a2f22; --parch2:#2f261b; --ink:#f1e4c6; --ink2:#c9b38a; --edge:#a9844a; --hover:#4a3c2b; --accent:#e08a6a; }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Alegreya,Georgia,serif;overflow:hidden}
+.game{position:fixed;inset:0;display:flex;flex-direction:column}
+/* role frame around the scene */
+.frame{position:relative;flex:1;min-height:0;border:10px solid var(--role);box-shadow:inset 0 0 0 2px #000,0 0 0 2px #000,inset 0 0 40px rgba(0,0,0,.55);background:#000}
+.frame::before{content:"";position:absolute;inset:-6px;border:2px solid var(--gold);pointer-events:none;z-index:3;border-radius:2px;opacity:.85}
+.corner{position:absolute;width:46px;height:46px;z-index:4;pointer-events:none}
+.corner svg{width:100%;height:100%}
+.c-tl{left:-22px;top:-22px}.c-tr{right:-22px;top:-22px;transform:scaleX(-1)}.c-bl{left:-22px;bottom:-22px;transform:scaleY(-1)}.c-br{right:-22px;bottom:-22px;transform:scale(-1,-1)}
+.stage{position:absolute;inset:0;overflow:hidden}
+#svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+.hot{cursor:pointer}
+.hl{transition:opacity .25s;opacity:0}
+.hot.exitE{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cpath%20d%3D%22M6%2016%20H22%20M15%208%20L23%2016%20L15%2024%22%20stroke%3D%22%231d140c%22%20stroke-width%3D%226%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M6%2016%20H22%20M15%208%20L23%2016%20L15%2024%22%20stroke%3D%22%23ffe9a8%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 16 16, pointer}.hot.exitW{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cpath%20d%3D%22M26%2016%20H10%20M17%208%20L9%2016%20L17%2024%22%20stroke%3D%22%231d140c%22%20stroke-width%3D%226%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M26%2016%20H10%20M17%208%20L9%2016%20L17%2024%22%20stroke%3D%22%23ffe9a8%22%20stroke-width%3D%223%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E") 16 16, pointer}
+.edge{transition:opacity .3s;opacity:.55}
+.chev{display:none}@media (hover:none){.chev{display:inline}}.hot.exitE:hover~.edge.E,.hot.exitW:hover~.edge.W{opacity:1}
+.hot:hover .hl,.hot:focus .hl{fill:url(#auraG);stroke:none;opacity:1}
+.hl{rx:14px}
+.glint{animation:twinkle 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes twinkle{0%,100%{opacity:.25;scale:.6}45%{opacity:1;scale:1.1}60%{opacity:.85;scale:.9}}
+@media (prefers-reduced-motion: reduce){.glint{animation:none;opacity:.8}}
+.plateTop{position:absolute;left:14px;top:12px;z-index:5;background:rgba(15,10,6,.72);border:1px solid var(--gold);border-radius:8px;padding:4px 12px;color:#f3e6c8;font-family:"Alegreya SC",serif;pointer-events:none}
+.plateTop b{display:block;font-size:16px}.plateTop span{font-size:13px;opacity:.85}
+.setup{position:absolute;right:14px;top:12px;z-index:6;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;background:rgba(15,10,6,.72);border:1px solid var(--gold);border-radius:8px;padding:5px 8px;color:#efe1bf;font-size:13px;max-width:60%}
+.setup[hidden]{display:none}
+.setup select{font:inherit;background:var(--bar);color:var(--barInk);border:1px solid var(--gold);border-radius:6px;padding:1px 4px}
+.label{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#f3e6c8;font-family:"Alegreya SC",serif;padding:2px 10px;border-radius:6px;font-size:15px;pointer-events:none;white-space:nowrap;z-index:5}
+.fade{position:absolute;inset:0;background:#fff7dc;opacity:0;pointer-events:none;transition:opacity 2.2s;z-index:6}
+.fade.on{opacity:1}
+/* action text over the Hero */
+.bubble{position:absolute;z-index:5;max-width:min(340px,80%);background:rgba(20,14,9,.86);color:#f6ead0;border:1px solid var(--gold);border-radius:10px;padding:7px 11px;font-size:16px;line-height:1.35;pointer-events:none;opacity:0;transition:opacity .25s;transform:translate(-50%,-100%)}
+.bubble.on{opacity:1}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%) rotate(45deg);width:12px;height:12px;background:rgba(20,14,9,.86);border-right:1px solid var(--gold);border-bottom:1px solid var(--gold)}
+.bubble em{color:#e2c98a}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* dialog window, inside the scene */
+.box{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(780px,94%);z-index:7;background:linear-gradient(var(--parch),var(--parch2));border:3px solid var(--edge);border-radius:12px;padding:12px 14px;box-shadow:0 0 0 2px #000,0 10px 30px rgba(0,0,0,.6);max-height:70%;overflow:auto}
+.box.on{display:block}
+.head{display:flex;gap:12px;align-items:flex-start}
+.portrait{flex:0 0 auto;width:70px;height:70px;border-radius:10px;border:2px solid var(--gold);background:#201810;overflow:hidden}
+.portrait svg{width:100%;height:100%;display:block;position:static}
+.plate{font-family:"Alegreya SC",serif;font-weight:700;font-size:17px;color:var(--accent);margin:0 0 2px}
+.say{margin:0;font-size:16px;line-height:1.45}
+.choices{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+.choices button{width:100%;text-align:left;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 10px;cursor:pointer;display:flex;gap:8px}
+.choices button:hover,.choices button:focus-visible{background:var(--hover);border-color:var(--edge);outline:none}
+.k{font-family:"Alegreya SC",serif;color:var(--ink2)}
+.tag{font-family:"Alegreya SC",serif;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;color:var(--accent)}
+/* bottom action panel */
+.hud{flex:0 0 auto;min-height:var(--hudH);display:flex;align-items:stretch;gap:0;background:linear-gradient(180deg,var(--stone1),var(--stone2));border-top:3px solid var(--role);box-shadow:inset 0 2px 0 var(--gold);color:var(--barInk);font-family:"Alegreya SC",serif;overflow-x:auto}
+.sec{display:flex;flex-direction:column;justify-content:center;gap:6px;padding:8px 12px;border-right:2px solid #000;box-shadow:1px 0 0 #3a2f25}
+.sec:last-child{border-right:0;box-shadow:none}
+.hud{justify-content:safe center}.sec:first-child{border-left:2px solid #000}
+.stats{min-width:170px}.lifebar{position:relative;height:16px;border:1px solid #000;border-radius:8px;background:#2a1612;overflow:hidden;box-shadow:inset 0 1px 2px #000}
+.lifebar i{position:absolute;inset:0;background:linear-gradient(#e0584a,#8a1e18);border-radius:8px}
+.lifebar span{position:relative;display:block;text-align:center;font:11px/16px Alegreya,serif;color:#fff;text-shadow:0 1px 1px #000}
+.stg{display:grid;grid-template-columns:repeat(5,auto);gap:4px}
+.stg div{display:flex;flex-direction:column;align-items:center;min-width:28px;padding:2px 3px;border:1px solid #6b5537;border-radius:5px;background:#2a221a;font-size:9px;color:#bfa77a;line-height:1.1}
+.stg div b{font:600 15px/1.1 Alegreya,serif;color:var(--barInk)}.stg div.main{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.sec h4{margin:0;font-size:11px;letter-spacing:.08em;color:#bfa77a;font-weight:500}
+.who{min-width:150px}
+.who b{font-size:15px}.who small{font-size:12px;color:#cdb98e;font-family:Alegreya,serif}
+.verbs{display:flex;gap:5px;flex-wrap:wrap}
+.hud button{font:inherit;color:var(--barInk);cursor:pointer}
+.hud button.slot{font-family:Alegreya,serif;font-size:10px;line-height:1.1}
+.verbs button{font-size:14px;background:#3a2e24;border:1px solid #6b5537;border-radius:6px;padding:6px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.verbs button[aria-pressed="true"]{background:var(--gold);color:#22170d;border-color:#ffe2a0}
+.slots{display:flex;gap:6px}
+.slot{width:62px;height:62px;border:2px solid #6b5537;border-radius:8px;background:#120d0a;box-shadow:inset 0 0 10px #000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.1;text-align:center;padding:3px;position:relative;font-family:Alegreya,serif}
+.slot .ic{font-size:22px;line-height:1}
+.isvg{width:28px;height:28px;display:block;margin:0 auto 2px}
+.cell .isvg{width:44px;height:44px}
+.slot .n{position:absolute;right:4px;bottom:2px;font-size:11px;color:#ffe2a0}
+.slot.empty{color:#6e5d48}
+button.slot:hover,button.slot:focus-visible{border-color:var(--gold);outline:none}
+.pack{width:74px;height:74px}
+.pack svg{width:44px;height:44px}
+.artbtn{font-size:13px;background:#3a2e24;border:1px solid #6b5537;border-radius:6px;padding:6px 10px}
+.help{width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:#3a2e24;font-size:20px}
+/* windows */
+.win{display:none;position:fixed;z-index:15;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:80vh;overflow:auto;background:linear-gradient(var(--parch),var(--parch2));border:3px solid var(--edge);border-radius:12px;box-shadow:0 0 0 2px #000,0 20px 50px rgba(0,0,0,.7);padding:14px 16px;color:var(--ink)}
+.win.on{display:block}
+.win h3{font-family:"Alegreya SC",serif;margin:0 0 8px;color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+.win h3 button{font:inherit;font-size:14px;background:var(--bar);color:var(--barInk);border:1px solid var(--gold);border-radius:6px;padding:2px 10px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{aspect-ratio:1;border:2px solid var(--edge);border-radius:8px;background:rgba(0,0,0,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:12px;padding:4px;position:relative}
+.cell .ic{font-size:24px}
+.cell .n{position:absolute;right:5px;bottom:3px;font-family:"Alegreya SC",serif;font-size:12px;color:var(--accent)}
+.win ul{margin:6px 0 0;padding-left:18px;line-height:1.45}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;z-index:20;padding:10px}.ov.on{display:block}.ov iframe{width:100%;height:100%;border:3px solid var(--gold);border-radius:10px;background:#efe3c6}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-20px);opacity:0;transition:.4s;background:linear-gradient(var(--parch),var(--parch2));border:2px solid var(--gold);border-radius:10px;padding:8px 16px;text-align:center;z-index:30;max-width:calc(100% - 32px);color:var(--ink);pointer-events:none}.toast.show{opacity:1;transform:translate(-50%,0)}.toast b{font-family:"Alegreya SC",serif;color:var(--accent);display:block}
+@media (max-width:700px){
+  :root{--hudH:auto}
+  .hud{flex-wrap:wrap}
+  .sec{padding:6px 8px;border-right:0;box-shadow:none}
+  .who{display:none}
+  .hud{justify-content:center}.sec:first-child{border-left:0}
+  .verbs button{font-size:13px;padding:5px 8px}
+  .slot{width:50px;height:50px}.pack{width:56px;height:56px}
+  .frame{border-width:6px}.corner{width:30px;height:30px}.c-tl,.c-tr,.c-bl,.c-br{margin:7px}
+  .portrait{width:52px;height:52px}
+  .setup{max-width:none;left:14px;top:74px;justify-content:flex-start}
+}
+@media (max-height:520px){
+  :root{--hudH:auto}
+  .hud{flex-wrap:nowrap;max-height:84px}
+  .who{display:none}
+  .sec{padding:4px 8px;gap:3px}.sec h4{font-size:10px}
+  .verbs{flex-wrap:nowrap}.verbs button{font-size:12px;padding:4px 7px}
+  .slot{width:44px;height:44px}.slot .ic{font-size:16px}.pack{width:50px;height:50px}.pack svg{width:30px;height:30px}
+  .hud .isvg{width:20px;height:20px}
+  .frame{border-width:5px}.corner{width:26px;height:26px}
+  .portrait{width:48px;height:48px}
+  .artSec{display:none}
+}
+</style>
+</head>
+<body>
+<div class="game" id="game">
+  <div class="frame" id="frame">
+    <div class="corner c-tl"></div><div class="corner c-tr"></div><div class="corner c-bl"></div><div class="corner c-br"></div>
+    <div class="stage" id="stage">
+      <svg id="svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-label="Scene"></svg>
+      <div class="plateTop"><b>Chapter 1 · Farluck Farm</b><span id="where"></span></div>
+      <div class="setup">Try as:
+        <select id="selLf" aria-label="Lifeform"><option>Leyf</option><option>Sapien</option><option>Lizerus</option><option>Melkin</option><option>Dimoneesh</option></select>
+        <select id="selRole" aria-label="Role"><option>Maverick</option><option>Brawler</option><option>Champion</option><option>Soul Seer</option><option>Whisper</option></select>
+        <select id="selStyle" aria-label="Style"><option>Serious</option><option>Silly</option><option>Shy</option><option>Smug</option></select>
+      </div>
+      <div class="label" id="label" hidden></div>
+      <div class="bubble" id="bubble"></div>
+      <div class="box" id="box" role="dialog">
+        <div class="head"><div class="portrait" id="portrait"></div>
+          <div style="flex:1;min-width:0"><p class="plate" id="plate"></p><p class="say" id="say"></p></div></div>
+        <ul class="choices" id="choices"></ul>
+      </div>
+      <div class="fade" id="fade"></div>
+    </div>
+  </div>
+  <div class="hud" id="hud">
+    <div class="sec who"><h4>Light Keeper</h4><b id="whoName"></b><small id="whoSub"></small></div>
+    <div class="sec stats" id="statSec"><h4>Stats · Level 1</h4><div class="lifebar" title="Life"><i id="lifeFill"></i><span id="lifeTxt"></span></div><div class="stg" id="statGrid"></div></div>
+    <div class="sec"><h4>Actions</h4><div class="verbs" id="verbs"></div></div>
+    <div class="sec"><h4>Gear and Ready</h4><div class="slots" id="slots"></div></div>
+    <div class="sec"><h4>Pack</h4><button type="button" class="slot pack" id="packBtn" aria-label="Open Pack"></button></div>
+    <div class="sec artSec"><h4>Art</h4><button type="button" class="artbtn" id="artBtn" title="Switch character art">Classic</button><button type="button" class="artbtn" id="bgBtn" title="Switch scene art" style="margin-top:4px">Painted</button></div>
+    <div class="sec"><button type="button" class="help" id="helpBtn" aria-label="How to play" title="How to play">?</button></div>
+  </div>
+</div>
+<div class="sr" id="narr" aria-live="polite"></div>
+<div class="win" id="invWin" role="dialog" aria-label="Pack"><h3>Pack <button type="button" data-close>Close</button></h3><div class="grid" id="invGrid"></div><h3 style="margin-top:12px">Journal</h3><ul id="jList"></ul></div>
+<div class="win" id="helpWin" role="dialog" aria-label="How to play"><h3>How to play <button type="button" data-close>Close</button></h3>
+  <ul>
+    <li><b>Pick an action</b> on the bar (Walk, Look, Use, Talk, Take), then tap something in the scene. Tap the ground to walk there.</li>
+    <li>With <b>Walk</b> on, tapping something does the obvious thing: look at it, or go that way.</li>
+    <li>What your Light Keeper notices and says appears <b>above their head</b>.</li>
+    <li><b>Talking</b> opens a window with answers. Your Style adds one bonus answer, and some people warm to it.</li>
+    <li>Your <b>Ready slots</b> hold food or potions for the road. Open the <b>Pack</b> to see what you've found and your Journal.</li>
+    <li>The <b>Return Shard</b> takes you home to the Castle Comet at any time, with your Pack. Once you help someone, their <b>hearth</b> becomes a free way home.</li>
+    <li>When a fight starts, the game switches to the <b>hex battle map</b>.</li>
+  </ul>
+  <p style="font-size:14px;color:var(--ink2)">This is a mockup: the art is simple placeholder shapes, and the frame color and corner marks change with your Role.</p></div>
+<div class="ov" id="ov"><iframe id="ovf" title="Battle"></iframe></div>
+<div class="toast" id="toast"><b id="toastT"></b><span id="toastS"></span></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const SVGNS="http://www.w3.org/2000/svg";
+const VERBS=["Walk","Look","Use","Talk","Take"];
+let verb="Walk", item=null, busy=false, scene=null, flags={}, inv=["Weapon"], pack={}, journal=[];
+/* Castle Comet hand-off: the castle opens this page with #<encodeURIComponent(JSON hero config)> and listens for
+   cq-mission-done / cq-mission-close / cq-mission-ko. Standalone, the setup row stands in for the Hero. */
+let HERO=null; try{ HERO=JSON.parse(decodeURIComponent(location.hash.slice(1))); }catch(e){}
+const EMBED=parent!==window;
+let READY=(HERO&&HERO.ready)||[null,null];
+pack["Return Shard"]=(HERO&&HERO.returnShards!=null)?HERO.returnShards:1;
+const PACK_KEYS={"Gorgrain seeds":"gorgrain","Char Bean seeds":"charbean"}; // gifts are reported separately
+function post(msg){ if(EMBED) parent.postMessage(msg,"*"); }
+function packOut(){ return Object.entries(pack).filter(([k])=>PACK_KEYS[k]===undefined&&!k.startsWith("Recipe")&&k!=="Char Bean Soup"&&k!=="Red cloak thread"&&k!=="Return Shard").map(([k,n])=>({k,n})); }
+
+/* ---------- hero ---------- */
+const hero={x:150,y:430,tx:150,ty:430,face:1,step:0,el:null,cb:null};
+const SKIN={Leyf:"#7fa36a",Sapien:"#8a5e3c",Lizerus:"#8fae5a",Melkin:"#c9a0d8",Dimoneesh:"#8fa8d0"};
+const ROLE_LOOK={Maverick:"#3f6b45",Brawler:"#8a4a2a",Champion:"#b08a2a","Soul Seer":"#5a4a8a",Whisper:"#2f3a4a"};
+function heroLook(){ const lf=(HERO&&HERO.lf)||$("selLf").value, role=(HERO&&HERO.role)||$("selRole").value;
+  return {lf,role,skin:(HERO&&HERO.skin)||SKIN[lf]||"#8a5e3c",cloak:(HERO&&HERO.color)||ROLE_LOOK[role]||"#3f6b45",size:lf==="Melkin"?.62:lf==="Dimoneesh"?.9:1}; }
+function rolePropSVG(role){
+  if(role==="Maverick") return `<path d="M18 -86 Q34 -56 18 -24" fill="none" stroke="#8a5a2a" stroke-width="3"/><line x1="18" y1="-86" x2="18" y2="-24" stroke="#e8dcc0" stroke-width="1"/>`;
+  if(role==="Champion") return `<rect x="20" y="-90" width="4" height="52" fill="#d8d8e0"/><rect x="14" y="-42" width="16" height="4" fill="#8a6a3a"/><path d="M-30 -66 h20 v20 q-10 14 -20 0z" fill="#c9a03c" stroke="#7a5a22" stroke-width="2"/>`;
+  if(role==="Soul Seer") return `<rect x="18" y="-104" width="4" height="104" fill="#6b4a2a"/><circle cx="20" cy="-108" r="7" fill="#bfe4ff" stroke="#fff"/>`;
+  if(role==="Whisper") return `<path d="M16 -50 l12 -14 l3 3 l-12 14z" fill="#d8d8e0"/><rect x="13" y="-48" width="6" height="4" fill="#5a3a22" transform="rotate(-45 16 -46)"/>`;
+  return `<circle cx="18" cy="-46" r="7" fill="${heroLook().skin}" stroke="#5a3a22" stroke-width="2"/><circle cx="-18" cy="-46" r="7" fill="${heroLook().skin}" stroke="#5a3a22" stroke-width="2"/>`; // Brawler: fists
+}
+const OL="#1d140c";
+function heroSVG(){
+  const L=heroLook(), lf=L.lf, role=L.role, sk=L.skin, skD=shade(sk,.72), skL=shade(sk,1.18);
+  const cl=L.cloak, clD=shade(cl,.62), clL=shade(cl,1.3);
+  const robe=role==="Soul Seer", hooded=role==="Whisper"||role==="Soul Seer", armored=role==="Champion", brawl=role==="Brawler";
+  const tun=armored?"#b9bcc6":brawl?"#6a4a2c":role==="Maverick"?"#7a5634":shade(cl,.8), tunD=shade(tun,.7);
+  const hoof=lf==="Dimoneesh";
+  const sw=`stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"`;
+  const leg=(id,x,dark)=>`<g id="${id}"><path d="M${x-4} -36 L${x+4} -36 L${x+4} -8 L${x-4} -8Z" fill="${dark?shade("#4a3a28",.75):"#4a3a28"}" ${sw}/>${hoof?`<path d="M${x-5} -9 h10 l1 9 h-12z" fill="#2a2420" ${sw}/><path d="M${x} -6 v6" stroke="#5a5048" stroke-width="1"/>`:`<path d="M${x-5} -12 h9 q6 0 7 8 v4 h-16z" fill="${dark?"#3a2616":"#5a3a1e"}" ${sw}/><path d="M${x-4} -10 h8" stroke="#8a6a3a" stroke-width="1.4"/>`}</g>`;
+  // head per Lifeform (faces right)
+  let head;
+  if(lf==="Leyf") head=`<path d="M-8 -84 Q-12 -104 4 -106 Q20 -106 22 -92 Q24 -84 16 -80 L-4 -78Z" fill="${sk}" ${sw}/>
+    <path d="M10 -86 Q20 -86 22 -90" stroke="${skD}" stroke-width="1.6" fill="none"/>
+    <path d="M-4 -102 q6 -3 12 0 M-6 -96 q6 -3 12 0" stroke="${skD}" stroke-width="1.2" fill="none" opacity=".7"/>
+    <ellipse cx="11" cy="-95" rx="4.2" ry="4.6" fill="#fff" ${sw}/><circle cx="12.5" cy="-95" r="2.4" fill="#1b140c"/><circle cx="13.3" cy="-96" r=".8" fill="#fff"/>
+    <path d="M5 -101 Q12 -104 16 -99" fill="none" stroke="${skL}" stroke-width="2" opacity=".7"/>`;
+  else if(lf==="Lizerus") head=`<path d="M-8 -82 Q-10 -102 4 -104 Q14 -104 18 -96 L30 -92 Q32 -86 26 -84 L6 -80Z" fill="${sk}" ${sw}/>
+    <path d="M10 -103 Q4 -116 -6 -118 L-4 -110 Q-12 -114 -18 -108 L-13 -103 Q-20 -102 -22 -94 L-14 -93 Q-12 -100 -4 -104 Q2 -106 10 -103Z" fill="${shade(sk,.78)}" ${sw}/>
+    <path d="M6 -105 L-4 -116 M0 -106 L-15 -109 M-6 -103 L-20 -96" stroke="${shade(sk,.5)}" stroke-width="1.3"/>
+    <path d="M14 -86 L28 -87" stroke="${OL}" stroke-width="1.2"/><circle cx="27" cy="-91" r=".9" fill="${OL}"/>
+    <ellipse cx="10" cy="-96" rx="3.4" ry="3" fill="#f2d23a" ${sw}/><rect x="9.6" y="-98.4" width="1.2" height="4.8" fill="#1b140c"/>
+    ${[0,1,2].map(k=>`<circle cx="${-2+k*5}" cy="${-90+k%2*3}" r="1.3" fill="${skD}"/>`).join("")}`;
+  else if(lf==="Sapien"){
+    const locks=(ox,oy,sc)=>{ let d=`M${ox+11*sc} ${oy-13*sc}`; const pts=[[16,-6],[14,4],[17,12],[10,10],[11,20],[4,14],[2,24],[-4,16],[-8,24],[-11,14],[-17,18],[-16,6],[-20,2],[-16,-6],[-18,-14],[-12,-14],[-12,-22],[-4,-18],[-2,-26],[4,-18],[10,-22],[10,-14]];
+      pts.forEach(([x,y])=>{ const a=Math.atan2(y,x), bx=Math.cos(a)*15, by=Math.sin(a)*17; x=bx+(x-bx)*.45; y=by+(y-by)*.45; d+=` L${(ox+x*sc).toFixed(1)} ${(oy+y*sc).toFixed(1)}`; }); return d+"Z"; };
+    head=`<path d="${locks(1,-92,1.05)}" fill="${skD}" ${sw}/><path d="${locks(1.5,-93,.9)}" fill="${sk}"/>
+    <path d="M5 -96 Q15 -98 19 -90 Q20 -82 12 -81 Q4 -82 5 -96Z" fill="${skL}" ${sw}/>
+    <path d="M5 -100 q7 -4 13 -1" stroke="${skD}" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="12" cy="-95" r="2" fill="#1b140c"/><circle cx="12.6" cy="-95.6" r=".7" fill="#fff"/>
+    <ellipse cx="18" cy="-89" rx="2.4" ry="1.8" fill="#2a1a10"/><path d="M11 -84 q4 2 7 0" stroke="${OL}" stroke-width="1.3" fill="none"/>
+    ${[[-10,-98],[-6,-104],[0,-108],[-12,-88],[-6,-86],[-2,-100],[2,-78],[-4,-76]].map(([x,y])=>`<path d="M${x} ${y} q2 5 0 10" stroke="${skL}" stroke-width="1.3" fill="none" opacity=".75"/>`).join("")}`; }
+  else if(lf==="Melkin") head=`<path d="M-10 -86 Q-12 -106 4 -108 Q20 -106 20 -90 Q18 -78 4 -78 Q-8 -78 -10 -86Z" fill="${sk}" ${sw}/>
+    <path d="M-6 -100 L-20 -112 L-4 -94Z" fill="${sk}" ${sw}/><path d="M-8 -100 L-16 -108" stroke="${skD}" stroke-width="2"/>
+    <ellipse cx="11" cy="-94" rx="4.6" ry="5.4" fill="#fff" ${sw}/><circle cx="12.4" cy="-93.4" r="3" fill="#3a2a5a"/><circle cx="13.4" cy="-95" r="1" fill="#fff"/>
+    <path d="M12 -84 q3 1 5 -1" stroke="${OL}" stroke-width="1.2" fill="none"/><circle cx="6" cy="-86" r="2.4" fill="#e88aa8" opacity=".5"/>`;
+  else head=`<path d="M-10 -82 Q-12 -104 4 -106 Q20 -104 20 -90 Q20 -78 6 -77 Q-6 -76 -10 -82Z" fill="${sk}" ${sw}/>
+    <path d="M-4 -102 Q-14 -114 -4 -120 Q-8 -112 2 -104Z" fill="#e8e0d0" ${sw}/><path d="M6 -105 Q4 -118 14 -120 Q8 -112 12 -104Z" fill="#e8e0d0" ${sw}/>
+    <ellipse cx="12" cy="-93" rx="3.6" ry="3.2" fill="#e8f4ff" ${sw}/><circle cx="13" cy="-93" r="1.8" fill="#4a6aa8"/>
+    <path d="M12 -84 q4 1 6 -1" stroke="${OL}" stroke-width="1.2" fill="none"/><path d="M-2 -98 q4 4 2 10" stroke="${skL}" stroke-width="2" fill="none" opacity=".6"/>`;
+  const hood="";
+  const mask="";
+  const tail="";
+  // body
+  const cape=`<path d="M-12 -76 Q-30 -56 -30 -22 Q-22 -16 -14 -22 Q-10 -18 -4 -24 L4 -74Z" fill="${cl}" ${sw}/>
+    <path d="M-20 -60 Q-24 -40 -22 -22 M-12 -58 Q-14 -40 -12 -24" stroke="${clD}" stroke-width="2" fill="none" opacity=".8"/>
+    <path d="M-10 -74 Q-22 -60 -26 -40" stroke="${clL}" stroke-width="2" fill="none" opacity=".6"/>`;
+  const torso=robe?`<path d="M-12 -76 L14 -76 Q18 -40 20 -6 Q2 0 -16 -6 Q-16 -40 -12 -76Z" fill="${cl}" ${sw}/><path d="M2 -74 L4 -6" stroke="${clL}" stroke-width="2.5"/><path d="M-6 -60 Q-8 -30 -10 -8" stroke="${clD}" stroke-width="2" fill="none"/>`
+    :`<path d="M-12 -76 L13 -76 Q16 -56 14 -32 L15 -26 Q0 -22 -14 -26 L-13 -32 Q-15 -56 -12 -76Z" fill="${tun}" ${sw}/>
+    <path d="M6 -74 Q10 -54 9 -34" stroke="${shade(tun,1.3)}" stroke-width="3" fill="none" opacity=".6"/><path d="M-8 -72 Q-10 -52 -9 -34" stroke="${tunD}" stroke-width="3" fill="none" opacity=".6"/>
+    ${armored?`<path d="M-11 -74 Q2 -66 13 -74 L12 -50 Q0 -44 -11 -50Z" fill="#d8dae2" ${sw}/><circle cx="1" cy="-60" r="4" fill="#e8b83a" ${sw}/>`:""}
+    ${brawl?`<path d="M-14 -78 Q0 -70 16 -78 L14 -68 Q0 -62 -14 -68Z" fill="#8a6a3a" ${sw}/>${[-10,-4,2,8].map(x=>`<path d="M${x} -66 l2 6 l2 -6" fill="#8a6a3a" ${sw}/>`).join("")}`:""}
+    <rect x="-14" y="-38" width="29" height="6" fill="#3a2414" ${sw}/><rect x="-1" y="-39" width="7" height="8" rx="1" fill="#d8b04a" ${sw}/>`;
+  const furMantle=lf==="Sapien"?`<path d="M-15 -80 L-15 -70 L-12 -72 L-10 -67 L-6 -71 L-3 -66 L0 -71 L3 -67 L6 -72 L9 -68 L12 -73 L15 -70 L16 -80 Q0 -86 -15 -80Z" fill="${sk}" ${sw}/>`:"";
+  const collar=lf==="Sapien"?furMantle:`<path d="M-13 -78 Q0 -70 15 -78 Q12 -84 0 -82 Q-10 -84 -13 -78Z" fill="${clD}" ${sw}/>`;
+  const armBack=`<path d="M8 -72 Q14 -60 16 -48" stroke="${OL}" stroke-width="8.5" stroke-linecap="round" fill="none"/><path d="M8 -72 Q14 -60 16 -48" stroke="${shade(robe?cl:tun,.7)}" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="16.5" cy="-46" r="3.6" fill="${skD}" ${sw}/>`;
+  const armFront=`<path d="M-2 -72 Q2 -56 12 -50" stroke="${OL}" stroke-width="9.5" stroke-linecap="round" fill="none"/><path d="M-2 -72 Q2 -56 12 -50" stroke="${robe?cl:brawl?sk:tun}" stroke-width="7" stroke-linecap="round" fill="none"/>${brawl?`<path d="M6 -54 l6 3" stroke="#e8e0cc" stroke-width="5"/>`:""}<circle cx="14" cy="-49" r="4.2" fill="${sk}" ${sw}/>${lf==="Sapien"?`<path d="M6 -56 l3 4 l1 -5 l3 5 l1 -4" stroke="${skD}" stroke-width="2" fill="none" stroke-linejoin="round"/>`:""}`;
+  // role props, drawn in hand at (14,-49)
+  let back="", front="";
+  if(role==="Maverick"){ back=`<rect x="-16" y="-80" width="8" height="30" rx="2" fill="#6a4426" ${sw} transform="rotate(-18 -12 -65)"/>${[0,1,2].map(k=>`<path d="M${-16+k*3} -82 l-2 -9 M${-16+k*3} -91 l-2 3 m2 -3 l2 3" stroke="#e8e0cc" stroke-width="1.4" transform="rotate(-18 -12 -65)"/>`).join("")}`;
+    front=`<path d="M22 -90 Q36 -50 22 -10" fill="none" stroke="${OL}" stroke-width="5" stroke-linecap="round"/><path d="M22 -90 Q36 -50 22 -10" fill="none" stroke="#9a6a34" stroke-width="3" stroke-linecap="round"/><line x1="22" y1="-90" x2="22" y2="-10" stroke="#efe6cc" stroke-width="1"/><path d="M28 -52 h6" stroke="#5a3a1e" stroke-width="4"/>`; }
+  else if(role==="Champion"){ back=`<path d="M19 -50 L44 -86 L47 -84 L22 -47Z" fill="#e6e8f0" ${sw}/><path d="M21 -51 L45 -85" stroke="#fff" stroke-width="1"/><path d="M13 -52 L25 -42" stroke="#7a5a2a" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="-48" r="3" fill="${skD}" ${sw}/><circle cx="12" cy="-53" r="2.2" fill="#d8b04a" ${sw}/>`;
+    front=`<path d="M8 -70 h22 v20 q-11 18 -22 0z" fill="#c9a03c" ${sw}/><circle cx="19" cy="-58" r="5.5" fill="#f2d86a" ${sw}/>${[0,45,90,135,180,225,270,315].map(a=>`<path d="M${(19+Math.cos(a*Math.PI/180)*6).toFixed(1)} ${(-58+Math.sin(a*Math.PI/180)*6).toFixed(1)} l${(Math.cos(a*Math.PI/180)*4).toFixed(1)} ${(Math.sin(a*Math.PI/180)*4).toFixed(1)}" stroke="#7a5a22" stroke-width="1.3"/>`).join("")}<path d="M10 -68 v14" stroke="#e8c868" stroke-width="1.5" opacity=".7"/>`; }
+  else if(role==="Soul Seer"){ front=`<rect x="22" y="-82" width="4" height="82" rx="2" fill="#6b4a2a" ${sw}/><path d="M20 -82 q4 -6 8 0" fill="none" stroke="#6b4a2a" stroke-width="2.5"/><path d="M24 -94 l4.5 7 l-4.5 6 l-4.5 -6z" fill="#bfe4ff" ${sw}/><circle cx="24" cy="-87" r="9" fill="#bfe4ff" opacity=".25"/><circle cx="33" cy="-78" r="2.4" fill="#e8f6ff" opacity=".8"/><path d="M14 -49 L22 -50" stroke="${OL}" stroke-width="1"/>`; }
+  else if(role==="Whisper"){ back=`<path d="M-14 -40 q-6 -6 0 -12 q6 -6 12 0" fill="none" stroke="#a88a5a" stroke-width="3"/>`;
+    front=`<path d="M16 -52 L32 -66 L34 -63 L19 -49Z" fill="#d8dae4" ${sw}/><path d="M12 -52 l6 4" stroke="#3a2414" stroke-width="4"/><path d="M14 -42 L22 -26 L19 -25 L12 -40Z" fill="#c8cad4" ${sw}/>`; }
+  else { front=`<circle cx="14" cy="-49" r="6" fill="${sk}" ${sw}/><path d="M9 -52 h10 M9 -48 h10" stroke="#e8e0cc" stroke-width="2"/>${[0,1,2].map(k=>`<path d="M${11+k*3} -55 l1 -4 l1 4" fill="#c8c8d0" ${sw}/>`).join("")}`; }
+  return `<g id="heroInner"><g transform="scale(${L.size})">
+   <ellipse cx="0" cy="0" rx="24" ry="6.5" fill="rgba(0,0,0,.35)"/>
+   ${cape}${tail}${back}${armBack}
+   <g id="legs">${leg("legR",4,true)}${leg("legL",-5,false)}</g>
+   ${torso}${collar}${hood}${head}${mask}${armFront}${front}
+  </g></g>`;
+}
+function cecilArt(x,y){ const sw=`stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"`; return `<g transform="translate(${x} ${y}) scale(-1 1)"><ellipse cx="0" cy="0" rx="24" ry="6.5" fill="rgba(0,0,0,.3)"/>
+  <path d="M26 -10 L34 -112" stroke="${OL}" stroke-width="5"/><path d="M26 -10 L34 -112" stroke="#8a6a3a" stroke-width="3"/><path d="M24 -112 h20 l-2 10 h-16z" fill="#8a8a92" ${sw}/>
+  <path d="M-9 -36 h8 v28 h-8z M2 -36 h8 v28 h-8z" fill="#3e5a7a" ${sw}/><path d="M-11 -10 h10 q4 0 4 6 v4 h-14z M1 -10 h10 q4 0 4 6 v4 h-14z" fill="#4a2e18" ${sw}/>
+  <path d="M-15 -78 Q-18 -56 -15 -34 L15 -34 Q18 -56 15 -78 Q0 -84 -15 -78Z" fill="#b84a3a" ${sw}/>
+  <path d="M-15 -66 h30 M-15 -54 h30 M-6 -80 v46 M6 -80 v46" stroke="#7a2a20" stroke-width="1.6" opacity=".7"/>
+  <path d="M-12 -62 h24 v26 h-24z" fill="#4f6f8f" ${sw}/><path d="M-10 -62 L-12 -80 M10 -62 L12 -80" stroke="#4f6f8f" stroke-width="4"/><rect x="-5" y="-56" width="10" height="7" fill="#3e5a7a" ${sw}/><circle cx="-8" cy="-60" r="1.6" fill="#d8b04a"/><circle cx="8" cy="-60" r="1.6" fill="#d8b04a"/>
+  <path d="M12 -74 Q22 -60 26 -50" stroke="${OL}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M12 -74 Q22 -60 26 -50" stroke="#b84a3a" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="27" cy="-48" r="4" fill="#8a5a3a" ${sw}/>
+  <path d="M-12 -82 Q-14 -104 2 -106 Q16 -104 15 -88 Q14 -78 2 -78 Q-10 -78 -12 -82Z" fill="#8a5a3a" ${sw}/>
+  <path d="M-8 -86 Q2 -66 14 -86 Q10 -80 2 -80 Q-4 -80 -8 -86Z" fill="#eeeae2" ${sw}/><path d="M-4 -88 q6 -3 12 0" stroke="#eeeae2" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="-3" cy="-94" r="1.6" fill="#1b140c"/><circle cx="8" cy="-94" r="1.6" fill="#1b140c"/><path d="M-6 -98 q3 -2 6 0 M5 -98 q3 -2 6 0" stroke="#eeeae2" stroke-width="1.6" fill="none"/><circle cx="2" cy="-90" r="2.6" fill="#6e4228"/>
+  <ellipse cx="2" cy="-102" rx="26" ry="6" fill="#d8b65a" ${sw}/><path d="M-11 -102 Q-10 -120 2 -120 Q14 -120 15 -102Z" fill="#e2c46a" ${sw}/><path d="M-11 -106 h26" stroke="#8a3a2a" stroke-width="3"/>
+  <path d="M-20 -101 l4 2 M-10 -98 l2 3 M14 -98 l-1 3 M24 -101 l-4 2" stroke="#a8863a" stroke-width="1.2"/></g>`; }
+function gremlinArt(x,y){ const sw=`stroke="#0c0708" stroke-width="1.5" stroke-linejoin="round"`; return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="13" ry="3.5" fill="rgba(0,0,0,.3)"/>
+  <path d="M-6 -2 l-3 2 M-4 -2 l0 2 M5 -2 l3 2 M3 -2 l0 2" stroke="#0c0708" stroke-width="1.4"/>
+  <path d="M-10 -1 Q-13 -16 -6 -22 Q0 -26 6 -22 Q13 -16 10 -1Z" fill="#231719" ${sw}/><path d="M-4 -4 Q-6 -14 0 -18" stroke="#c8261e" stroke-width="2" fill="none"/>
+  <circle cx="-5" cy="-10" r="1.6" fill="#e0352b"/><circle cx="5" cy="-6" r="1.3" fill="#e0352b"/><circle cx="2" cy="-14" r="1.1" fill="#e0352b"/>
+  <path d="M-7 -20 L-20 -30 L-9 -16Z M7 -20 L20 -30 L9 -16Z" fill="#8f1a16" ${sw}/><path d="M-8 -20 L-16 -26 M8 -20 L16 -26" stroke="#ff6a4a" stroke-width="1.5"/>
+  <ellipse cx="-3.5" cy="-17" rx="2.6" ry="3" fill="#ff4a30" ${sw}/><ellipse cx="3.5" cy="-17" rx="2.6" ry="3" fill="#ff4a30" ${sw}/><circle cx="-3" cy="-16.5" r="1" fill="#0c0708"/><circle cx="4" cy="-16.5" r="1" fill="#0c0708"/>
+  <path d="M-4 -11 Q0 -8 4 -11" fill="#3a1a14" ${sw}/><path d="M-2 -10.5 l1 2 l1 -2 M1 -10.5 l1 2 l1 -2" fill="#fff"/>
+  <path d="M-10 -10 l-6 4 l2 -1 l-1 3 M10 -10 l6 4 l-2 -1 l1 3" stroke="#231719" stroke-width="3" fill="none" stroke-linecap="round"/></g>`; }
+function fitStage(){ const s=$("svg"), r=s.getBoundingClientRect(); if(!r.width||!r.height) return;
+  const vh=960*r.height/r.width;
+  if(vh>=540){ s.setAttribute("viewBox","0 0 960 540"); s.setAttribute("preserveAspectRatio","xMidYMid slice"); }
+  else { const h=Math.max(400,vh); s.setAttribute("viewBox",`0 ${540-h} 960 ${h}`); s.setAttribute("preserveAspectRatio","xMidYMid meet"); } }
+addEventListener("resize",fitStage); addEventListener("load",fitStage); setTimeout(fitStage,0);
+function placeHero(){
+  const s=0.75+(hero.y-330)/190*0.45;
+  hero.el.setAttribute("transform",`translate(${hero.x} ${hero.y}) scale(${hero.face*s} ${s})`);
+  const sw=Math.sin(hero.step)*5;
+  const L=hero.el.querySelector("#legL"),R=hero.el.querySelector("#legR");
+  if(L){L.setAttribute("transform",`translate(0 ${-Math.max(0,sw)})`);R.setAttribute("transform",`translate(0 ${-Math.max(0,-sw)})`);}
+}
+function walkTo(x,y,cb){
+  const b=scene.bounds; hero.tx=Math.max(b[0],Math.min(b[2],x)); hero.ty=Math.max(b[1],Math.min(b[3],y)); hero.cb=cb||null;
+}
+let last=performance.now();
+function tick(t){
+  const dt=Math.min(.05,(t-last)/1000); last=t;
+  if(hero.el){
+    const dx=hero.tx-hero.x, dy=hero.ty-hero.y, d=Math.hypot(dx,dy);
+    if(d>2){ const sp=220*dt; hero.x+=dx/d*Math.min(sp,d); hero.y+=dy/d*Math.min(sp,d); if(Math.abs(dx)>1) hero.face=dx>0?1:-1; hero.step+=dt*14; placeHero(); }
+    if(bubOn) posBubble();
+    if(d<=2 && hero.cb){ const c=hero.cb; hero.cb=null; hero.step=0; placeHero(); c(); }
+  }
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+
+
+/* ---------- Farluck Farm screens (original placeholder art) ---------- */
+function rnd(seed){ let a=seed>>>0; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function defs(id,top,bottom){ return `<defs>
+  <linearGradient id="sky_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
+  <linearGradient id="gA_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${id==="clr"?"#7c9a52":id==="lane"?"#b4a064":"#a89660"}"/><stop offset="1" stop-color="${id==="clr"?"#4f6e34":id==="lane"?"#8a7444":"#7e6c40"}"/></linearGradient>
+  <linearGradient id="gB_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${id==="clr"?"#5f8a3c":id==="lane"?"#9a8250":"#8e7a4a"}"/><stop offset="1" stop-color="${id==="clr"?"#2f4a20":id==="lane"?"#5e4a2a":"#5a4a2c"}"/></linearGradient>
+  <radialGradient id="sun_${id}"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vig_${id}" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+  <linearGradient id="trunk" x1="0" x2="1"><stop offset="0" stop-color="#2a1c10"/><stop offset=".5" stop-color="#5a3c22"/><stop offset="1" stop-color="#2a1c10"/></linearGradient>
+  <linearGradient id="stoneG" x1="0" x2="1"><stop offset="0" stop-color="#b4b0a0"/><stop offset=".6" stop-color="#8a8676"/><stop offset="1" stop-color="#5e5a4e"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8844a"/><stop offset="1" stop-color="#8a5e30"/></linearGradient>
+  <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a4a2c"/><stop offset="1" stop-color="#6a2c18"/></linearGradient>
+  <radialGradient id="beam"><stop offset="0" stop-color="#d8f0ff" stop-opacity=".8"/><stop offset="1" stop-color="#bfe4ff" stop-opacity="0"/></radialGradient>
+  </defs>`; }
+function light(id,x,y,c,o){ return `<circle cx="${x}" cy="${y}" r="260" fill="url(#sun_${id})" opacity="${o*.5}"/><rect width="960" height="540" fill="${c}" opacity=".06" style="mix-blend-mode:screen"/><rect width="960" height="540" fill="url(#vig_${id})" pointer-events="none"/>`; }
+function hills(y,c,o,seed){ const r=rnd(seed); let d=`M0 ${y+30}`; for(let x=0;x<=960;x+=80){ d+=` Q${x+40} ${y-10-r()*50} ${x+80} ${y+r()*20}`; } return `<path d="${d} V540 H0Z" fill="${c}" opacity="${o}"/>`; }
+function clouds(seed){ const r=rnd(seed); let g=""; for(let i=0;i<4;i++){ const x=r()*900, y=40+r()*110, w=60+r()*80; g+=`<g opacity=".75"><ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w*.22}" fill="#fff"/><ellipse cx="${x-w*.35}" cy="${y-6}" rx="${w*.45}" ry="${w*.2}" fill="#fff"/><ellipse cx="${x+w*.3}" cy="${y-9}" rx="${w*.4}" ry="${w*.24}" fill="#fff"/></g>`; } return g; }
+function tufts(seed,x0,x1,y0,y1,n,dark,light){ const r=rnd(seed); let g=""; for(let i=0;i<n;i++){ const x=x0+r()*(x1-x0), y=y0+r()*(y1-y0), h=6+r()*10*(y/400); g+=`<path d="M${x} ${y} l-3 -${h} M${x} ${y} l1 -${h*1.2} M${x} ${y} l4 -${h*.9}" stroke="${r()<.5?dark:light}" stroke-width="2" stroke-linecap="round"/>`; } return g; }
+function flowers(seed,y0,y1,n){ const r=rnd(seed); let g=""; for(let i=0;i<n;i++){ const x=r()*960, y=y0+r()*(y1-y0); if(x>360&&x<620&&y<470) continue; g+=`<circle cx="${x}" cy="${y}" r="2.6" fill="${["#f4e27a","#f2f0ea","#d99ad8"][Math.floor(r()*3)]}"/>`; } return g; }
+function house(){ return `<g>
+  <rect x="90" y="190" width="230" height="160" fill="url(#wood)"/>${[0,1,2,3,4,5,6,7].map(k=>`<line x1="90" y1="${200+k*19}" x2="320" y2="${200+k*19}" stroke="#6a4420" stroke-width="2" opacity=".5"/>`).join("")}
+  <rect x="90" y="190" width="230" height="160" fill="none" stroke="#4a2e16" stroke-width="3"/>
+  <path d="M70 195 L205 108 L340 195Z" fill="url(#roof)" stroke="#3a1a0c" stroke-width="3"/>${[0,1,2,3].map(k=>{ const y=182-k*18, hw=135*(y-108)/87-4; return `<path d="M${205-hw} ${y} L${205+hw} ${y}" stroke="#4a1e0e" stroke-width="2" opacity=".5"/>`; }).join("")}
+  <rect x="272" y="120" width="26" height="50" fill="#6a5a50" stroke="#3a2e28" stroke-width="2"/>
+  <rect x="185" y="270" width="40" height="80" fill="#3b2a1a" stroke="#22160c" stroke-width="3"/><circle cx="216" cy="312" r="3" fill="#c99a3c"/>
+  ${[110,250].map(x=>`<rect x="${x}" y="230" width="44" height="34" fill="#ffe8a0"/><rect x="${x}" y="230" width="44" height="34" fill="none" stroke="#4a2e16" stroke-width="3"/><line x1="${x+22}" y1="230" x2="${x+22}" y2="264" stroke="#4a2e16" stroke-width="2"/><circle cx="${x+22}" cy="247" r="40" fill="#ffd27a" opacity=".12"/>`).join("")}
+  <ellipse cx="205" cy="352" rx="130" ry="10" fill="#000" opacity=".2"/></g>`; }
+function shed(){ return `<g>
+  <rect x="680" y="220" width="200" height="150" fill="#7d5a34"/>${[0,1,2,3,4,5,6,7,8,9].map(k=>`<line x1="${690+k*20}" y1="222" x2="${690+k*20}" y2="370" stroke="#4a3018" stroke-width="2" opacity=".55"/>`).join("")}
+  <path d="M665 225 L780 165 L895 225Z" fill="#5a3a22" stroke="#2e1c10" stroke-width="3"/>
+  <g id="shedDoor"><rect x="750" y="280" width="60" height="90" fill="${flags.cleared?'#2a1c10':'#5a3a22'}" stroke="#2e1c10" stroke-width="3" transform="${flags.cleared?'':'rotate(-2 780 370)'}"/>${flags.cleared?'':'<path d="M752 300 L808 360 M808 300 L752 360" stroke="#3a2412" stroke-width="4"/>'}</g>
+  <ellipse cx="780" cy="372" rx="110" ry="8" fill="#000" opacity=".2"/></g>`; }
+function well(x,y){ return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="4" rx="56" ry="14" fill="#000" opacity=".25"/>
+  <rect x="-46" y="-30" width="92" height="30" fill="url(#stoneG)"/>${[0,1].map(r=>[0,1,2,3].map(c=>`<rect x="${-46+c*23+(r?11:0)}" y="${-30+r*15}" width="23" height="15" fill="none" stroke="#4e4a40" stroke-width="1.5"/>`).join("")).join("")}
+  <ellipse cx="0" cy="0" rx="46" ry="14" fill="none" stroke="#4e4a40" stroke-width="2"/>
+  <ellipse cx="0" cy="-30" rx="46" ry="14" fill="#6a665a"/><ellipse cx="0" cy="-30" rx="36" ry="9" fill="#120e0a"/>
+  <rect x="-40" y="-92" width="6" height="62" fill="url(#trunk)"/><rect x="34" y="-92" width="6" height="62" fill="url(#trunk)"/>
+  <path d="M-52 -92 L0 -116 L52 -92Z" fill="url(#roof)" stroke="#3a1a0c" stroke-width="2"/><line x1="-34" y1="-74" x2="34" y2="-74" stroke="#5a3a1e" stroke-width="4"/><line x1="0" y1="-74" x2="0" y2="-44" stroke="#c9b28a" stroke-width="2"/><rect x="-6" y="-46" width="12" height="10" fill="#7a5a34"/></g>`; }
+function stones(x,y){ let g=`<ellipse cx="${x}" cy="${y}" rx="140" ry="34" fill="url(#beam)" opacity=".9"/><ellipse cx="${x}" cy="${y}" rx="118" ry="26" fill="none" stroke="#d8f0ff" stroke-width="2" opacity=".5"/>`; [[-110,0],[-70,-18],[0,-26],[70,-18],[110,0],[60,18],[-60,18]].sort((a,b)=>a[1]-b[1]).forEach(([dx,dy])=>{ const X=x+dx, Y=y+dy; g+=`<ellipse cx="${X+6}" cy="${Y+2}" rx="14" ry="4" fill="#000" opacity=".25"/><path d="M${X-11} ${Y} L${X-9} ${Y-46} Q${X} ${Y-56} ${X+9} ${Y-46} L${X+11} ${Y}Z" fill="url(#stoneG)" stroke="#4e4a40" stroke-width="2"/><path d="M${X-5} ${Y-36} l6 6 l-2 8" stroke="#bfe4ff" stroke-width="2" fill="none" opacity=".8"/><path d="M${X-9} ${Y-8} q4 -4 8 0" stroke="#5f8a3c" stroke-width="3" fill="none"/>`; }); return g; }
+function stalks(x0,x1,y,dry){ let s=""; for(let x=x0;x<x1;x+=22){ s+=`<path d="M${x} ${y} q${dry?6:2} -30 ${dry?14:0} -${dry?34:44}" stroke="${dry?'#b59a55':'#6e8f3a'}" stroke-width="4" fill="none"/>`; } return s; }
+const SCENES={
+  clearing:{
+
+    P:{bounds:[40,330,920,520],start:[300,440],
+      over:()=>`<path d="M790 228 q14 -18 30 -4" stroke="#b0201a" stroke-width="5" fill="none" opacity="${flags.thread?0:1}"/>`,
+      hot:{stones:[[320,160,320,140],[480,420]],thread:[[750,180,110,90],[780,400]],east:[[890,260,70,280],[930,420]]}},    name:"The old landing stones", bounds:[40,370,920,515], start:[300,460],
+    art:()=>`${defs("clr","#7fb6d6","#e8f2ea")}
+      <rect width="960" height="540" fill="url(#sky_clr)"/>
+      ${clouds(11)}
+      ${hills(260,"#86a6a8",.55,3)}${hills(300,"#6f9468",.85,7)}
+      <path d="M0 330 Q480 292 960 330 V540 H0Z" fill="url(#gA_clr)"/>
+      ${tree(60,385,"#2f5a2c",false,1.15)}${tree(180,362,"#35632f",false,.95)}
+      <path d="M0 395 Q480 372 960 398 V540 H0Z" fill="url(#gB_clr)"/>
+      ${tufts(21,0,960,400,530,70,"#3f6a2c","#7fa05a")}${flowers(5,380,520,24)}
+      <path d="M600 470 Q760 470 860 440 Q920 424 960 420 L960 452 Q900 460 860 470 Q760 500 610 492Z" fill="#b8a46a" opacity=".7"/>
+      ${stones(480,440)}
+      ${tree(770,470,"#7a6a3a",true,1.3)}
+      ${flags.thread?'':`<g transform="translate(800 306)"><path d="M-14 6 Q0 -6 20 2" stroke="#4a3018" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M2 0 Q8 10 4 22 L8 20 L9 28 L13 21 L16 25 Q16 12 12 0Z" fill="#a8241c" stroke="#3a0c08" stroke-width="1.4" stroke-linejoin="round"><animateTransform attributeName="transform" type="rotate" values="-6 8 0;8 8 0;-6 8 0" dur="2.6s" repeatCount="indefinite"/></path><path d="M6 4 Q9 12 7 18" stroke="#d8483a" stroke-width="1.5" fill="none" opacity=".8"/></g>`}
+      ${light("clr",780,90,"#fff2c8",.45)}`,
+    hot:[
+      {id:"stones",name:"Old landing stones",shape:`<rect x="360" y="380" width="240" height="90" fill="transparent"/>`,stand:[330,470],
+        Look:()=>say("A ring of old standing stones, still faintly glowing where Wexler's beam set you down. The beam only works one way. To go home, break your Return Shard, or find an Icosa Crystal in a town."),
+        Use:()=>say("You stand in the middle and wait. Nothing. The stones are for landing, not leaving."),
+        Talk:()=>say("\"Wexler? Can you hear me?\" A pebble falls off one stone. Probably not an answer.")},
+      {id:"thread",clue:true,show:()=>!flags.thread,name:"Something red on a branch",shape:`<rect x="770" y="285" width="80" height="80" fill="transparent"/>`,stand:[790,485],
+        Look:()=>say(flags.thread?"Just a branch now.":"A thread of dark red cloth, snagged on a twig. Someone in a red cloak passed this way."),
+        Take:()=>{ if(flags.thread) return say("You already have it."); flags.thread=1; addPack("Red cloak thread",1); note("A red cloak thread, snagged near the landing stones."); load("clearing",true); say("You tuck the red thread into your Pack."); }},
+      {id:"east",name:"Path to the farm",shape:`<rect x="880" y="300" width="80" height="230" fill="transparent"/>`,stand:[930,450],exit:"lane"}
+    ]
+  },
+  lane:{
+
+    P:{bounds:[40,340,920,520],start:[70,440],
+      over:()=>`<g>${[0,1,2,3,4].map(k=>`<path d="M${330+k*40} ${455+(k%2)*10} l-5 -6 m5 6 l0 -8 m0 8 l5 -6" stroke="#a3221c" stroke-width="3"/>`).join("")}</g>`,
+      hot:{west:[[0,260,50,280],[40,440]],crops:[[0,180,580,70],[300,360]],scare:[[600,95,150,175],[660,370]],prints:[[310,440,220,40],[300,460]],east:[[890,260,70,280],[930,440]]}},    name:"Farm lane", bounds:[40,380,920,515], start:[70,450],
+    art:()=>`${defs("lane","#e9a868","#f7dfae")}
+      <rect width="960" height="540" fill="url(#sky_lane)"/>
+      <circle cx="820" cy="120" r="52" fill="#fff0c0" opacity=".9"/>
+      ${hills(250,"#c99a6a",.6,13)}${hills(285,"#a8905a",.85,17)}
+      <path d="M0 300 Q480 270 960 300 V540 H0Z" fill="url(#gA_lane)"/>
+      ${stalks(40,420,362,true)}${stalks(520,900,362,true)}
+      <path d="M100 330 h340 M100 345 h340 M520 330 h340 M520 345 h340" stroke="#5a3a1e" stroke-width="5" stroke-linecap="round"/>
+      ${[100,170,240,310,380,440,520,590,660,730,800,860].map(x=>`<rect x="${x-3}" y="318" width="6" height="36" fill="#4a2e18"/>`).join("")}
+      <path d="M0 400 Q480 380 960 400 V540 H0Z" fill="url(#gB_lane)"/>
+      <path d="M0 470 Q300 440 480 452 T960 462 V540 H0Z" fill="#a08658" opacity=".6"/>
+      ${tufts(31,0,960,405,530,45,"#7a6a3a","#b8a066")}
+      <g transform="translate(640 300)"><rect x="-3" y="0" width="6" height="70" fill="#5a3a1e"/><rect x="-28" y="12" width="56" height="6" fill="#5a3a1e"/><circle cx="0" cy="-6" r="12" fill="#e2c26a"/><ellipse cx="0" cy="-14" rx="20" ry="5" fill="#c9a24a"/><path d="M-14 18 L14 18 L19 50 L-19 50Z" fill="#8a5a2a"/><path d="M-26 14 l-6 8 M26 14 l6 8" stroke="#e2c26a" stroke-width="3"/></g>
+      <g>${[0,1,2,3,4].map(k=>{ const x=330+k*42, y=470+(k%2)*12; return `<g transform="translate(${x} ${y}) rotate(${80+k*3}) scale(1.1)"><ellipse cx="0" cy="2" rx="9" ry="6" fill="#e0352b" opacity=".25"/><ellipse cx="0" cy="2" rx="4.5" ry="3.4" fill="#231719" stroke="#0c0708" stroke-width="1"/>${[-35,0,35].map(a=>`<path d="M0 0 L0 -9" transform="rotate(${a})" stroke="#231719" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="-10" r="1.3" transform="rotate(${a})" fill="#e0352b"/>`).join("")}</g>`; }).join("")}</g>
+      ${light("lane",820,120,"#ffe0a0",.5)}`,
+    hot:[
+      {id:"west",name:"Back to the clearing",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,450],exit:"clearing"},
+      {id:"crops",name:"Dry Gorgrain field",shape:`<rect x="40" y="300" width="400" height="70" fill="transparent"/>`,stand:[240,420],
+        Look:()=>say("Rows of Gorgrain, brown and brittle. Whatever grain was here has been nibbled to stubs."),
+        Take:()=>say("Nothing left worth taking. Not even a seed.")},
+      {id:"scare",clue:true,glint:[662,302],name:"Scarecrow",shape:`<rect x="610" y="280" width="60" height="100" fill="transparent"/>`,stand:[640,430],
+        Look:()=>say("A patient scarecrow. Its straw hat has little bite marks in it."),
+        Talk:()=>say("\"Seen anything strange?\" The scarecrow keeps its secrets.")},
+      {id:"prints",clue:true,name:"Little red prints",shape:`<rect x="310" y="455" width="220" height="40" fill="transparent"/>`,stand:[300,470],
+        Look:()=>{ say("Tiny clawed prints, smudged red and black. They lead toward the farmyard, and they smell like old cabbage."); note("Red and black clawed prints in the fields: some kind of gremlin."); }},
+      {id:"east",name:"On to the farmyard",shape:`<rect x="880" y="300" width="80" height="230" fill="transparent"/>`,stand:[930,450],exit:"yard"}
+    ]
+  },
+  yard:{
+
+    P:{bounds:[40,420,920,520],start:[70,470],
+      over:()=>`${flags.cleared?'':(ART==="pixel"?gremPix(800,392):gremlinArt(800,392))}${ART==="pixel"?cecilPix(680,450):cecilArt(680,450)}`,
+      hot:{west:[[0,300,50,240],[40,470]],house:[[20,60,330,320],[200,440]],well:[[460,175,170,225],[545,445]],cecil:[[645,330,70,125],[620,465]],shed:[[720,180,240,210],[820,440]]}},    name:"Farluck Farm", bounds:[40,400,920,515], start:[70,460],
+    art:()=>`${defs("yard","#f0b878","#fbe2b4")}
+      <rect width="960" height="540" fill="url(#sky_yard)"/>
+      ${clouds(41)}
+      ${hills(250,"#c2a070",.55,43)}
+      <path d="M0 300 Q480 280 960 300 V540 H0Z" fill="url(#gA_yard)"/>
+      ${house()}
+      <path d="M290 150 q-8 -20 6 -36 q-10 -18 2 -32" fill="none" stroke="#f6efe2" stroke-width="7" opacity=".55" stroke-linecap="round"/>
+      ${shed()}
+      ${flags.cleared?'':(ART==="pixel"?gremPix(735,372):gremlinArt(735,372))}
+      <path d="M0 400 Q480 385 960 400 V540 H0Z" fill="url(#gB_yard)"/>
+      ${tufts(47,0,960,405,530,40,"#6e6036","#a8935a")}
+      ${well(480,400)}
+      ${ART==="pixel"?cecilPix(600,470):cecilArt(600,470)}
+      ${light("yard",300,60,"#ffe6b0",.4)}`,
+    hot:[
+      {id:"west",name:"Back to the lane",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,460],exit:"lane"},
+      {id:"house",name:"Farmhouse",shape:`<rect x="70" y="110" width="270" height="240" fill="transparent"/>`,stand:[205,440],
+        Look:()=>say("A snug farmhouse with a smoking chimney. It smells like bean soup."),
+        Use:()=>{ if(flags.hearth) return goHome("hearth"); say(flags.met?"\"Make yourself at home after,\" Cecil calls. \"Gremlins first.\"":"It's not your house. Maybe talk to the farmer first."); }},
+      {id:"well",clue:true,name:"Well",shape:`<rect x="430" y="300" width="100" height="120" fill="transparent"/>`,stand:[470,460],
+        Look:()=>{ say("You lean over the well. It's bone dry. From somewhere deep below comes a faint, steady hammering."); note("The well at Farluck Farm is dry, and something is hammering deep under it."); },
+        Use:()=>say("You drop a pebble. Clack. No splash.")},
+      {id:"cecil",name:"Farmer",shape:`<rect x="570" y="360" width="70" height="120" fill="transparent"/>`,stand:[555,470],
+        any:(v)=>{ if(v==="Take") return say("Best not."); talkCecil(); }},
+      {id:"shed",name:"Seed shed",shape:`<rect x="680" y="165" width="210" height="210" fill="transparent"/>`,stand:[760,450],
+        any:(v)=>{
+          if(flags.cleared) return say("The shed is quiet now. Seed sacks lie chewed open on the floor.");
+          if(!flags.met) return say("The shed door rattles. Something inside squeaks. Maybe ask the farmer about it first.");
+          ask("Narrator","The door rattles. Squeaking, chewing, and a smell like old cabbage. Open it?",[
+            ["Open the door, weapon ready.","",startBattle],["Not yet.","",()=>say("You step back. The squeaking gets louder.")]]);
+        }}
+    ]
+  }
+};
+
+function shade(c,f){ const n=parseInt(c.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; r=Math.min(255,Math.round(r*f)); g=Math.min(255,Math.round(g*f)); b=Math.min(255,Math.round(b*f)); return "#"+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1); }
+function tree(x,y,c,wilt,sc){ sc=sc||1; const T=`<ellipse cx="${x+10}" cy="${y+2}" rx="${46*sc}" ry="${9*sc}" fill="#000" opacity=".22"/><path d="M${x-8*sc} ${y} Q${x-5*sc} ${y-70*sc} ${x-3*sc} ${y-140*sc} L${x+3*sc} ${y-140*sc} Q${x+5*sc} ${y-70*sc} ${x+8*sc} ${y}Z" fill="url(#trunk)"/>`;
+  if(wilt) return T+`<path d="M${x} ${y-140*sc} q-40 10 -46 50 M${x} ${y-120*sc} q40 10 44 52 M${x} ${y-100*sc} q-30 20 -30 50" stroke="${c}" stroke-width="${9*sc}" fill="none" stroke-linecap="round"/><path d="M${x} ${y-140*sc} q-40 10 -46 50 M${x} ${y-120*sc} q40 10 44 52" stroke="${shade(c,1.3)}" stroke-width="${3*sc}" fill="none" stroke-linecap="round" opacity=".6"/>${[[-44,-86],[42,-66],[-28,-48]].map(([dx,dy])=>`<path d="M${x+dx*sc} ${y+dy*sc} l-3 8 l4 -2 l2 8" stroke="#9a8e6a" stroke-width="2" fill="none"/>`).join("")}`;
+  const D=shade(c,.7), L=shade(c,1.35);
+  return T+`<g><circle cx="${x}" cy="${y-150*sc}" r="${48*sc}" fill="${D}"/><circle cx="${x-32*sc}" cy="${y-120*sc}" r="${34*sc}" fill="${D}"/><circle cx="${x+32*sc}" cy="${y-118*sc}" r="${36*sc}" fill="${D}"/>
+  <circle cx="${x-6*sc}" cy="${y-160*sc}" r="${40*sc}" fill="${c}"/><circle cx="${x-34*sc}" cy="${y-128*sc}" r="${26*sc}" fill="${c}"/><circle cx="${x+28*sc}" cy="${y-128*sc}" r="${28*sc}" fill="${c}"/>
+  <circle cx="${x-14*sc}" cy="${y-172*sc}" r="${20*sc}" fill="${L}" opacity=".7"/><circle cx="${x+18*sc}" cy="${y-142*sc}" r="${12*sc}" fill="${L}" opacity=".5"/></g>`; }
+function signpost(x,y,label,dir){ const w=Math.max(84,label.length*8.4+30);
+  // board reaches inward from the post; its point aims off-screen toward the next place
+  const pts=dir>0?[[-w+12,-74],[6,-74],[18,-62],[6,-50],[-w+12,-50]]:[[w-12,-74],[-6,-74],[-18,-62],[-6,-50],[w-12,-50]];
+  const tx=dir>0?(-w+12+6)/2:(w-12-6)/2;
+  return `<g transform="translate(${x} ${y})" pointer-events="none"><ellipse cx="0" cy="2" rx="16" ry="4" fill="#000" opacity=".25"/><rect x="-3.5" y="-78" width="7" height="80" fill="#6a4426" stroke="#1d140c" stroke-width="1.5"/>
+  <polygon points="${pts.map(p=>p.join(",")).join(" ")}" fill="#b8844a" stroke="#1d140c" stroke-width="1.6" stroke-linejoin="round"/>
+  <text x="${tx}" y="-57" text-anchor="middle" font-family="Alegreya SC,serif" font-size="13" fill="#2b1d10">${label}</text></g>`; }
+function fern(x,y){ return `<path d="M${x} ${y} q-30 -40 -50 -46 M${x} ${y} q-6 -50 4 -70 M${x} ${y} q30 -36 50 -40" stroke="#3f6b2f" stroke-width="7" fill="none" stroke-linecap="round"/>`; }
+/* ---------- scene setup ---------- */
+function load(id,keep){
+  scene=SCENES[id]; scene.key=id; $("where").textContent=scene.name;
+  if(!scene.V) scene.V={bounds:scene.bounds,start:scene.start,hot:Object.fromEntries(scene.hot.map(h=>[h.id,[h.shape,h.stand]]))};
+  const P=BG==="painted"&&scene.P;
+  scene.bounds=P?P.bounds:scene.V.bounds; scene.start=P?P.start:scene.V.start;
+  scene.hot.forEach(h=>{ const q=P&&P.hot[h.id]; if(q){ h.shape=`<rect x="${q[0][0]}" y="${q[0][1]}" width="${q[0][2]}" height="${q[0][3]}" fill="transparent"/>`; h.stand=q[1]; } else { [h.shape,h.stand]=scene.V.hot[h.id]; } });
+  const s=$("svg"); s.innerHTML=P?`<image href="art/farluck-${id}.jpg" x="0" y="0" width="960" height="540" preserveAspectRatio="xMidYMid slice" onerror="bgFail()"/>${P.over()}`:scene.art();
+  scene.hot.forEach(h=>{ const g=document.createElementNS(SVGNS,"g"); g.setAttribute("class","hot"+(h.exit?(hotCenter(h)[0]>480?" exitE":" exitW"):"")); g.setAttribute("tabindex","0"); g.setAttribute("role","button"); g.setAttribute("aria-label",h.name);
+    g.innerHTML=h.shape.replace("fill=\"transparent\"","fill=\"transparent\" class=\"hl\" stroke=\"transparent\"");
+    g.addEventListener("click",e=>{e.stopPropagation(); act(h);});
+    g.addEventListener("keydown",e=>{ if(e.key==="Enter"){e.preventDefault();act(h);} });
+    g.addEventListener("mouseenter",()=>showLabel(h)); g.addEventListener("mouseleave",()=>$("label").hidden=true);
+    s.appendChild(g); });
+  scene.hot.filter(h=>h.exit).forEach(h=>{ const E=hotCenter(h)[0]>480, e=document.createElementNS(SVGNS,"g"); e.setAttribute("class","edge "+(E?"E":"W")); e.setAttribute("pointer-events","none");
+    e.innerHTML=`<defs><linearGradient id="edg${E?"E":"W"}" x1="${E?1:0}" y1="0" x2="${E?0:1}" y2="0"><stop offset="0" stop-color="#fff4c8" stop-opacity=".45"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></linearGradient></defs><rect x="${E?880:0}" y="330" width="80" height="210" fill="url(#edg${E?"E":"W"})"/><path class="chev" d="${E?"M928 418 l12 14 l-12 14":"M32 418 l-12 14 l12 14"}" stroke="#fff4c8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`; s.appendChild(e); });
+  const gl=document.createElementNS(SVGNS,"g"); gl.innerHTML=`<defs><radialGradient id="glintG"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>`+`<defs><radialGradient id="auraG"><stop offset="0" stop-color="#fff4c8" stop-opacity=".38"/><stop offset=".6" stop-color="#ffe9a0" stop-opacity=".16"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>`; s.appendChild(gl);
+  const hg=document.createElementNS(SVGNS,"g"); hg.innerHTML=ART==="pixel"?heroPixSVG():heroSVG(); s.appendChild(hg); hero.el=hg;
+  if(!keep){ hero.x=hero.tx=scene.start[0]; hero.y=hero.ty=scene.start[1]; } hero.face=1; hero.cb=null; placeHero();
+  if(scene.enter) scene.enter();
+}
+function hotCenter(h){ const m=h.shape.match(/x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/); return m?[+m[1]+m[3]/2,+m[2]+m[4]/2,+m[1],+m[2],+m[3],+m[4]]:[480,300,480,300,0,0]; }
+const SEEN={};
+function seeClue(h){ if(!h.clue||SEEN[h.id]) return; SEEN[h.id]=1; const g=document.getElementById("glint-"+h.id); if(g) g.remove(); }
+function glintSVG(h){ const [cx,,x,y]=hotCenter(h); const gx=h.glint?h.glint[0]:cx, gy=h.glint?h.glint[1]:y+6;
+  return `<g class="glint" id="glint-${h.id}" transform="translate(${gx} ${gy})" pointer-events="none"><circle r="16" fill="url(#glintG)"/><path d="M0 -11 L2.2 -2.2 L11 0 L2.2 2.2 L0 11 L-2.2 2.2 L-11 0 L-2.2 -2.2Z" fill="#fff6c8"/><circle r="2.2" fill="#fff"/></g>`; }
+function showLabel(h){ const l=$("label"); l.textContent=(item?`Use ${item} on `:(verb==="Walk"?"":verb+" "))+h.name; l.hidden=false; }
+$("svg").addEventListener("click",e=>{
+  if(busy||$("box").classList.contains("on")) return;
+  const s=$("svg"), pt=s.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const p=pt.matrixTransform(s.getScreenCTM().inverse());
+  walkTo(p.x,p.y);
+});
+function act(h){
+  if(busy||$("box").classList.contains("on")) return;
+  const v=verb, it=item; setItem(null);
+  if(v==="Look" && !it){ // look from where you stand (N8, Nov 13)
+    const c=hotCenter(h); hero.face=c[0]>=hero.x?1:-1; placeHero(); seeClue(h);
+    const f=h.Look||(h.any&&(()=>h.any("Look")))||null; return f?f():say("Nothing special."); }
+  walkTo(h.stand[0],h.stand[1],()=>{
+    if(v==="Walk"||v==="Look") seeClue(h);
+    if(h.exit && (v==="Walk")) return load(h.exit);
+    if(h.any) return h.any(v,it);
+    if(it) return say(`Using the ${it.toLowerCase()} on that doesn't do anything useful.`);
+    const f=h[v==="Walk"?"Look":v];
+    if(f) f(); else say(v==="Talk"?"It doesn't answer.":v==="Take"?"You can't take that.":v==="Use"?"Nothing happens.":"Nothing special.");
+  });
+}
+
+
+/* ---------- story ---------- */
+let STYLE="Serious";
+function talkCecil(){
+  if(flags.cleared && !flags.gifts) return giveGifts();
+  if(flags.cleared) return say("\"Plant those seeds somewhere they'll be loved,\" Cecil says. \"And come back. I've a feeling about that well.\"");
+  if(flags.met) return say("\"The shed,\" Cecil says, nodding at it. \"They're in there chewing my last seeds.\"");
+  flags.met=1;
+  ask("Cecil","\"Well now, a stranger who came down from the old stones on the hill! I'm Cecil, and this is Farluck Farm, what's left of it. Gremlins got into my seed shed, and the well's gone dry besides.\"",[
+    ["\"I'm here to help. Tell me what you need.\"",""],
+    ["\"Gremlins? How many are we talking?\"",""],
+    ["\"Dry wells and hungry gremlins. Sounds like a bad week.\"","Serious"],
+    ["\"Don't worry, Cecil. I'm great with pests. I've been called one.\"","Silly",null,true],
+    ["(Quietly roll up your sleeves and nod toward the shed.)","Shy",null,true],
+    ["\"Lucky you. You got the best Light Keeper on the Comet.\"","Smug"]],
+    ()=>say("\"Three of the little biters, I reckon,\" Cecil says. \"Drive them off and I'll make it worth your while. Shed's over there.\""));
+}
+function startBattle(){
+  busy=true;
+  say("You pull the door open, and three plague gremlins burst out!");
+  const cfg=HERO&&HERO.role?HERO:{lf:$("selLf").value,role:$("selRole").value};
+  setTimeout(()=>{ $("ovf").src="farluck-battle.html#"+encodeURIComponent(JSON.stringify(cfg)); $("ov").classList.add("on"); },900);
+}
+window.addEventListener("message",e=>{
+  if(!e.data||e.data.type!=="cq-battle-close") return;
+  $("ov").classList.remove("on"); $("ovf").src="about:blank"; busy=false;
+  if(!e.data.won){ // knocked out: the Comet pulls you home; the Pack stays by the shed (one recovery)
+    if(EMBED) return post({type:"cq-mission-ko",pack:packOut()});
+    load("clearing"); return say("Everything goes bright, and the Comet pulls you home... (In this mockup you land back at the stones instead. In the full game, your Pack stays by the seed shed for one trip back to get it.)");
+  }
+  if(e.data.won){ flags.cleared=1; load("yard"); hero.x=hero.tx=700; hero.y=hero.ty=460; placeHero();
+    say("The gremlins scurry off into the fields, squeaking. Cecil waves you over."); }
+});
+function giveGifts(){
+  flags.gifts=1;
+  ask("Cecil","\"Well I'll be! Not a scratch on the shed, either. Here: the last of my seeds, some soup for the road, and how to make it. My grandmother's recipe, so don't go changing it.\"",[["\"Thank you, Cecil.\"",""]],()=>{
+    flags.hearth=1; note("Cecil let you mark his hearth: a way home to the Comet, and a place to land next time.");
+    addPack("Gorgrain seeds",3); addPack("Char Bean seeds",3); addPack("Char Bean Soup",2); addPack("Recipe: Char Bean Soup",1);
+    toast("Gifts from Cecil","Gorgrain and Char Bean seeds, 2 Char Bean Soup, and his recipe. Use them once you build the Farm and Kitchen.");
+    note("Cecil's gifts: seeds for the Farm, a recipe for the Kitchen.");
+    setTimeout(()=>toast("Hearth anchor: Cecil's farm","\"Mark my hearth, friend. Come and go as you need.\" Use the farmhouse to go home."),3200);
+    setTimeout(()=>toast("New quest: The dry well","Find out what is hammering under Farluck Farm."),6400);
+    say("Cecil's gifts are in your Pack. Open it to see them.");
+  });
+}
+function missionDone(how){
+  return {type:"cq-mission-done",mission:"farluck",via:how,pack:packOut(),gifts:{seeds:{gorgrain:pack["Gorgrain seeds"]||0,charbean:pack["Char Bean seeds"]||0},dishes:Array(pack["Char Bean Soup"]||0).fill("Cecil's Char Bean Soup"),recipes:pack["Recipe: Char Bean Soup"]?["soup"]:[]},ready:READY,returnShards:pack["Return Shard"]||0,anchors:flags.hearth?["farluck-hearth"]:[],clues:journal};
+}
+function goHome(how){
+  const by=how==="hearth"?"Cecil's hearth":"the Return Shard";
+  if(how==="hearth"){
+    ask("Narrator","Rest your hand on the warm hearthstone and go home to the Castle Comet?",[["Go home to the Comet.","",()=>finishHome(how)],["Not yet.",""]]);
+  } else {
+    ask("Narrator",flags.gifts?"Break your Return Shard and go home now, with everything in your Pack?":"Break your Return Shard and leave the farm now? Your Pack comes with you, but Farluck still needs help.",
+      [["Break the shard.","",()=>{ pack["Return Shard"]--; if(!pack["Return Shard"]) delete pack["Return Shard"]; buildBar(); finishHome(how); }],["Keep it for now.",""]]);
+  }
+}
+function finishHome(how){
+  if(EMBED) return post(flags.gifts?missionDone(how):{type:"cq-mission-close",via:how,pack:packOut(),returnShards:pack["Return Shard"]||0,ready:READY});
+  $("fade").classList.add("on");
+  say((how==="hearth"?"The hearth glows, the farmhouse fades, and":"The shard cracks with a chime, light folds around you, and")+" you're home on the Comet. (In the full game, the castle takes your Pack and gifts from here.)");
+}
+function addPack(name,n){ pack[name]=(pack[name]||0)+n; buildBar(); }
+function note(t){ if(!journal.includes(t)) journal.push(t); }
+let tt; function toast(t,s){ $("toastT").textContent=t; $("toastS").textContent=s; const el=$("toast"); el.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("show"),3000); }
+
+
+
+
+/* ---------- pixel-art option (original sprites drawn on a 16-wide grid) ---------- */
+let ART="classic"; try{ ART=localStorage.getItem("cq-art")||"classic"; }catch(e){}
+let BG="drawn"; try{ BG=localStorage.getItem("cq-bg")||"drawn"; }catch(e){}
+function setBg(b){ BG=b; try{ localStorage.setItem("cq-bg",b); }catch(e){} const k=$("bgBtn"); if(k) k.textContent=BG==="painted"?"Painted":"Drawn"; if(scene){ const keep=[hero.x,hero.y]; load(scene.key,true); hero.x=hero.tx=Math.max(scene.bounds[0],Math.min(scene.bounds[2],keep[0])); hero.y=hero.ty=Math.max(scene.bounds[1],Math.min(scene.bounds[3],keep[1])); placeHero(); } }
+function bgFail(){ if(BG==="painted"){ BG="drawn"; const k=$("bgBtn"); if(k) k.textContent="Drawn"; if(scene) load(scene.key,true); } }
+const PX=5;
+const HERO_PIX=[
+"......oooo......",
+".....ohhhho.....",
+"....ohhhhhho....",
+"....ohsssseo....",
+"....osssssso....",
+".....osssso.....",
+"....occcccco....",
+"...occCcccCco...",
+"..osccCccCccso..",
+"..osccCccCccso..",
+"...occcbbccco...",
+"...occCcccCco...",
+"...occCcccCco...",
+"...oCCCCCCCCo...",
+"....ollo.ollo...",
+"....ollo.ollo...",
+"....ollo.ollo...",
+"....oddo.oddo...",
+"....oooo.oooo..."];
+const CECIL_PIX=[
+"....oooooooo....",
+"...oyyyyyyyyo...",
+"..oyyyyyyyyyyo..",
+".....osssseo....",
+".....osssssso...",
+".....owwwwwo....",
+"......owwwo.....",
+"....oBBBBBBo....",
+"...osBbbbbBso...",
+"...osBbbbbBso...",
+"....oBbbbbBo....",
+"....oBbbbbBo....",
+"....oBBBBBBo....",
+"....ollo.ollo...",
+"....ollo.ollo...",
+"....ollo.ollo...",
+"....oddo.oddo...",
+"....oooo.oooo..."];
+const GREM_PIX=[
+"o......o",
+"go....go",
+".oggggo.",
+"oggyygo.",
+"oggggggo",
+".oggggo.",
+".og..go.",
+".oo..oo."];
+function pixRows(rows,pal,legs){
+  let a="",L="",R="";
+  rows.forEach((row,y)=>{ for(let x=0;x<row.length;x++){ const ch=row[x], col=pal[ch]; if(!col) continue;
+    const r=`<rect x="${x*PX}" y="${y*PX}" width="${PX}" height="${PX}" fill="${col}"/>`;
+    if(legs&&y>=legs){ if(x<8) L+=r; else R+=r; } else a+=r; } });
+  return legs?a+`<g id="legL">${L}</g><g id="legR">${R}</g>`:a;
+}
+function pixPoints(pts,col){ return pts.map(([x,y])=>`<rect x="${x*PX}" y="${y*PX}" width="${PX}" height="${PX}" fill="${col}"/>`).join(""); }
+function pixProp(role,skin){
+  if(role==="Maverick") return pixPoints([[13,2],[14,3],[14,4],[15,5],[15,6],[15,7],[15,8],[15,9],[14,10],[14,11],[13,12]],"#8a5a2a")+pixPoints([[13,3],[13,4],[13,5],[13,6],[13,7],[13,8],[13,9],[13,10],[13,11]],"#e8dcc0");
+  if(role==="Champion") return pixPoints([[15,1],[15,2],[15,3],[15,4],[15,5],[15,6],[15,7]],"#e0e0ea")+pixPoints([[14,8],[15,8],[16,8]],"#c99a3c")+pixPoints([[15,9]],"#5a3a22")
+    +pixPoints([[0,7],[1,7],[2,7],[0,8],[1,8],[2,8],[0,9],[1,9],[2,9],[1,10]],"#c9a03c")+pixPoints([[1,8]],"#7a5a22");
+  if(role==="Soul Seer") return pixPoints([...Array(18)].map((_,i)=>[15,i+1]),"#6b4a2a")+pixPoints([[14,-1],[15,-1],[16,-1],[15,-2],[15,0]],"#bfe4ff");
+  if(role==="Whisper") return pixPoints([[14,9],[15,8],[16,7]],"#e0e0ea")+pixPoints([[13,10]],"#5a3a22")+pixPoints([[1,9]],"#e0e0ea");
+  return pixPoints([[1,9],[2,9],[1,10],[2,10],[13,9],[14,9],[13,10],[14,10]],skin); // Brawler fists
+}
+function heroPixSVG(){
+  const L=heroLook(); const hood=L.role==="Maverick"||L.role==="Whisper"?shade(L.cloak,.7):(L.lf==="Lizerus"?shade(L.skin,.8):"#4a2e1a");
+  const pal={o:"#1a120c",h:hood,s:L.skin,e:"#1b140c",c:L.cloak,C:shade(L.cloak,.7),b:"#c99a3c",l:"#4a3a26",d:"#2a1c10"};
+  return `<g id="heroInner"><g transform="scale(${L.size})"><ellipse cx="0" cy="0" rx="24" ry="7" fill="rgba(0,0,0,.35)"/>
+    <g transform="translate(-40 -95)" shape-rendering="crispEdges">${pixRows(HERO_PIX,pal,14)}${pixProp(L.role,L.skin)}</g></g></g>`;
+}
+function cecilPix(x,y){ const pal={o:"#1a120c",y:"#d8b65a",s:"#8a5a3a",e:"#1b140c",w:"#efe6d6",B:"#3f5f7f",b:"#6f8fae",l:"#4a3a2a",d:"#2a1c10"};
+  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="24" ry="7" fill="rgba(0,0,0,.3)"/><g transform="translate(-40 -90)" shape-rendering="crispEdges">${pixRows(CECIL_PIX,pal)}</g></g>`; }
+function gremPix(x,y){ const pal={o:"#0c0708",g:"#a3221c",y:"#ffd24a"};
+  return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="12" ry="3" fill="rgba(0,0,0,.3)"/><g transform="translate(-16 -32) scale(.8)" shape-rendering="crispEdges">${pixRows(GREM_PIX,pal)}</g></g>`; }
+function setArt(a){ ART=a; try{ localStorage.setItem("cq-art",a); }catch(e){} if(scene){ load(scene.key,true); } const b=$("artBtn"); if(b) b.textContent=ART==="pixel"?"Pixel":"Classic"; }
+/* ---------- idle thoughts (by Style, plus some by place) ---------- */
+const THOUGHTS={
+ Serious:[
+  "Check the ground first. Then the sky. Then the ground again.",
+  "Every place has a story. This one is waiting to tell it.",
+  "I said I'd help. That's the whole plan.",
+  "Rest is part of the work. Short rest. Very short.",
+  "Something changed here. Find out what, then fix it.",
+  "Keep the Pack light and the promise heavy.",
+  "One step, then the next. That's how mountains move.",
+  "If I'm standing still, I'd better be thinking.",
+  "The Legion took one life from me. It won't take this one easily.",
+  "Bruxanna trusted me with this. I won't waste it.",
+  "Count the exits. Count the friends. Then begin.",
+  "A dry field is a hungry family. That matters.",
+  "Listen more than you speak. The land talks quietly.",
+  "No hurry, no waste. Just the next good thing to do.",
+  "Kindness brought me back. I should keep using it.",
+  "Being reborn doesn't mean being careless.",
+  "Somewhere, someone needs this done today.",
+  "I don't need to be fearless. I need to keep going.",
+  "My hands remember what my head forgets: work.",
+  "Stand still too long and the trail goes cold."],
+ Silly:[
+  "If I stand here long enough, do I count as a statue?",
+  "I wonder if clouds ever get tired of being fluffy.",
+  "Note to self: invent pockets inside pockets.",
+  "I've been reborn and I STILL forgot to bring a snack.",
+  "Is it 'Light Keeper' or 'Keeper of Lights'? Asking for me.",
+  "That rock looks like it's judging me. Rude, rock.",
+  "Wexler said 'calibrating' eleven times. I counted.",
+  "Gremlins. Why is it always gremlins? Never cupcakes.",
+  "If I hum loudly enough, maybe the adventure comes to me.",
+  "Dear Diary: still awesome. Still slightly lost.",
+  "I could do a little dance. Nobody's watching. Probably.",
+  "Do Return Shards come in flavors? Asking for science.",
+  "My boots have walked across a comet. They deserve a medal.",
+  "Somebody should write a song about me. I'd buy it.",
+  "Bet I could juggle three turnips. Bet.",
+  "This is my thinking face. It's mostly my waiting face.",
+  "A bird just looked at me like I owe it money.",
+  "Second life, first rule: never trust a quiet goose.",
+  "If adventure is calling, I hope it leaves a message.",
+  "I wonder if the gremlins have tiny hats. I hope so."],
+ Shy:[
+  "(Maybe if I'm very quiet, the world will tell me something.)",
+  "(I hope I'm doing this right.)",
+  "(That flower is brave, growing all alone out here.)",
+  "(Nobody's looking. I can just... breathe.)",
+  "(I could ask for help. Later. Maybe.)",
+  "(The wind sounds like someone humming.)",
+  "(I'll notice the small things. Somebody has to.)",
+  "(Bruxanna smiled at me. I keep thinking about that.)",
+  "(I'm braver than I was. A little. That counts.)",
+  "(If I help quietly, it still helps.)",
+  "(Leaves make the softest sound when they fall.)",
+  "(I should say hello first next time. Should.)",
+  "(Being reborn is a lot of feelings.)",
+  "(I'll practice what to say. 'Hi. I'm here to help.' Okay.)",
+  "(Stones, sky, grass. It's peaceful here.)",
+  "(I wonder if anyone else feels a bit lost.)",
+  "(I can do this. One small thing at a time.)",
+  "(Maybe the gremlins are just scared too.)",
+  "(It's nice to be needed. It's scary too.)",
+  "(Quiet isn't the same as weak. I'm learning that.)"],
+ Smug:[
+  "Honestly, Talus is lucky I came back.",
+  "Waiting for the world to catch up with me. As usual.",
+  "Second life, same flawless instincts.",
+  "If there were a prize for heroic standing, I'd win it.",
+  "They'll write songs about this. Mostly about my hair.",
+  "Gremlins? Please. I've fought worse before breakfast.",
+  "Not to brag, but the Comet picked me for a reason.",
+  "I make standing still look like a strategy.",
+  "Somebody take notes. This is how a Light Keeper waits.",
+  "I don't get lost. I take scenic routes on purpose.",
+  "My Return Shard is just for show. Obviously.",
+  "Wexler's notes should have a chapter on me.",
+  "Danger, if you're listening: I'm right here.",
+  "I'd help myself first, but I'm already perfect.",
+  "This is the part where the hero looks dramatic. Done.",
+  "Cool, calm, and clearly the best one here.",
+  "I've had a whole extra life to get this good.",
+  "Fun fact: I'm the main character. You're welcome.",
+  "Some keep lights. I keep standards.",
+  "Bruxanna said I was 'something else.' I agree."]
+};
+const PLACE_THOUGHTS={
+  clearing:["The stones still hum a little. Like they remember the light.","Beam down, walk out. Wexler made it sound easy.","That red thread bothers me. Who wears cloaks out here?"],
+  lane:["These fields used to be green. You can tell by the fence posts.","Little red prints everywhere. Something's been feasting.","The scarecrow has bite marks. That's not a good sign."],
+  yard:["That well is too quiet.","Smells like bean soup. My stomach has opinions.","Something is chewing in that shed."]
+};
+let lastInput=Date.now(), lastThought=0, usedThoughts=new Set();
+["pointerdown","keydown","wheel"].forEach(ev=>addEventListener(ev,()=>{ lastInput=Date.now(); },{passive:true}));
+function idleThought(){
+  const pool=[...(THOUGHTS[STYLE]||THOUGHTS.Serious)], place=(PLACE_THOUGHTS[scene&&scene.key]||[]);
+  let list=(Math.random()<.35&&place.length)?place:pool;
+  let fresh=list.filter(t=>!usedThoughts.has(t)); if(!fresh.length){ list.forEach(t=>usedThoughts.delete(t)); fresh=list; }
+  const t=fresh[Math.floor(Math.random()*fresh.length)]; usedThoughts.add(t); say(`<em>${t}</em>`);
+}
+setInterval(()=>{
+  const quiet=!busy&&!$("box").classList.contains("on")&&!document.querySelector(".win.on")&&!$("ov").classList.contains("on");
+  const now=Date.now();
+  if(quiet&&now-lastInput>12000&&now-lastThought>16000){ lastThought=now; idleThought(); }
+},1000);
+/* ---------- ui ---------- */
+let bubT=null, bubOn=false;
+function say(t){
+  $("narr").innerHTML=t; const b=$("bubble"); b.innerHTML=t; b.classList.add("on"); bubOn=true; posBubble();
+  clearTimeout(bubT); const plain=b.textContent.length; bubT=setTimeout(()=>{ b.classList.remove("on"); bubOn=false; },Math.max(3500,plain*55));
+}
+function posBubble(){
+  if(!bubOn||!hero.el) return; const s=$("svg"), st=$("stage").getBoundingClientRect();
+  const sc=0.75+(hero.y-330)/190*0.45; const pt=s.createSVGPoint(); pt.x=hero.x; pt.y=hero.y-118*sc*(heroLook().size);
+  const q=pt.matrixTransform(s.getScreenCTM()); const b=$("bubble"), w=b.offsetWidth;
+  const x=Math.max(w/2+8,Math.min(st.width-w/2-8,q.x-st.left)); const y=Math.max(b.offsetHeight+8,q.y-st.top);
+  b.style.left=x+"px"; b.style.top=y+"px";
+}
+const FACE={Narrator:`<svg viewBox="0 0 70 70"><rect width="70" height="70" fill="#1d2633"/><polygon points="35,8 54,30 47,62 23,62 16,30" fill="#bfe4ff" stroke="#fff" stroke-width="1.5"/></svg>`,
+  Cecil:`<svg viewBox="0 0 70 70"><defs><linearGradient id="fcB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c98a"/><stop offset="1" stop-color="#9a6a3a"/></linearGradient></defs><rect width="70" height="70" fill="url(#fcB)"/><path d="M6 70c2-14 12-20 29-20s27 6 29 20z" fill="#b84a3a" stroke="#1d140c" stroke-width="1.4" stroke-linejoin="round"/><path d="M14 70v-14M56 70v-14M24 52v18M46 52v18" stroke="#7a2a20" stroke-width="1.5" opacity=".7"/><path d="M22 70V56h26v14" fill="#4f6f8f" stroke="#1d140c" stroke-width="1.4" stroke-linejoin="round"/><circle cx="26" cy="60" r="1.6" fill="#d8b04a"/><circle cx="44" cy="60" r="1.6" fill="#d8b04a"/><path d="M20 34Q20 16 35 16Q50 16 50 34Q50 50 35 50Q20 50 20 34Z" fill="#8a5a3a" stroke="#1d140c" stroke-width="1.4" stroke-linejoin="round"/><path d="M22 38Q35 66 48 38Q44 46 35 46Q26 46 22 38Z" fill="#eeeae2" stroke="#1d140c" stroke-width="1.4" stroke-linejoin="round"/><path d="M28 40q7-4 14 0" stroke="#eeeae2" stroke-width="3.5" stroke-linecap="round"/><path d="M31 43q4 2 8 0" stroke="#7a3a2a" stroke-width="1.4" fill="none"/><circle cx="29" cy="31" r="1.9" fill="#1b140c"/><circle cx="41" cy="31" r="1.9" fill="#1b140c"/><path d="M25 27q4-2 7 0M38 27q4-2 7 0" stroke="#eeeae2" stroke-width="2" fill="none"/><circle cx="35" cy="36" r="3" fill="#6e4228"/><circle cx="24" cy="38" r="3" fill="#e88a7a" opacity=".35"/><circle cx="46" cy="38" r="3" fill="#e88a7a" opacity=".35"/><ellipse cx="35" cy="21" rx="30" ry="6" fill="#d8b65a" stroke="#1d140c" stroke-width="1.4" stroke-linejoin="round"/><path d="M21 21Q22 4 35 4Q48 4 49 21Z" fill="#e2c46a" stroke="#1d140c" stroke-width="1.4" stroke-linejoin="round"/><path d="M21 17h28" stroke="#8a3a2a" stroke-width="3"/><path d="M8 21l4 2M58 21l-4 2M18 25l2 2M52 25l-2 2" stroke="#a8863a" stroke-width="1"/></svg>`};
+// opts: [text, style("" = plain), fn, worksOnSpeaker]
+function ask(who,text,opts,after){
+  $("bubble").classList.remove("on"); bubOn=false; const box=$("box"); box.classList.add("on"); $("portrait").innerHTML=FACE[who]||FACE.Narrator; $("plate").textContent=who==="Narrator"?"":who; $("say").innerHTML=text;
+  const ul=$("choices"); ul.innerHTML="";
+  opts.filter(o=>!o[1]||o[1]===STYLE).forEach((o,i)=>{ const li=document.createElement("li"), b=document.createElement("button"); b.type="button";
+    b.innerHTML=`<span class="k">${i+1}.</span><span>${o[0]}${o[1]?`<span class="tag">${o[1]}</span>`:""}</span>`;
+    b.onclick=()=>{ box.classList.remove("on"); if(o[3]) toast(`${who} warmed to you`,`${o[1]} works on ${who}.`); if(o[2]) o[2](); if(after) after(); };
+    li.appendChild(b); ul.appendChild(li); });
+  ul.querySelector("button").focus({preventScroll:true});
+}
+function setItem(it){ item=it; document.querySelectorAll(".inv button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.it===it)); }
+const ICON={"Return Shard":`<svg viewBox="0 0 32 32" class="isvg"><path d="M16 2 L24 14 L16 30 L8 14Z" fill="#9fd8ff" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 2 L16 30 M8 14 L24 14" stroke="#e8f6ff" stroke-width="1.2"/></svg>`,"Gorgrain seeds":`<svg viewBox="0 0 32 32" class="isvg"><path d="M8 28 Q16 6 24 28Z" fill="#c9a24a" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="2.2" ry="3.2" fill="#f2d07a" stroke="#2b1d10" stroke-width="1" stroke-linejoin="round"/><ellipse cx="19" cy="20" rx="2.2" ry="3.2" fill="#f2d07a" stroke="#2b1d10" stroke-width="1" stroke-linejoin="round"/><ellipse cx="16" cy="14" rx="2.2" ry="3.2" fill="#f2d07a" stroke="#2b1d10" stroke-width="1" stroke-linejoin="round"/><ellipse cx="16" cy="24" rx="2.2" ry="3.2" fill="#f2d07a" stroke="#2b1d10" stroke-width="1" stroke-linejoin="round"/></svg>`,"Char Bean seeds":`<svg viewBox="0 0 32 32" class="isvg"><ellipse cx="11" cy="13" rx="5" ry="3.6" transform="rotate(-20 11 13)" fill="#4a2a1a" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 13 q2 -1.6 4 0" stroke="#c98a5a" stroke-width="1" fill="none"/><ellipse cx="21" cy="15" rx="5" ry="3.6" transform="rotate(25 21 15)" fill="#4a2a1a" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M19 15 q2 -1.6 4 0" stroke="#c98a5a" stroke-width="1" fill="none"/><ellipse cx="15" cy="22" rx="5" ry="3.6" transform="rotate(10 15 22)" fill="#4a2a1a" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 22 q2 -1.6 4 0" stroke="#c98a5a" stroke-width="1" fill="none"/></svg>`,"Char Bean Soup":`<svg viewBox="0 0 32 32" class="isvg"><path d="M4 15 h24 q0 12 -12 12 q-12 0 -12 -12Z" fill="#8a5a3a" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="16" cy="15" rx="12" ry="3.5" fill="#b0562a" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.6" fill="#4a2a1a"/><circle cx="19" cy="14.6" r="1.6" fill="#4a2a1a"/><path d="M12 9 q-2 -3 0 -6 M18 9 q-2 -3 0 -6" stroke="#bfb4a0" stroke-width="1.5" fill="none"/></svg>`,"Recipe: Char Bean Soup":`<svg viewBox="0 0 32 32" class="isvg"><rect x="7" y="5" width="18" height="22" rx="2" fill="#efe1bf" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 11h10M11 15h10M11 19h7" stroke="#5a4630" stroke-width="1.6"/><circle cx="21" cy="23" r="3" fill="#a8241c"/></svg>`,"Red cloak thread":`<svg viewBox="0 0 32 32" class="isvg"><path d="M6 8 Q16 4 26 9" stroke="#4a3018" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M12 7 Q18 14 14 26 L18 23 L19 29 L22 22 L25 25 Q24 13 20 7Z" fill="#a8241c" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 10 Q19 16 17 22" stroke="#d8483a" stroke-width="1.4" fill="none"/></svg>`,"Mint Tea":`<svg viewBox="0 0 32 32" class="isvg"><path d="M7 12 h16 v8 q0 7 -8 7 q-8 0 -8 -7Z" fill="#e8dcc0" stroke="#2b1d10" stroke-width="1.6" stroke-linejoin="round"/><path d="M23 14 q5 0 5 4 q0 4 -5 4" stroke="#2b1d10" stroke-width="1.6" fill="none"/><ellipse cx="15" cy="12" rx="8" ry="2" fill="#7fae6a"/><path d="M12 8 q-2 -3 0 -5 M17 8 q-2 -3 0 -5" stroke="#bfb4a0" stroke-width="1.4" fill="none"/></svg>`};
+const ROLE_FRAME={Maverick:"#3f6b45",Brawler:"#8a4a2a",Champion:"#a8821f","Soul Seer":"#5a4a8a",Whisper:"#3d4b5c"};
+const ROLE_WEAPON={Maverick:"Stringbow",Brawler:"Fists",Champion:"Sword and shield","Soul Seer":"Staff",Whisper:"Knives"};
+function cornerSVG(role){
+  const c="#e8c260";
+  const g={Maverick:`<path d="M8 38 Q10 10 38 8 Q30 22 20 26 Q26 30 8 38Z" fill="${c}"/>`,
+    Brawler:`<rect x="6" y="6" width="16" height="16" rx="3" fill="${c}"/><circle cx="30" cy="10" r="5" fill="${c}"/><circle cx="10" cy="30" r="5" fill="${c}"/>`,
+    Champion:`<circle cx="18" cy="18" r="9" fill="${c}"/>${[0,45,90,135,180,225,270,315].map(a=>`<rect x="17" y="2" width="2" height="7" fill="${c}" transform="rotate(${a} 18 18)"/>`).join("")}`,
+    "Soul Seer":`<polygon points="18,2 22,14 34,18 22,22 18,34 14,22 2,18 14,14" fill="${c}"/>`,
+    Whisper:`<path d="M30 6 A16 16 0 1 0 30 34 A12 12 0 1 1 30 6Z" fill="${c}"/>`};
+  return `<svg viewBox="0 0 40 40">${g[role]||g.Maverick}</svg>`;
+}
+function applyRole(){
+  const L=heroLook(); document.documentElement.style.setProperty("--role",ROLE_FRAME[L.role]||"#3f6b45");
+  document.querySelectorAll(".corner").forEach(c=>c.innerHTML=cornerSVG(L.role));
+  $("whoName").textContent=(HERO&&HERO.name)||`${L.lf} ${L.role}`; $("whoSub").textContent=(HERO&&HERO.name?`${L.lf} ${L.role}, `:"")+`Style: ${STYLE}`;
+  renderStats();
+}
+/* Level 1 stats, same tables as the hex battle (farluck-battle.html) */
+const ROLE_ST={Brawler:{life:40,P:1,S:1,main:"P"},Champion:{life:33,def:1,P:2,E:1,main:"P"},Maverick:{life:30,S:1,C:2,main:"C"},"Soul Seer":{life:30,E:2,S:1,main:"E"},Whisper:{life:30,S:1,C:1,main:"S"}};
+const LF_ST={Dimoneesh:{def:1,E:1},Leyf:{E:1,S:1},Lizerus:{def:1,P:1},Melkin:{S:1,C:1},Sapien:{P:1,C:1}};
+const STATN={P:"Power",E:"Energy",S:"Speed",C:"Charm"};
+function heroStats(){ const L=heroLook(), R=ROLE_ST[L.role]||ROLE_ST.Maverick, F=LF_ST[L.lf]||{}; const st={}; for(const k of "PESC") st[k]=(R[k]||0)+(F[k]||0);
+  const max=R.life; return {st,main:R.main,max,life:(HERO&&HERO.life!=null)?Math.min(max,HERO.life):max,def:10+(R.def||0)+(F.def||0)+((HERO&&HERO.def)||0)}; }
+function renderStats(){ const S=heroStats(); $("lifeFill").style.width=(100*S.life/S.max)+"%"; $("lifeTxt").textContent=`Life ${S.life} / ${S.max}`;
+  $("statGrid").innerHTML=`<div title="Defense: rolls must meet this to hit you"><b>${S.def}</b>Def</div>`+[..."PESC"].map(k=>`<div class="${k===S.main?"main":""}" title="${STATN[k]}${k===S.main?" (main stat)":""}"><b>${S.st[k]>=0?"+":""}${S.st[k]}</b>${STATN[k].slice(0,3)}</div>`).join(""); }
+function slotHTML(name,n,label){ return name?`<span class="ic">${ICON[name]||"◆"}</span>${label||name}${n>1?`<span class="n">${n}</span>`:""}`:`<span class="ic">·</span>${label||"Empty"}`; }
+function buildBar(){
+  const bar=$("verbs"); bar.innerHTML="";
+  VERBS.forEach(v=>{ const b=document.createElement("button"); b.type="button"; b.textContent=v; b.setAttribute("aria-pressed",v===verb);
+    b.onclick=()=>{ verb=v; setItem(null); bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.textContent===v)); }; bar.appendChild(b); });
+  const sl=$("slots"); sl.innerHTML=""; const L=heroLook();
+  const w=document.createElement("div"); w.className="slot"; w.title="Weapon"; w.innerHTML=`<span class="ic">⚔</span>${(HERO&&HERO.weapon)||ROLE_WEAPON[L.role]}`; sl.appendChild(w);
+  READY.forEach((r,i)=>{ const d=document.createElement("div"); d.className="slot"+(r?"":" empty"); d.title="Ready slot "+(i+1); d.innerHTML=r?slotHTML(r.name,r.n):slotHTML(null,0,"Ready "+(i+1)); sl.appendChild(d); });
+  const rs=document.createElement("button"); rs.type="button"; rs.className="slot"+(pack["Return Shard"]?"":" empty"); rs.title="Return Shard: go home any time";
+  rs.innerHTML=slotHTML(pack["Return Shard"]?"Return Shard":null,pack["Return Shard"]||0,"Return Shard"); rs.onclick=()=>{ if(pack["Return Shard"]&&!busy&&!$("box").classList.contains("on")) goHome("shard"); else if(!pack["Return Shard"]) say("No Return Shard left. Find a hearth or a town's Icosa Crystal."); };
+  sl.appendChild(rs);
+  const used=Object.keys(pack).filter(k=>k!=="Return Shard").length;
+  $("packBtn").innerHTML=`<svg viewBox="0 0 48 48"><path d="M12 18 Q12 8 24 8 Q36 8 36 18 L38 42 Q24 46 10 42Z" fill="#8a5a2a" stroke="#3a2414" stroke-width="2"/><path d="M16 18 Q24 24 32 18" fill="none" stroke="#3a2414" stroke-width="2"/><rect x="20" y="24" width="8" height="6" rx="1" fill="#c99a3c"/><path d="M18 12 Q24 2 30 12" fill="none" stroke="#5a3a1e" stroke-width="3"/></svg><span class="n">${used}/8</span>`;
+  applyRole();
+}
+function openPack(){
+  const items=Object.entries(pack).filter(([k])=>k!=="Return Shard"); const g=$("invGrid"); g.innerHTML="";
+  for(let i=0;i<8;i++){ const it=items[i]; const c=document.createElement("div"); c.className="cell"; c.innerHTML=it?`<span class="ic">${ICON[it[0]]||"◆"}</span>${it[0]}${it[1]>1?`<span class="n">${it[1]}</span>`:""}`:""; g.appendChild(c); }
+  $("jList").innerHTML=journal.length?journal.map(j=>`<li>${j}</li>`).join(""):"<li>Nothing yet.</li>";
+  $("invWin").classList.add("on");
+}
+$("packBtn").onclick=openPack; $("artBtn").onclick=()=>setArt(ART==="pixel"?"classic":"pixel"); $("bgBtn").onclick=()=>setBg(BG==="painted"?"drawn":"painted"); $("helpBtn").onclick=()=>$("helpWin").classList.toggle("on");
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".win").classList.remove("on"));
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") document.querySelectorAll(".win.on").forEach(w=>w.classList.remove("on")); });
+
+
+document.addEventListener("keydown",e=>{
+  if(!$("box").classList.contains("on")) return; const n=parseInt(e.key,10); const bs=$("choices").querySelectorAll("button"); if(n>=1&&n<=bs.length) bs[n-1].click();
+});
+$("selStyle").onchange=e=>{ STYLE=e.target.value; applyRole(); };
+["selLf","selRole"].forEach(id=>$(id).onchange=()=>{ if(hero.el){ hero.el.innerHTML=ART==="pixel"?heroPixSVG():heroSVG(); placeHero(); } buildBar(); });
+if(HERO&&HERO.role){ $("selLf").value=HERO.lf; $("selRole").value=HERO.role; if(HERO.style){ $("selStyle").value=HERO.style; STYLE=HERO.style; } document.querySelector(".setup").hidden=true; }
+buildBar(); $("artBtn").textContent=ART==="pixel"?"Pixel":"Classic"; $("bgBtn").textContent=BG==="painted"?"Painted":"Drawn";
+if(HERO&&HERO.start==="farluck-hearth"&&(HERO.anchors||[]).includes("farluck-hearth")){
+  // a return trip: land at Cecil's hearth, the farm already helped
+  Object.assign(flags,{met:1,cleared:1,gifts:1,hearth:1,thread:1});
+  load("yard"); hero.x=hero.tx=230; hero.y=hero.ty=450; placeHero();
+  say("<em>Back at Farluck.</em> You step out of the light by Cecil's warm hearth. He looks up from his soup. \"Back already? That well's still dry, friend.\"");
+} else {
+  load("clearing");
+say("<em>Chapter 1.</em> Wexler's beam sets you down on a ring of old landing stones. Somewhere east, a chimney is smoking. Look around, then follow the path. Your Return Shard can take you home any time.");
+}
+</script>
+</body>
+</html>
