@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4fe396e911664bf4485b6b393f5581a9, type: 3}
+  m_Name: TerrainPalette_Painted
+  m_EditorClassIdentifier: LightKeeper.Game::LightKeeper.Game.Map.TerrainPalette
+  entries:
+  - symbol: 46
+    tiles:
+    - {fileID: 11400000, guid: 1841aa1bce163df4c808c5189bd4fc36, type: 2}
+    - {fileID: 11400000, guid: ca9c76b116df8774788514e9bb3c7fb3, type: 2}
+    - {fileID: 11400000, guid: 035dbc8f914e73547b5307553b080b45, type: 2}
+    - {fileID: 11400000, guid: 3a96f0ecdc8a8284385e38f73b661c93, type: 2}
+    decor: []
+    decorScale: 1
+  - symbol: 84
+    tiles:
+    - {fileID: 11400000, guid: e2360025dfd3c8e438eef239ca564753, type: 2}
+    - {fileID: 11400000, guid: 655f7b5106ee10b48b82e34041c70d33, type: 2}
+    - {fileID: 11400000, guid: f47dcd00c703ac343b666de830abe2ad, type: 2}
+    - {fileID: 11400000, guid: f1f85b58d78d7bc4ba2239a9e40013ea, type: 2}
+    decor: []
+    decorScale: 1
+  - symbol: 72
+    tiles:
+    - {fileID: 11400000, guid: d8e2d5f260e12d84895c002091fe89f3, type: 2}
+    - {fileID: 11400000, guid: 400c925705be16f47bfab11d9d1de7d4, type: 2}
+    - {fileID: 11400000, guid: f463b5b814273fe45919fb88ad04f001, type: 2}
+    - {fileID: 11400000, guid: 5f061359eabbeb94db3951178751fa21, type: 2}
+    decor: []
+    decorScale: 1
+  - symbol: 67
+    tiles:
+    - {fileID: 11400000, guid: 1b8b2fa9c4f646e49b7eb8c43554f156, type: 2}
+    - {fileID: 11400000, guid: f1754a9062d8c7148a63860941863cfd, type: 2}
+    - {fileID: 11400000, guid: 8a291de369b677d43b5eb07dc9be4659, type: 2}
+    - {fileID: 11400000, guid: 1d8997667890ff64ebf4d08cdd3135a1, type: 2}
+    decor: []
+    decorScale: 1
+  - symbol: 82
+    tiles:
+    - {fileID: 11400000, guid: 1841aa1bce163df4c808c5189bd4fc36, type: 2}
+    - {fileID: 11400000, guid: ca9c76b116df8774788514e9bb3c7fb3, type: 2}
+    - {fileID: 11400000, guid: 035dbc8f914e73547b5307553b080b45, type: 2}
+    - {fileID: 11400000, guid: 3a96f0ecdc8a8284385e38f73b661c93, type: 2}
+    decor:
+    - {fileID: 21300000, guid: 29f3db232c9fecd4f8dde3603c0c33a9, type: 3}
+    - {fileID: 21300000, guid: 66db716c4208cbe4391c585089df17e3, type: 3}
+    - {fileID: 21300000, guid: 8183366510b3f28458e917e6c2eb2dd0, type: 3}
+    - {fileID: 21300000, guid: 070aec51f670cae43b6821337f11cdcb, type: 3}
+    - {fileID: 21300000, guid: 3af303d4a9c987e4e86fb52d3d84fc3b, type: 3}
+    decorScale: 2.2
+  - symbol: 70
+    tiles:
+    - {fileID: 11400000, guid: 1841aa1bce163df4c808c5189bd4fc36, type: 2}
+    - {fileID: 11400000, guid: ca9c76b116df8774788514e9bb3c7fb3, type: 2}
+    - {fileID: 11400000, guid: 035dbc8f914e73547b5307553b080b45, type: 2}
+    - {fileID: 11400000, guid: 3a96f0ecdc8a8284385e38f73b661c93, type: 2}
+    decor:
+    - {fileID: 21300000, guid: 5c5aa2f79e1133848b464975b6f68a49, type: 3}
+    decorScale: 1.3
+  startMarkerA: {fileID: 21300000, guid: 1483da76bf86cdd4b956fc9638a81584, type: 3}
+  startMarkerB: {fileID: 21300000, guid: e5e82d409552de246aa452e96b7d259c, type: 3}

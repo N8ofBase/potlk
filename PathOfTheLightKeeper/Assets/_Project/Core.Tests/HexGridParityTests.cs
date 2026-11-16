@@ -142,6 +142,21 @@ namespace LightKeeper.Core.Tests
             m.AssertNone("reach sets", sets.Count);
         }
 
+        [Test]
+        public void SparringMapDataMatchesPrototype()
+        {
+            var path = Path.Combine(UnityEngine.Application.dataPath, "_Project", "Data", "Maps", "sparring-3v3.json");
+            var map = D(MiniJson.Parse(File.ReadAllText(path)));
+            Assert.That(string.Join("\n", L(map["rows"])), Is.EqualTo(string.Join("\n", L(fx["map"]))), "map rows");
+            var start = D(fx["start"]);
+            foreach (var (team, key) in new[] { ("A", "startA"), ("B", "startB") })
+            {
+                var want = L(start[team]).Select(H).ToList();
+                var got = L(map[key]).Select(D).Select(o => new Hex(I(o["c"]), I(o["r"]))).ToList();
+                Assert.That(got.SequenceEqual(want), Is.EqualTo(true), $"start {team}: {Fmt(got)} vs {Fmt(want)}");
+            }
+        }
+
         // ---------------------------------------------------------------- rules the fixtures don't cover
 
         [Test]

@@ -1,0 +1,19 @@
+{
+  "id": "sparring-3v3",
+  "name": "Sparring Field",
+  "note": "Copied from prototypes/html/hex-3v3.html. Flat-top odd-q: c is the column, r the row. . grass, T trees, H hill, C dry creek, R rocks, F fence.",
+  "rows": [
+    "TT..R.....R..TT",
+    "T....T...T....T",
+    "...F...H...F...",
+    "...F..HHH..F...",
+    ".T....CHC....T.",
+    "......C.C......",
+    "..R...C.C...R..",
+    ".T..T..C..T..T.",
+    "....TT...TT....",
+    "R.....R.R.....R"
+  ],
+  "startA": [ { "c": 1, "r": 3 }, { "c": 0, "r": 5 }, { "c": 1, "r": 7 } ],
+  "startB": [ { "c": 13, "r": 3 }, { "c": 14, "r": 5 }, { "c": 13, "r": 7 } ]
+}

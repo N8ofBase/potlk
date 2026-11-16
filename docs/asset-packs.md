@@ -8,7 +8,7 @@ The packs below are in `PathOfTheLightKeeper/Assets/` on N8's PC but are **not i
 3. Add a line to `Assets/_Project/Art/CREDITS.md`: pack, publisher, Asset Store link, files used.
 4. Commit. PNG and other big files go through LFS (`.gitattributes`).
 
-Nothing from a pack is used yet.
+In use: the painted hexes, outcrops, corral and two teleportation circles for the Sparring Field (listed in `Assets/_Project/Art/CREDITS.md`).
 
 ## Packs on disk (Nov 16, 2026)
 | Pack | Size |
@@ -58,4 +58,11 @@ A compile error in any pack stops every test from running. If a pack is re-impor
 - **SpritesArchers**: 3D-rendered chibi, a different style again. Keepers stay layered art from the Customization Catalog.
 
 ## Hex orientation
-The painted tiles are pointy-top; the rules (and prototypes) are flat-top odd-q. Mirroring a flat-top odd-q map across its diagonal gives exactly a pointy-top odd-r map, so the rules core stays as is (parity tests unchanged) and the view draws game hex (c, r) at Tilemap cell (r, c). Distances, lines, sight and reach are unchanged. The 15x10 sparring field shows as 10 wide x 15 tall; new maps can be authored the other way round.
+The painted tiles are pointy-top; the rules (and prototypes) are flat-top odd-q. Mirroring a flat-top odd-q map across its diagonal gives exactly a pointy-top odd-r map, so the rules core stays as is (parity tests unchanged) and `HexMapView` draws game hex (c, r) at Tilemap cell (x = r, y = cols - 1 - c); the map builder checks that every drawn hex has exactly the rules' neighbors. Distances, lines, sight and reach are unchanged. The 15x10 sparring field shows as 10 wide x 15 tall; new maps can be authored the other way round.
+
+## Building maps
+- Map layouts are data: `Assets/_Project/Data/Maps/*.json` (flat-top rows like the prototypes, plus start hexes).
+- `TerrainPalette_Painted.asset` says which tiles and decor stand for each terrain letter. Rocks = boulder outcrops at 2.2x, Fence = corral at 1.3x, start hexes = blue (team A) and green (team B) teleportation circles.
+- **Light Keeper → Build Sparring Map** (or batch: `-executeMethod LightKeeper.EditorTools.SparringMapBuilder.BuildBatch`) copies the art, rebuilds `Scenes/Sparring3v3.unity` and saves a screenshot to `TestResults/sparring-3v3.png`.
+- Tile sprites sit on their bottom edge, so `HexMapView.HexToWorld` adds `faceOffset` (0, 1.28) to reach the middle of the hex face. Put units and click targets there.
+- Decor draws one sorting order above the ground, so the taller tiles in the row in front don't cover it.
