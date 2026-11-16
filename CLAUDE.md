@@ -5,7 +5,7 @@ Unity C# port of the HTML and Godot prototypes. **Read `.claude/skills/path-of-t
 - **Unity**: 6000.6.9f1 (Universal 2D). Don't upgrade uninvited.
 - **Project folder**: `PathOfTheLightKeeper/` (one level below the repo root). Game code is in `PathOfTheLightKeeper/Assets/_Project/`.
 - **Assemblies**: `LightKeeper.Core` (pure C#, no UnityEngine: HexGrid, dice, rules), `LightKeeper.Core.Tests` (edit-mode NUnit), `LightKeeper.Game` (MonoBehaviours, view, UI).
-- **Port order**: HexGrid ✅ → dice → battle rules and C&E → CPU AI → dialog runner → screens. Each step green before the next.
+- **Port order**: HexGrid ✅ (10/10 edit-mode tests pass) → dice → battle rules and C&E → CPU AI → dialog runner → screens. Each step green before the next.
 
 ## Tests
 From the repo root in PowerShell, with the Editor **closed**:
