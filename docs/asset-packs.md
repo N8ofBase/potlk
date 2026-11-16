@@ -3,7 +3,7 @@
 The packs below are in `PathOfTheLightKeeper/Assets/` on N8's PC but are **not in git** (about 1.4 GB, more than the free LFS quota). `.gitignore` tracks only `_Project`, `Scenes`, `Settings` and `Welcome` under `Assets/`, so new packs stay out automatically.
 
 ## Using art from a pack
-1. Check it against the art rules first (`references/00-canon-rules.md`, `references/art/art-rules.md`): every skin has color, no hoods, no tails, no masks, plague gremlins red and black. Asset Store packs fall under the Unity Asset Store EULA (fine for a commercial game; don't redistribute the raw pack).
+1. Check it against the art rules first (`references/00-canon-rules.md`, `references/art/art-rules.md`): every skin has color, no tails, hoods and masks only if they look good, plague gremlins red and black. Asset Store packs fall under the Unity Asset Store EULA (fine for a commercial game; don't redistribute the raw pack).
 2. Copy only the files you use into `Assets/_Project/Art/<Pack name>/`. Copy them inside Unity (Ctrl+D, then move) so references and `.meta` GUIDs stay right.
 3. Add a line to `Assets/_Project/Art/CREDITS.md`: pack, publisher, Asset Store link, files used.
 4. Commit. PNG and other big files go through LFS (`.gitattributes`).

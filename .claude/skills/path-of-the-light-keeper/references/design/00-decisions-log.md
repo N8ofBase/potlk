@@ -24,3 +24,4 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 | Dark side | Planned | Love side only for now. |
 | Starvos' return | Unclear how the story's Scorch fits the game | Starvos fell at The Scorch long ago. The Legion gathers energy from the Life Crystals and the Heart of Starvos to bring it back through the Fear Rift (N8, Nov 16). |
 | Timing vs the book | Not set | Leaning (not final): the Lightbringer is on Talus when the Hinon and Umatu Life Crystals are corrupted; the Keepers arrive a little before and during that time. The crystal corruption is still being written in Project Lightbringer, so ask N8 before writing how it happens (N8, Nov 16). |
+| Hoods and masks | Banned (no hoods, no masks) | **Allowed when they look good** (Nov 16, 2026). The ban was only because the HTML SVG versions looked bad. Tails are still out. |

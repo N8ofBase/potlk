@@ -19,7 +19,7 @@ These come straight from N8. They win over anything in the older design notes.
 
 ## Art
 - **No unpigmented skin on Talus.** Every skin has color. Greenish is fine for Leyf and Lizerus.
-- **No hoods, no tails, no masks.**
+- **No tails.** Hoods and masks are OK when they look good (the old ban was only because the HTML versions looked bad).
 - Plague gremlins are **red and black, never green**.
 - **Use only art that is OK for commercial use.** HeroForge art is **NOT allowed** (see art/asset-licenses.md).
 
