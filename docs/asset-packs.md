@@ -40,3 +40,22 @@ A compile error in any pack stops every test from running. If a pack is re-impor
   - `PSDestroy.cs`: `particleSystem.duration` → `GetComponent<ParticleSystem>().main.duration`.
 - **InnerDriveStudios** `DiceCreator/Scripts/Editor/PhysicsDieEditor.cs`: `PhysicMaterial` → `PhysicsMaterial`.
 - **NatureStarterKit2** `Editor/ImageEffects/ColorCorrectionLookupEditor.cs`: `textureFormat` / `TextureImporterFormat.AutomaticTruecolor` → `textureCompression` / `TextureImporterCompression.Uncompressed`.
+
+## Fit review (Nov 16, 2026)
+**Use**
+- **Hex Medieval Fantasy Locations + Hex Terrain Basic** (David Baumgart): warm hand-painted hexes, the best match for Talus. 256x384 so trees and buildings overlap the row behind; draw lower rows on top. Story matches: `hexPlainsFarm*`, `FarmBarn`, `FarmSilo`, `well`, `chickenCoop`, `pen00_pigs`, `haystack` (Farluck Farm); `FarmBurned*`, `VillageRuin*` (Legion damage); `teleportationCircle00_*` (Castle Comet crystal ring); `standingStones`, `henge`, `temple`, `giantTree` (Guardian sites); `wizardTowerDark`, `necroCastle` (Legion strongholds); rivers and `bridgeEW` (dry creek), `rocks`, `treesA_*` (battle terrain). **Pointy-top**: the rules core is flat-top odd-q, so the view transposes (see below).
+- **InnerDriveStudios Dice Creator**: 3D physics dice including d20s with nice materials (Blue Plasma, Purple Gem for the blue d20 in the logo). Use for the *show*, never the result: roll with the seeded `Mulberry32Dice`, then play a die that lands on that face. Needs a 3D camera layer or render texture over the 2D board.
+- **Crystals**: 3D Life Crystal models. Extract the URP package, render to sprites (or a small 3D layer) for Life Crystals and the Heart of Starvos.
+- **RPG and MMO UI 11**: use the textures (frames, buttons, slots, bars) as UI Toolkit backgrounds. Skip its uGUI scripts and prefabs: our UI is UI Toolkit.
+
+**Maybe**
+- **Dice2.5D**: sprite dice, but d6 and d10 only (no d20). Fine for D6 heals/damage pops.
+- **Hexlands LowPoly, NatureStarterKit2**: 3D; clash with the painted 2D hexes.
+- **2D Space Kit, DinV, SpaceGUI**: space art. Only the purple nebula backgrounds might work for the Fear Rift or the opening "universe made of Love" scene.
+
+**Don't use for Keepers or gremlins**
+- **Hero Knight, Monsters Creatures Fantasy**: pixel art (clashes with painted hexes); the knight's death lies down (losing poses kneel); goblins are green (gremlins are red and black).
+- **SpritesArchers**: 3D-rendered chibi, a different style again. Keepers stay layered art from the Customization Catalog.
+
+## Hex orientation
+The painted tiles are pointy-top; the rules (and prototypes) are flat-top odd-q. Mirroring a flat-top odd-q map across its diagonal gives exactly a pointy-top odd-r map, so the rules core stays as is (parity tests unchanged) and the view draws game hex (c, r) at Tilemap cell (r, c). Distances, lines, sight and reach are unchanged. The 15x10 sparring field shows as 10 wide x 15 tall; new maps can be authored the other way round.
