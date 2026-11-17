@@ -90,7 +90,16 @@ function heroSVG(L){
 // Everyday cloak colors for folk (earthy, not the Role colors).
 const FOLK = [["Leyf", "#6a7a3a"], ["Sapien", "#7a5a3a"], ["Lizerus", "#8a3a2a"], ["Melkin", "#4f6a7a"], ["Dimoneesh", "#5a4a6a"]];
 const folkLook = (lf, cloak) => ({ lf, role: "Folk", skin: SKIN[lf], cloak, size: lf === "Melkin" ? .62 : lf === "Dimoneesh" ? .9 : 1 });
-const cell = (lf, cloak, cls) => '<div class="cell ' + cls + '"><svg viewBox="-55 -128 110 138">' + heroSVG(folkLook(lf, cloak)) + '</svg><div class="name">' + lf + '</div></div>';
+// heroSVG gives an unknown role the Brawler's wrapped, spiked fist. Folk drop it and keep the plain hand underneath.
+function folkSVG(L) {
+  const sw = 'stroke="' + OL + '" stroke-width="1.6" stroke-linejoin="round"';
+  const fist = '<circle cx="14" cy="-49" r="6" fill="' + L.skin + '" ' + sw + '/><path d="M9 -52 h10 M9 -48 h10" stroke="#e8e0cc" stroke-width="2"/>' +
+    [0, 1, 2].map(k => '<path d="M' + (11 + k * 3) + ' -55 l1 -4 l1 4" fill="#c8c8d0" ' + sw + '/>').join("");
+  const svg = heroSVG(L);
+  if (!svg.includes(fist)) throw new Error("heroSVG fist changed; update folkSVG");
+  return svg.replace(fist, "");
+}
+const cell = (lf, cloak, cls) => '<div class="cell ' + cls + '"><svg viewBox="-55 -128 110 138">' + folkSVG(folkLook(lf, cloak)) + '</svg><div class="name">' + lf + '</div></div>';
 document.getElementById("grid").innerHTML =
   '<div class="row">' + FOLK.map(([lf, c]) => cell(lf, c, "")).join("") + '</div>' +
   '<div class="row">' + FOLK.map(([lf, c]) => cell(lf, c, "small")).join("") + '</div>';
