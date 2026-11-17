@@ -46,5 +46,12 @@ writeFileSync(`${out}/hex.json`, JSON.stringify(hex));
 // mulberry32, exactly as prototypes/sim/sim.mjs seed()
 function mulberry32(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const g = mulberry32(20261110);
-writeFileSync(`${out}/rng.json`, JSON.stringify({ seed: 20261110, algo: 'mulberry32', d20: Array.from({ length: 100 }, () => 1 + Math.floor(g() * 20)) }));
+const rngFx = { seed: 20261110, algo: 'mulberry32', d20: Array.from({ length: 100 }, () => 1 + Math.floor(g() * 20)) };
+// Fresh streams from the same seed: raw values, mixed die sizes (sim d(n)), and dice-list sums (sim roll / prototype rollDice).
+const g2 = mulberry32(20261110); rngFx.raw = Array.from({ length: 20 }, () => g2());
+const g3 = mulberry32(20261110), SIDES = [4, 6, 8, 10, 12, 20, 100];
+rngFx.mixed = Array.from({ length: 70 }, (_, i) => ({ sides: SIDES[i % 7], v: 1 + Math.floor(g3() * SIDES[i % 7]) }));
+const g4 = mulberry32(20261110), LISTS = [[[1, 8]], [[2, 6]], [[2, 8], [1, 6]], [[4, 6]], [[1, 12], [2, 4]]];
+rngFx.lists = Array.from({ length: 25 }, (_, i) => { const list = LISTS[i % 5]; return { list, sum: list.reduce((s, [n, d]) => { for (let k = 0; k < n; k++) s += 1 + Math.floor(g4() * d); return s; }, 0) }; });
+writeFileSync(`${out}/rng.json`, JSON.stringify(rngFx));
 console.log(`hex.json: ${hex.pairs.length} pairs, ${hex.reach.length} reach sets; rng.json: 100 d20`);

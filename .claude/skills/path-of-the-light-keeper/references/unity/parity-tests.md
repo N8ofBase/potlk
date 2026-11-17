@@ -7,12 +7,14 @@ so the core is checked against numbers recorded from the JavaScript itself.
 `node tools/make_parity_fixtures.mjs prototypes/html/hex-3v3.html Assets/_Project/Core.Tests/Fixtures` writes:
 - `hex.json`: the 15x10 map, `toCube` for every hex, `neighbors` for every hex, 4,470 pairs with `dist`, `line`
   and `sight` (`{ok, cover}`), and Dijkstra reach costs from the six start hexes at Move budgets 3 to 6.
-- `rng.json`: the first 100 d20 rolls of the balance sim's RNG (mulberry32, seed 20261110).
+- `rng.json`: from the balance sim's RNG (mulberry32, seed 20261110): the first 100 d20 rolls, the first 20 raw values,
+  70 rolls over d4 to d100, and 25 dice-list sums (each list from a fresh stream with the same seed).
 The script reads the hex code out of the HTML by its section markers, so rerun it whenever the prototype changes.
 
 ## What each test checks
 1. **HexGrid**: every `toCube`, `neighbors`, `dist`, `line`, `sight` and reach entry in hex.json.
-2. **Dice**: `Mulberry32Dice(20261110)` reproduces rng.json.
+2. **Dice**: `Mulberry32Dice(20261110)` reproduces rng.json, and `D20` follows the prototype's d20(), strike() and doTalk()
+   (an attack must beat Defense, a check must meet the DC, Lucky then Curse then Bless).
 3. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
    `prototypes/sim/report-test2.txt` (the adopted rules). Port `data.mjs` and `sim.mjs` call for call: the order of
    `d()` calls is part of the result.

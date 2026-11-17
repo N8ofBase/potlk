@@ -6,7 +6,7 @@ namespace LightKeeper.Core.Dice
     /// The balance sim's seeded RNG (mulberry32), verified against Core.Tests/Fixtures/rng.json.
     /// One per battle with a saved seed, so fights replay and tests stay stable.
     /// </summary>
-    public sealed class Mulberry32Dice
+    public sealed class Mulberry32Dice : IDice
     {
         uint s;
         public Mulberry32Dice(int seed) { s = unchecked((uint)seed); }

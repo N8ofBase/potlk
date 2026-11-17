@@ -7,7 +7,7 @@ Unity C# port of the HTML and Godot prototypes. **Read `.claude/skills/path-of-t
 - **Assemblies**: `LightKeeper.Core` (pure C#, no UnityEngine: HexGrid, dice, rules), `LightKeeper.Core.Tests` (edit-mode NUnit), `LightKeeper.Game` (MonoBehaviours, view, UI).
 - **Asset Store packs**: on disk, not in git. Copy art you use into `Assets/_Project/Art/`; see `docs/asset-packs.md` (also lists the Unity 6.6 compile fixes made to the packs).
 - **Maps**: `Data/Maps/*.json` drawn by `Game/Map/HexMapView` with the painted hexes; rebuild with Light Keeper → Build Sparring Map. See `docs/asset-packs.md`.
-- **Port order**: HexGrid ✅ (10/10 edit-mode tests pass) → dice → battle rules and C&E → CPU AI → dialog runner → screens. Each step green before the next.
+- **Port order**: HexGrid ✅ → dice ✅ (20 edit-mode tests pass) → battle rules and C&E → CPU AI → dialog runner → screens. Each step green before the next.
 
 ## Tests
 From the repo root in PowerShell, with the Editor **closed**:
