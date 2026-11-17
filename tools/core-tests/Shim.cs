@@ -2,7 +2,7 @@
 // Usage from the repo root: "<Unity>/Editor/Data/DotNetSdk/dotnet.exe" run -c Release --project tools/core-tests
 // Unity's Test Runner stays the real check; this is for when the Editor is closed or unlicensed.
 using System; using System.Collections; using System.Linq; using System.Reflection;
-namespace UnityEngine { public static class Application { public static string dataPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../../PathOfTheLightKeeper/Assets")); } }
+namespace UnityEngine { public static class Application { public static string dataPath = Environment.GetEnvironmentVariable("LK_ASSETS") ?? System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "../../../../../PathOfTheLightKeeper/Assets")); } }
 namespace NUnit.Framework {
   public class TestAttribute : Attribute {} public class OneTimeSetUpAttribute : Attribute {}
   public class AssertionException : Exception { public AssertionException(string m) : base(m) {} }

@@ -58,6 +58,9 @@ namespace LightKeeper.Game.Battle
         List<KeeperSpec> mine, rivals;
         readonly Dictionary<Unit, SpriteRenderer> figures = new Dictionary<Unit, SpriteRenderer>();
         readonly Dictionary<Unit, Vector2> drawnAt = new Dictionary<Unit, Vector2>(); // SVG px foot point as drawn now
+        readonly Dictionary<Unit, bool> faceLeft = new Dictionary<Unit, bool>();
+        readonly List<RollShown> rolls = new List<RollShown>(); // dice rolled but not shown yet
+        RectTransform tray; Unit trayRoller;
         MeshFilter under, over;
         Mesh underMesh, overMesh;
         Hex? hover;
@@ -105,6 +108,8 @@ namespace LightKeeper.Game.Battle
             bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
             bout.AddTeam("B", rivals, map.Map.Starts(false).ToList(), "Rival");
             Flow = new BattleFlow(bout);
+            rolls.Clear(); faceLeft.Clear(); tray = null;
+            bout.Rolled += r => rolls.Add(r);
 
             if (Hud == null)
             {
@@ -113,7 +118,7 @@ namespace LightKeeper.Game.Battle
                 Hud.Build(cam, OnPress, () => Restart(false, false), () => Restart(true, true), CyclePace);
                 Hud.SetPace(pace.ToString());
             }
-            Hud.HideBanner(); Hud.HideCaption(); Hud.HideTip();
+            Hud.HideBanner(); Hud.HideCaption(); Hud.HideTip(); Hud.ClearTrays();
             if (under == null) { under = Layer("Under Keepers", 50, out underMesh); over = Layer("Over Keepers", 5000, out overMesh); }
             foreach (var f in figures.Values) if (f != null) Kill(f.gameObject);
             figures.Clear(); drawnAt.Clear(); logShown = 0;
@@ -146,7 +151,7 @@ namespace LightKeeper.Game.Battle
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = KeeperArt.Get(u.Spec);
-            sr.flipX = u.Team != "A";
+            faceLeft[u] = u.Team != "A"; // the teams start facing each other
             figures[u] = sr;
             drawnAt[u] = Foot(u.Pos);
         }
@@ -175,6 +180,7 @@ namespace LightKeeper.Game.Battle
         {
             while (true)
             {
+                yield return PlayRolls(); // the round's Speed rolls
                 if (Flow.Over) { Refresh(); var r = Flow.Result(); Hud.ShowBanner(r.title, r.text); yield break; }
                 if (Flow.CpuTurn || (watch && Flow.MyTurn))
                 {
@@ -201,7 +207,7 @@ namespace LightKeeper.Game.Battle
                     }
                     yield return Wait(.4f);
                 }
-                if (!Flow.Over) { Flow.NextTurn(); var skipped = NewLines(); if (skipped.Count > 0 && !Flow.MyTurn) { Refresh(); Caption(null, skipped); yield return Wait(.9f); } }
+                if (!Flow.Over) { Flow.NextTurn(); yield return PlayRolls(); var skipped = NewLines(); if (skipped.Count > 0 && !Flow.MyTurn) { Refresh(); Caption(null, skipped); yield return Wait(.9f); } }
             }
         }
 
@@ -238,6 +244,7 @@ namespace LightKeeper.Game.Battle
                     foreach (var h in path) { yield return Glide(u, Foot(h), .15f); }
                 else yield return Glide(u, to, .22f);
             }
+            yield return PlayRolls();
             if (lines.Count > 0) Caption(actor, lines);
             foreach (var u in Flow.B.Units)
             {
@@ -255,9 +262,84 @@ namespace LightKeeper.Game.Battle
             foreach (var u in Flow.B.Units.Where(u => !u.Alive && figures[u].enabled)) yield return FadeOut(u);
         }
 
+        // ================================================================ Crit Dice
+        /// <summary>
+        /// Shows the dice rolled since last time, in order, in front of whoever rolled them (prototype showRoll):
+        /// the round's Speed rolls all at once, then each action's to-hit d20 in a new tray with its damage dice
+        /// added beside it. Each roller turns to face their target first.
+        /// </summary>
+        IEnumerator PlayRolls()
+        {
+            while (rolls.Count > 0)
+            {
+                if (rolls[0].Speed)
+                {
+                    var group = rolls.TakeWhile(r => r.Speed).ToList(); rolls.RemoveRange(0, group.Count);
+                    Hud.ClearTrays(); tray = null;
+                    foreach (var r in group)
+                    {
+                        if (!figures[r.Attacker].enabled) continue;
+                        AddFaces(Hud.NewTray(TraySpot(r.Attacker, null, out var dir), false), r, dir);
+                    }
+                    Refresh();
+                    yield return Wait(.8f + .12f);
+                    yield return Wait(1.1f); // time to read everyone's roll
+                    continue;
+                }
+                var roll = rolls[0]; rolls.RemoveAt(0);
+                var who = roll.Attacker;
+                if (roll.Target != null && roll.Target != who) { Face(who, roll.Target); Refresh(); }
+                bool fresh = tray == null || trayRoller != who || roll.Label == "to hit" || roll.Label == "roll" || roll.Label == "heal" || roll.Label == "payback";
+                float d = 1;
+                if (fresh) { tray = Hud.NewTray(TraySpot(who, roll.Target, out d), true); trayRoller = who; }
+                else d = faceLeft[who] ? -1 : 1;
+                AddFaces(tray, roll, d);
+                yield return Wait(.8f + .12f);
+            }
+        }
+
+        void AddFaces(RectTransform t, RollShown r, float dir)
+        {
+            float size = 30 * PxScale(), secs = Application.isPlaying ? .8f * PaceK : 0;
+            bool teamA = r.Attacker.Team == "A";
+            for (int i = 0; i < r.Faces.Count; i++)
+            {
+                var (sides, value) = r.Faces[i];
+                // the glow goes on the deciding die: a crit or natural-1 d20, or the Calamity and Enhancement d12
+                bool deciding = i == 0 && (sides == 20 || sides == 12) && !r.Damage;
+                Hud.AddDie(t, sides, value, teamA, i == 0 ? r.Label : null, deciding && r.Crit, deciding && r.Fumble, size, secs, dir);
+            }
+        }
+
+        /// <summary>Screen pixels per prototype pixel (the prototype sizes dice and trays by its own scale).</summary>
+        float PxScale() { var p = new Vector2(384, 200); return Mathf.Abs(ToScreen(p + Vector2.right).x - ToScreen(p).x); }
+
+        /// <summary>Where a roller's tray lands: beside them, toward the target (or the way they face).</summary>
+        Vector2 TraySpot(Unit u, Unit target, out float dir)
+        {
+            var f = drawnAt[u];
+            dir = target != null && target != u ? Mathf.Sign(drawnAt[target].x - f.x) : 0;
+            if (dir == 0) dir = faceLeft[u] ? -1 : 1;
+            float k = PxScale();
+            return ToScreen(f) + new Vector2(dir * 46 * Mathf.Max(.7f, k), -4 * k);
+        }
+
+        void Face(Unit u, Unit target)
+        {
+            float dx = drawnAt[target].x - drawnAt[u].x;
+            if (Mathf.Abs(dx) > .5f) faceLeft[u] = dx < 0;
+        }
+
+        /// <summary>Lays out every pending roll at once, still (for screenshots without Play mode).</summary>
+        public void DrawRollsNow() { var e = PlayRolls(); while (e.MoveNext()) { } Refresh(); }
+
+        /// <summary>Which way each Keeper faces (true = left), for tests.</summary>
+        public bool FacesLeft(Unit u) => faceLeft[u];
+
         IEnumerator Glide(Unit u, Vector2 to, float secs)
         {
             var from = drawnAt[u]; float t = 0; secs *= Mathf.Min(1.4f, PaceK);
+            if (Mathf.Abs(to.x - from.x) > .5f) faceLeft[u] = to.x < from.x; // face the way you walk
             while (t < secs) { t += Time.deltaTime; drawnAt[u] = Vector2.Lerp(from, to, Mathf.SmoothStep(0, 1, t / secs)); Refresh(); yield return null; }
             drawnAt[u] = to; Refresh();
         }
@@ -403,6 +485,7 @@ namespace LightKeeper.Game.Battle
                 var f = drawnAt[u];
                 sr.transform.position = World(f + new Vector2(0, 4), -0.01f);
                 sr.sortingOrder = 100 + Mathf.RoundToInt(f.y);
+                sr.flipX = faceLeft[u];
                 if (!u.Alive) continue;
                 var team = u.Team == "A" ? TeamA : TeamB;
                 U.Ellipse(f.x, f.y + 4, 17, 7, new Color(0, 0, 0, .2f));

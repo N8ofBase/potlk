@@ -25,7 +25,7 @@ namespace LightKeeper.Game.Battle
 
         public Canvas Canvas { get; private set; }
         Font font;
-        RectTransform root, frame, bar, actsBox, orderBox, tagsBox, statsBox, pipsBox, caption, tip, banner, logWin, floats;
+        RectTransform trays, root, frame, bar, actsBox, orderBox, tagsBox, statsBox, pipsBox, caption, tip, banner, logWin, floats;
         RectTransform frameBorder; Image barEdge, lifeFill;
         RawImage[] corners = new RawImage[4];
         Text title, round, hint, whoName, whoSub, lifeText, captionText, tipText, bannerTitle, bannerText, logText, paceText;
@@ -83,6 +83,7 @@ namespace LightKeeper.Game.Battle
             hint = Label(hv, "", 14, BarInk); hint.alignment = TextAnchor.MiddleCenter;
             hv.GetComponent<LayoutElement>().preferredWidth = -1;
 
+            trays = Box(root, "Dice", null); Stretch(trays, 0, 0, 0, 0);
             floats = Box(root, "Floats", null); Stretch(floats, 0, 0, 0, 0);
 
             // Caption bubble over whoever acts.
@@ -272,6 +273,63 @@ namespace LightKeeper.Game.Battle
         public float FramePixels => FrameW * (Canvas != null ? Canvas.scaleFactor : 1);
 
         Vector2 ToCanvas(Vector2 screen) => screen / (Canvas != null && Canvas.scaleFactor > 0 ? Canvas.scaleFactor : 1);
+
+        // ================================================================ Crit Dice trays
+        /// <summary>
+        /// A new tray of dice at a screen point (beside the roller, toward the target), like the prototype's showRoll.
+        /// clearOthers: a new action's tray replaces the old ones; the round's Speed rolls all show at once.
+        /// </summary>
+        public RectTransform NewTray(Vector2 screen, bool clearOthers)
+        {
+            if (clearOthers) ClearTrays();
+            var t = Box(trays, "Tray", null);
+            var lg = t.gameObject.AddComponent<HorizontalLayoutGroup>(); lg.spacing = 4; lg.childAlignment = TextAnchor.MiddleCenter;
+            lg.childControlWidth = lg.childControlHeight = true; lg.childForceExpandWidth = lg.childForceExpandHeight = false;
+            var f = t.gameObject.AddComponent<ContentSizeFitter>(); f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            t.anchorMin = t.anchorMax = Vector2.zero; t.pivot = new Vector2(.5f, .5f);
+            t.anchoredPosition = ToCanvas(screen);
+            t.gameObject.AddComponent<CanvasGroup>();
+            t.gameObject.AddComponent<TrayLife>();
+            return t;
+        }
+
+        /// <summary>Drops one die into a tray: it tumbles in from the roller's side, then shows its face.</summary>
+        public void AddDie(RectTransform tray, int sides, int value, bool teamA, string label, bool crit, bool fumble, float sizePx, float tumbleSecs, float fromDir)
+        {
+            float dz = Mathf.Clamp(sizePx / (Canvas != null && Canvas.scaleFactor > 0 ? Canvas.scaleFactor : 1), 24, 52);
+            var die = Box(tray, "d" + sides, null); Layout(die, dz, dz);
+            if (crit || fumble)
+            {
+                var g = new GameObject("Glow", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                g.transform.SetParent(die, false); g.raycastTarget = false;
+                g.texture = DiceArt.Glow(crit ? new Color(1, .86f, .47f, .85f) : new Color(.86f, .12f, .16f, .7f));
+                var gr = g.rectTransform; gr.anchorMin = gr.anchorMax = new Vector2(.5f, .5f); gr.sizeDelta = new Vector2(dz * 1.6f, dz * 1.6f);
+                g.gameObject.AddComponent<Burst>().delay = tumbleSecs * .6f;
+            }
+            var body = Box(die, "Body", null); Stretch(body, 0, 0, 0, 0);
+            var img = body.gameObject.AddComponent<RawImage>(); img.raycastTarget = false;
+            img.texture = DiceArt.Die(sides, value, teamA);
+            if (fumble && sides == 20) img.color = new Color(.62f, .62f, .62f, 1);
+            if (!DiceArt.HasPips(sides))
+            {
+                var n = Label(body, value.ToString(), Mathf.RoundToInt(dz * (value > 9 ? .42f : .48f)), DiceArt.NumberColor(teamA), FontStyle.Bold);
+                Kill(n.GetComponent<LayoutElement>());
+                var nr = (RectTransform)n.transform; nr.anchorMin = nr.anchorMax = new Vector2(.5f, 1 - DiceArt.NumberY(sides)); nr.sizeDelta = new Vector2(dz, dz * .6f);
+                n.alignment = TextAnchor.MiddleCenter;
+            }
+            if (!string.IsNullOrEmpty(label))
+            {
+                var l = Label(die, label, 11, Color.white);
+                Kill(l.GetComponent<LayoutElement>());
+                var sh = l.gameObject.AddComponent<Shadow>(); sh.effectColor = new Color(0, 0, 0, .9f); sh.effectDistance = new Vector2(1, -1);
+                var lr = (RectTransform)l.transform; lr.anchorMin = lr.anchorMax = new Vector2(.5f, 0); lr.pivot = new Vector2(.5f, 1); lr.sizeDelta = new Vector2(120, 14); lr.anchoredPosition = new Vector2(0, -1);
+                l.alignment = TextAnchor.UpperCenter;
+            }
+            var tumble = body.gameObject.AddComponent<Tumble>(); tumble.Init(tumbleSecs, -fromDir * 50);
+            tray.GetComponent<TrayLife>().Hold(3f + tumbleSecs);
+        }
+
+        public void ClearTrays() { if (trays != null) Clear(trays); }
 
         // ================================================================ pieces
         void ActButton(RectTransform parent, ActButton a, bool pressed)
@@ -515,6 +573,77 @@ namespace LightKeeper.Game.Battle
             transform.localPosition += Vector3.up * 30 * Time.deltaTime;
             var g = GetComponent<Graphic>(); var c = g.color; c.a = Mathf.Clamp01(2.2f - t * 1.6f); g.color = c;
             if (t > 1.4f) Destroy(gameObject);
+        }
+    }
+}
+
+namespace LightKeeper.Game.Battle
+{
+    /// <summary>
+    /// A die tumbling in, after the prototype's CSS (@keyframes tumble): from the roller's side, spinning and small,
+    /// it bounces past its spot, settles back and shows its face. Outside Play mode it sits still at the end.
+    /// </summary>
+    public sealed class Tumble : MonoBehaviour
+    {
+        float dur = .8f, fx, t;
+        RectTransform rt; Graphic[] gs;
+
+        public void Init(float seconds, float fromX)
+        {
+            dur = Mathf.Max(.01f, seconds); fx = fromX; rt = (RectTransform)transform; gs = GetComponentsInChildren<Graphic>(true);
+            Pose(Application.isPlaying && seconds > 0 ? 0 : 1);
+        }
+
+        void Update() { if (rt == null) return; t += Time.deltaTime; Pose(Mathf.Clamp01(t / dur)); if (t >= dur) enabled = false; }
+
+        static float Ease(float s) => 1 - Mathf.Pow(1 - s, 2.6f);
+
+        void Pose(float k)
+        {
+            // keyframes: (time, x, y [up], spin [CSS degrees, clockwise], scale)
+            Vector4 a, b; float s0, s1;
+            if (k < .6f) { a = new Vector4(fx, 40, -560, .5f); b = new Vector4(0, -4, -30, 1.08f); s0 = 0; s1 = .6f; }
+            else if (k < .8f) { a = new Vector4(0, -4, -30, 1.08f); b = new Vector4(0, 0, 8, .97f); s0 = .6f; s1 = .8f; }
+            else { a = new Vector4(0, 0, 8, .97f); b = new Vector4(0, 0, 0, 1); s0 = .8f; s1 = 1; }
+            var v = Vector4.LerpUnclamped(a, b, Ease((k - s0) / (s1 - s0)));
+            rt.anchoredPosition = new Vector2(v.x, v.y);
+            rt.localRotation = Quaternion.Euler(0, 0, -v.z);
+            rt.localScale = Vector3.one * v.w;
+            float alpha = Mathf.Clamp01(k / .15f);
+            foreach (var g in gs) { var c = g.color; c.a = alpha; g.color = c; }
+        }
+    }
+
+    /// <summary>The crit or fumble glow behind a die: grows and fades once the die lands.</summary>
+    public sealed class Burst : MonoBehaviour
+    {
+        public float delay;
+        float t;
+        void Start() { if (Application.isPlaying) Set(0); }
+        void Update()
+        {
+            t += Time.deltaTime; if (t < delay) { Set(0); return; }
+            float k = Mathf.Clamp01((t - delay) / 1f); Set(k);
+            if (k >= 1) enabled = false;
+        }
+        void Set(float k)
+        {
+            transform.localScale = Vector3.one * Mathf.Lerp(.4f, 1.5f, k);
+            var g = GetComponent<Graphic>(); var c = g.color; c.a = t < delay ? 0 : 1 - k; g.color = c;
+        }
+    }
+
+    /// <summary>A tray of dice stays a few seconds after its last die lands, then fades away.</summary>
+    public sealed class TrayLife : MonoBehaviour
+    {
+        float left = 4, fade = .6f;
+        public void Hold(float seconds) => left = Mathf.Max(left, seconds);
+        void Update()
+        {
+            left -= Time.deltaTime; if (left > 0) return;
+            fade -= Time.deltaTime;
+            GetComponent<CanvasGroup>().alpha = Mathf.Clamp01(fade / .6f);
+            if (fade <= 0) Destroy(gameObject);
         }
     }
 }

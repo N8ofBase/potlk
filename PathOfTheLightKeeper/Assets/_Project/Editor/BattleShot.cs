@@ -39,11 +39,18 @@ namespace LightKeeper.EditorTools
             var f = battle.Flow;
             var cam = Camera.main;
             Directory.CreateDirectory(dir);
+            // Render at the screenshot size from the start, so dice and captions are placed for this screen.
+            rt = new RenderTexture(W, H, 24) { antiAliasing = 8 };
+            cam.targetTexture = rt; battle.Refresh(); Canvas.ForceUpdateCanvases();
+
+            // The round starts: everyone rolls Speed in front of them.
+            battle.SnapFigures(); battle.DrawRollsNow();
+            Shot(cam, battle, Path.Combine(dir, "battle-speed.png"));
 
             // Play the computer until it's your turn.
             void ToMyTurn() { int g = 0; while (!f.Over && !f.MyTurn && g++ < 200) { if (f.CpuTurn) while (f.CpuStep()) { } else f.NextTurn(); } }
             ToMyTurn();
-            f.Press("move"); battle.SnapFigures();
+            f.Press("move"); battle.SnapFigures(); battle.DrawRollsNow(); battle.Hud.ClearTrays();
             Shot(cam, battle, Path.Combine(dir, "battle-move.png"));
 
             // Walk toward the rivals, then pick something that has a target.
@@ -58,8 +65,14 @@ namespace LightKeeper.EditorTools
                 if (pick != null && !f.Press(pick.Act) && f.Targets().Units.Count > 0) break;
                 if (f.MyTurn) { if (f.Actions().First(b => b.Act == "move").On && f.Current.FreeMove) { f.Press("move"); var hx = f.Targets().Hexes; f.Click(hx.OrderBy(h => f.B.EnemiesOf(f.Current).Min(e => Core.Grid.HexGrid.Distance(e.Pos, h))).First()); } else f.Press("end"); }
             }
-            battle.SnapFigures();
+            battle.SnapFigures(); battle.DrawRollsNow(); battle.Hud.ClearTrays();
             Shot(cam, battle, Path.Combine(dir, "battle-target.png"));
+
+            // Hit the first circled foe: the Keeper turns to face them and rolls in front of them.
+            var tg = f.Targets().Units;
+            if (tg.Count > 0) { var me = f.Current; f.Click(tg[0].Pos); battle.SnapFigures(); battle.DrawRollsNow(); Debug.Log($"[BattleShot] {me.Name} faces {(battle.FacesLeft(me) ? "left" : "right")} toward {tg[0].Name}"); }
+            Shot(cam, battle, Path.Combine(dir, "battle-roll.png"));
+            battle.Hud.ClearTrays();
 
             // Play it out (the computer for both sides), then the banner.
             f.CancelMode();
@@ -74,14 +87,16 @@ namespace LightKeeper.EditorTools
             var r = f.Result(); battle.Hud.ShowBanner(r.title, r.text);
             Shot(cam, battle, Path.Combine(dir, "battle-end.png"));
             Debug.Log($"[BattleShot] {r.title}: {r.text} Log lines: {f.B.Log.Count}");
+            cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(rt);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         }
 
+        const int W = 1536, H = 864;
+        static RenderTexture rt;
+
         static void Shot(Camera cam, SparringBattle battle, string path)
         {
-            const int w = 1536, h = 864;
-            var rt = new RenderTexture(w, h, 24) { antiAliasing = 8 };
-            cam.targetTexture = rt;
+            int w = W, h = H;
             battle.Refresh();
             Canvas.ForceUpdateCanvases();
             battle.Refresh();
@@ -91,8 +106,8 @@ namespace LightKeeper.EditorTools
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, w, h), 0, 0); tex.Apply();
             File.WriteAllBytes(path, tex.EncodeToPNG());
-            RenderTexture.active = prev; cam.targetTexture = null;
-            UnityEngine.Object.DestroyImmediate(rt); UnityEngine.Object.DestroyImmediate(tex);
+            RenderTexture.active = prev;
+            UnityEngine.Object.DestroyImmediate(tex);
             Debug.Log("[BattleShot] wrote " + path);
         }
     }

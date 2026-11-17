@@ -36,6 +36,10 @@ namespace LightKeeper.Core.Battle
         public Unit Attacker, Target;
         public List<(int sides, int value)> Faces;
         public bool Damage, Crit, Fumble;
+        /// <summary>The round-start Speed roll (d20 + Speed for turn order).</summary>
+        public bool Speed;
+        /// <summary>A word under the dice: "to hit", "damage", "speed", "heal", "Calamity"...</summary>
+        public string Label;
     }
 
     public sealed class ComboOption
@@ -148,6 +152,14 @@ namespace LightKeeper.Core.Battle
         void Say(Unit u, IEnumerable<string> lines) { foreach (var l in lines) Log.Add(new LogEntry { Unit = u, Text = l }); }
 
         // ================================================================ dice, Calamities, Enhancements
+        /// <summary>Rolls dice for u (toward t) and shows them, like DiceMath.Sum: same rolls in the same order.</summary>
+        int RollShow(Unit u, Unit t, IEnumerable<DiceSpec> list, string label)
+        {
+            var faces = DiceMath.Faces(Dice, list);
+            Rolled?.Invoke(new RollShown { Attacker = u, Target = t, Faces = faces, Damage = true, Label = label });
+            return faces.Sum(f => f.value);
+        }
+
         public int RollD20(Unit u, List<string> lines)
         {
             int r = Dice.Roll(20);
@@ -160,6 +172,7 @@ namespace LightKeeper.Core.Battle
         public string Calamity(Unit u)
         {
             int n = Dice.Roll(12);
+            Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (12, n) }, Fumble = true, Label = "Calamity" });
             string name, text;
             switch (n)
             {
@@ -182,6 +195,7 @@ namespace LightKeeper.Core.Battle
         public string Enhancement(Unit u)
         {
             int n = Dice.Roll(12);
+            Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (12, n) }, Crit = true, Label = "Enhancement" });
             string name, text;
             switch (n)
             {
@@ -283,7 +297,7 @@ namespace LightKeeper.Core.Battle
                 att.Fx.Fumble = false;
                 int total = r + m.Sum;
                 bool crit = r != 1 && r >= critMin, hit = sp.Sure || (r != 1 && (crit || total > m.Def));
-                Rolled?.Invoke(new RollShown { Attacker = att, Target = tgt, Faces = new List<(int, int)> { (20, r) }, Crit = crit, Fumble = r == 1 && !sp.Sure });
+                Rolled?.Invoke(new RollShown { Attacker = att, Target = tgt, Faces = new List<(int, int)> { (20, r) }, Crit = crit, Fumble = r == 1 && !sp.Sure, Label = sp.Dice == null ? "roll" : "to hit" });
                 string line = $"{sp.Label} → {tgt.Name}: rolled {r}{(m.Parts.Count > 0 ? " " + string.Join(" ", m.Parts) : "")} = {total} vs Defense {m.Def}{(m.DefParts.Count > 0 ? " (" + string.Join(", ", m.DefParts) + ")" : "")}";
                 tgt.Fx.Exposed = false;
                 if (r == 1 && !sp.Sure) { res.Lines.Add(line + " · natural 1, miss"); res.Lines.Add(Calamity(att)); continue; }
@@ -297,7 +311,7 @@ namespace LightKeeper.Core.Battle
                 int add = (sp.DmgStat.HasValue ? Stat(att, sp.DmgStat.Value) : 0) + sp.Bonus
                     + (att.Fx.DmgUp?.Value ?? 0) - (att.Fx.Weak?.Value ?? 0);
                 var faces = DiceMath.Faces(Dice, dice);
-                Rolled?.Invoke(new RollShown { Attacker = att, Target = tgt, Faces = faces, Damage = true, Crit = crit });
+                Rolled?.Invoke(new RollShown { Attacker = att, Target = tgt, Faces = faces, Damage = true, Crit = crit, Label = "damage" });
                 int dmg = Math.Max(1, faces.Sum(f => f.value) + add);
                 string gnote = "";
                 if (tgt.Fx.Guard && dmg > 1) { dmg -= 1; tgt.Fx.Guard = false; gnote = " (Defend took 1 off)"; }
@@ -375,7 +389,7 @@ namespace LightKeeper.Core.Battle
             var p = new List<string>();
             if (s.Heal.HasValue || s.HealFlat != 0)
             {
-                int n = s.HealFlat != 0 ? s.HealFlat : DiceMath.Sum(Dice, new[] { s.Heal.Value }) + (s.HealStat.HasValue ? Stat(c, s.HealStat.Value) : 0);
+                int n = s.HealFlat != 0 ? s.HealFlat : RollShow(c, t, new[] { s.Heal.Value }, "heal") + (s.HealStat.HasValue ? Stat(c, s.HealStat.Value) : 0);
                 p.Add($"heals {HealUnit(t, n)}");
             }
             if (s.Cleanse) { var had = Cleanse(t); if (had != "") p.Add("shakes off " + had); }
@@ -599,7 +613,7 @@ namespace LightKeeper.Core.Battle
             var team = new StrikeSpec { StatKey = u.Main, HitMod = 2, HitLabel = "teamwork", Label = C.Name, Dice = C.Dice };
             if (C.Kind == "party")
             {
-                int n = DiceMath.Sum(Dice, C.Heal) + Stat(u, u.Main);
+                int n = RollShow(u, u, C.Heal, "heal") + Stat(u, u.Main);
                 foreach (var x in AlliesOf(u)) L.AddRange(Buff(u, x, new Boon { HealFlat = n, DefUp = C.Self.DefUp }));
             }
             else if (C.Kind == "guard") L.AddRange(Buff(u, t, C.Self));
@@ -615,11 +629,11 @@ namespace LightKeeper.Core.Battle
             }
             else if (C.Kind == "lifelight")
             {
-                L.AddRange(Buff(u, t, new Boon { HealFlat = DiceMath.Sum(Dice, C.Heal) }));
+                L.AddRange(Buff(u, t, new Boon { HealFlat = RollShow(u, t, C.Heal, "heal") }));
                 var f = t.LastHitBy;
                 if (f != null && f.Alive)
                 {
-                    int d = DiceMath.Sum(Dice, C.Payback); var n = Hurt(f, d, null);
+                    int d = RollShow(u, f, C.Payback, "payback"); var n = Hurt(f, d, null);
                     L.Add($"The light lashes {f.Name} for {d}{(n.Count > 0 ? " · " + string.Join(" · ", n) : "")}.");
                 }
             }
@@ -662,7 +676,13 @@ namespace LightKeeper.Core.Battle
         public void NextRound()
         {
             Round++;
-            var rolls = Units.Where(u => u.Alive).Select(u => (u, s: Dice.Roll(20) + Stat(u, Battle.Stat.S) - (u.Fx.Slow?.Value ?? 0) - (u.Fx.Last ? 40 : 0) + Dice.Next())).ToList();
+            var rolls = new List<(Unit u, double s)>();
+            foreach (var u in Units.Where(x => x.Alive))
+            {   // the same rolls in the same order as before: the d20, then the tiny tiebreak
+                int r = Dice.Roll(20);
+                rolls.Add((u, r + Stat(u, Battle.Stat.S) - (u.Fx.Slow?.Value ?? 0) - (u.Fx.Last ? 40 : 0) + Dice.Next()));
+                Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (20, r) }, Speed = true, Label = $"speed {Signed(Stat(u, Battle.Stat.S) - (u.Fx.Slow?.Value ?? 0))}" });
+            }
             Order = rolls.OrderByDescending(x => x.s).Select(x => x.u).ToList();
             foreach (var u in Order) { u.Fx.Last = false; u.Fx.Slow = Tick(u.Fx.Slow); }
             Log.Add(new LogEntry { Text = $"Round {Round}: {string.Join(", ", Order.Select(u => u.Name))}." });
