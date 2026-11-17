@@ -12,8 +12,10 @@ namespace LightKeeper.Core.Battle
         public int Pick1, Pick3;
         /// <summary>The level 2 +1 stat.</summary>
         public Stat Level2;
-        public KeeperSpec(string lifeform, string role, string branch, int pick1, int pick3, Stat level2)
-        { Lifeform = lifeform; Role = role; Branch = branch; Pick1 = pick1; Pick3 = pick3; Level2 = level2; }
+        /// <summary>Which of the Lifeform's 4 Create Your Past colors (KeeperLook.SkinChoices). Looks only.</summary>
+        public int Skin;
+        public KeeperSpec(string lifeform, string role, string branch, int pick1, int pick3, Stat level2, int skin = 0)
+        { Lifeform = lifeform; Role = role; Branch = branch; Pick1 = pick1; Pick3 = pick3; Level2 = level2; Skin = skin; }
     }
 
     /// <summary>

@@ -7,7 +7,8 @@ Unity C# port of the HTML and Godot prototypes. **Read `.claude/skills/path-of-t
 - **Assemblies**: `LightKeeper.Core` (pure C#, no UnityEngine: HexGrid, dice, rules), `LightKeeper.Core.Tests` (edit-mode NUnit), `LightKeeper.Game` (MonoBehaviours, view, UI).
 - **Asset Store packs**: on disk, not in git. Copy art you use into `Assets/_Project/Art/`; see `docs/asset-packs.md` (also lists the Unity 6.6 compile fixes made to the packs).
 - **Maps**: `Data/Maps/*.json` drawn by `Game/Map/HexMapView` with the painted hexes; rebuild with Light Keeper → Build Sparring Map. See `docs/asset-packs.md`.
-- **Port order**: HexGrid ✅ → dice ✅ → battle rules and C&E ✅ (23 edit-mode tests pass) → CPU AI → dialog runner → screens. Each step green before the next.
+- **Keeper art**: the prototype's own drawings baked to sprites in `Art/Keepers/Resources/Keepers` (every Lifeform x Role x 4 Create Your Past skins, plus townsfolk). Rebake: `node tools/make_keeper_sprites.mjs .claude/skills/path-of-the-light-keeper/prototypes/html/castle-comet.html PathOfTheLightKeeper/Assets/_Project/Art/Keepers/Resources/Keepers` and open the printed URL. `Game/Battle/KeeperArt` loads them; `SparringKeepers` stands two teams on the prototype-look map. Screenshot: Light Keeper → Screenshot Keepers on the Sparring Field.
+- **Port order**: HexGrid ✅ → dice ✅ → battle rules and C&E ✅ (26 edit-mode tests pass in Unity) → CPU AI → dialog runner → screens. Each step green before the next.
 
 ## Tests
 From the repo root in PowerShell, with the Editor **closed**:
@@ -15,7 +16,7 @@ From the repo root in PowerShell, with the Editor **closed**:
 $unity = "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe"
 & $unity -batchmode -projectPath .\PathOfTheLightKeeper -runTests -testPlatform EditMode -testResults .\TestResults\editmode.xml -logFile .\TestResults\editmode.log
 ```
-Exit code 0 = pass. With the Editor open: Window → General → Test Runner → EditMode → Run All.
+Exit code 0 = pass (the results land in `PathOfTheLightKeeper\TestResults\editmode.xml`, under the project folder). With the Editor open: Window → General → Test Runner → EditMode → Run All.
 Without the Editor or a license (batch mode needs Unity Hub signed in), run the same tests with Unity's bundled .NET:
 ```powershell
 & "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Data\DotNetSdk\dotnet.exe" run -c Release --project tools/core-tests
