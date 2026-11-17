@@ -3,7 +3,8 @@
     "rootNamespace": "LightKeeper.Game",
     "references": [
         "LightKeeper.Core",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

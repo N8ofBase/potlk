@@ -1,0 +1,431 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using LightKeeper.Core.Battle;
+using LightKeeper.Core.Dice;
+using LightKeeper.Core.Grid;
+using LightKeeper.Game.Map.Prototype;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+namespace LightKeeper.Game.Battle
+{
+    /// <summary>
+    /// The playable 3v3 on the prototype-look field: your three Keepers against three computer Rivals, with the
+    /// rules (Bout), the computer (CpuAi) and the turn flow (BattleFlow) from Core. Draws the Keepers, team rings,
+    /// lit hexes, target circles and Life bars, reads the mouse, paces the computer's turns, and drives BattleHud.
+    /// Added by itself to the prototype-look scene when you press Play.
+    /// </summary>
+    [RequireComponent(typeof(PrototypeMapView))]
+    public sealed class SparringBattle : MonoBehaviour
+    {
+        /// <summary>Draws every Keeper where the rules have it, without animation (for screenshots).</summary>
+        public void SnapFigures() { foreach (var u in Flow.B.Units) { drawnAt[u] = Foot(u.Pos); if (!u.Alive) figures[u].enabled = false; } Refresh(); }
+
+        [Serializable]
+        public sealed class TeamPick
+        {
+            public string lifeform = "Sapien", role = "Brawler", branch = "";
+            [Range(0, 1)] public int pick1, pick3;
+            [Range(0, 3), Tooltip("Create Your Past color.")] public int skin;
+            public TeamPick() { }
+            public TeamPick(string lf, string r, string b, int s) { lifeform = lf; role = r; branch = b; skin = s; }
+        }
+
+        [Tooltip("Data/Rules/rules.json (read out of the prototype).")]
+        public TextAsset rulesJson;
+        [Tooltip("Your three Keepers. Rivals are rolled at random, with at least one Combo.")]
+        public TeamPick[] yourTeam =
+        {
+            new TeamPick("Lizerus", "Champion", "Honor", 1), new TeamPick("Dimoneesh", "Soul Seer", "Nature", 3), new TeamPick("Leyf", "Maverick", "Wayfinder", 0),
+        };
+        [Tooltip("0 = new dice each bout. Any other number replays the same rolls (the Console prints each seed).")]
+        public int diceSeed;
+        public enum Pace { Slow, Normal, Fast }
+        public Pace pace = Pace.Normal;
+        [Tooltip("Watch: the computer plays your team too.")]
+        public bool watch;
+
+        public BattleFlow Flow { get; private set; }
+        public BattleHud Hud { get; private set; }
+        public int LastDiceSeed { get; private set; }
+
+        PrototypeMapView map;
+        RulesData rules;
+        Camera cam;
+        List<KeeperSpec> mine, rivals;
+        readonly Dictionary<Unit, SpriteRenderer> figures = new Dictionary<Unit, SpriteRenderer>();
+        readonly Dictionary<Unit, Vector2> drawnAt = new Dictionary<Unit, Vector2>(); // SVG px foot point as drawn now
+        MeshFilter under, over;
+        Mesh underMesh, overMesh;
+        Hex? hover;
+        Unit hoverUnit;
+        IEnumerator busy;
+        Coroutine loop;
+        int logShown;
+
+        float PaceK => pace == Pace.Slow ? 1.8f : pace == Pace.Fast ? .35f : 1f;
+
+        // ================================================================ setup
+        void Start()
+        {
+            Setup();
+            loop = StartCoroutine(Run());
+        }
+
+        /// <summary>Builds everything and starts a new bout (also used by the screenshot tool, without Play mode).</summary>
+        public void Setup(bool newField = false, bool newRivals = true)
+        {
+            map = GetComponent<PrototypeMapView>();
+            cam = Camera.main;
+            if (rules == null)
+            {
+                if (rulesJson == null) rulesJson = Resources.Load<TextAsset>("rules");
+#if UNITY_EDITOR
+                if (rulesJson == null) rulesJson = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/Rules/rules.json");
+#endif
+                if (rulesJson == null) throw new InvalidOperationException("SparringBattle needs Data/Rules/rules.json in Rules Json");
+                rules = RulesData.FromJson(rulesJson.text);
+            }
+            // The field: keep the one already rolled (just hide the start rings), or roll a new one.
+            if (map.Grid == null || map.showStarts || newField)
+            {
+                int keep = map.seed;
+                if (!newField && map.randomMap && map.seed == 0 && map.LastSeed != 0) map.seed = map.LastSeed;
+                map.showStarts = false; map.Build(); map.seed = keep;
+            }
+            LastDiceSeed = diceSeed != 0 ? diceSeed : (Environment.TickCount ^ Guid.NewGuid().GetHashCode()) | 1;
+            var dice = new Mulberry32Dice(LastDiceSeed);
+            Debug.Log($"[Battle] dice seed {LastDiceSeed}, field seed {map.LastSeed}");
+            mine = yourTeam.Select(Spec).ToList();
+            if (rivals == null || newRivals) rivals = BattleFlow.RandomRivals(rules, dice);
+            var bout = new Bout(rules, map.Grid, dice);
+            bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
+            bout.AddTeam("B", rivals, map.Map.Starts(false).ToList(), "Rival");
+            Flow = new BattleFlow(bout);
+
+            if (Hud == null)
+            {
+                var go = new GameObject("Battle HUD", typeof(RectTransform));
+                Hud = go.AddComponent<BattleHud>();
+                Hud.Build(cam, OnPress, () => Restart(false, false), () => Restart(true, true), CyclePace);
+                Hud.SetPace(pace.ToString());
+            }
+            Hud.HideBanner(); Hud.HideCaption(); Hud.HideTip();
+            if (under == null) { under = Layer("Under Keepers", 50, out underMesh); over = Layer("Over Keepers", 5000, out overMesh); }
+            foreach (var f in figures.Values) if (f != null) Kill(f.gameObject);
+            figures.Clear(); drawnAt.Clear(); logShown = 0;
+            foreach (var u in bout.Units) Spawn(u);
+            Flow.Begin();
+            Refresh();
+        }
+
+        KeeperSpec Spec(TeamPick p)
+        {
+            var role = rules.Roles.ContainsKey(p.role) ? p.role : "Brawler"; var R = rules.Roles[role];
+            var lf = rules.Lifeforms.ContainsKey(p.lifeform) ? p.lifeform : "Sapien";
+            var branch = R.Branches.Contains(p.branch) ? p.branch : R.Branches[0];
+            return new KeeperSpec(lf, role, branch, p.pick1, p.pick3, R.Main, p.skin);
+        }
+
+        MeshFilter Layer(string name, int order, out Mesh mesh)
+        {
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(transform, false);
+            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = GetComponent<MeshRenderer>().sharedMaterial; mr.sortingOrder = order;
+            mesh = new Mesh { name = name };
+            var mf = go.GetComponent<MeshFilter>(); mf.sharedMesh = mesh;
+            return mf;
+        }
+
+        void Spawn(Unit u)
+        {
+            var go = new GameObject(u.Name);
+            go.transform.SetParent(transform, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = KeeperArt.Get(u.Spec);
+            sr.flipX = u.Team != "A";
+            figures[u] = sr;
+            drawnAt[u] = Foot(u.Pos);
+        }
+
+        void Restart(bool newField, bool newRivals)
+        {
+            if (loop != null) StopCoroutine(loop);
+            busy = null;
+            Setup(newField, newRivals);
+            if (Application.isPlaying) loop = StartCoroutine(Run());
+        }
+
+        void CyclePace() { pace = pace == Pace.Normal ? Pace.Fast : pace == Pace.Fast ? Pace.Slow : Pace.Normal; Hud.SetPace(pace.ToString()); }
+
+        static void Kill(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+
+        // ================================================================ positions
+        float Lift(Hex h) => map.Grid.Terrain(h).High ? 7 : 0;
+        /// <summary>SVG px foot point of a Keeper on hex h (the prototype draws at the hex center, raised on hills).</summary>
+        Vector2 Foot(Hex h) { var c = PrototypeMapView.Center(h); return new Vector2(c.x, c.y - Lift(h)); }
+        Vector3 World(Vector2 px, float z = 0) => map.transform.TransformPoint(new Vector3(px.x / 30f, -px.y / 30f, z));
+        Vector2 ToScreen(Vector2 px) => cam.WorldToScreenPoint(World(px));
+
+        // ================================================================ the loop
+        IEnumerator Run()
+        {
+            while (true)
+            {
+                if (Flow.Over) { Refresh(); var r = Flow.Result(); Hud.ShowBanner(r.title, r.text); yield break; }
+                if (Flow.CpuTurn || (watch && Flow.MyTurn))
+                {
+                    var u = Flow.Current;
+                    Refresh(); Caption(u, NewLines().Append("Thinking…").ToList());
+                    yield return Wait(.7f);
+                    while (true)
+                    {
+                        var before = Snapshot();
+                        bool did = Flow.CpuStep();
+                        yield return Show(before);
+                        if (!did || Flow.Over) break;
+                        yield return Wait(.45f);
+                    }
+                    yield return Wait(.3f);
+                }
+                else if (Flow.MyTurn)
+                {
+                    Refresh(); var pre = NewLines(); if (pre.Count > 0) Caption(Flow.Current, pre); else Hud.HideCaption();
+                    while (!Flow.Over && (Flow.MyTurn || busy != null))
+                    {
+                        if (busy != null) { var b = busy; yield return b; busy = null; Refresh(); }
+                        else yield return null;
+                    }
+                    yield return Wait(.4f);
+                }
+                if (!Flow.Over) { Flow.NextTurn(); var skipped = NewLines(); if (skipped.Count > 0 && !Flow.MyTurn) { Refresh(); Caption(null, skipped); yield return Wait(.9f); } }
+            }
+        }
+
+        object Wait(float s) => new WaitForSeconds(s * PaceK);
+
+        Dictionary<Unit, int> Snapshot() => Flow.B.Units.ToDictionary(u => u, u => u.Life);
+
+        /// <summary>New log lines since last shown, as "Name: text" for other units' lines.</summary>
+        List<string> NewLines()
+        {
+            var L = new List<string>(); var log = Flow.B.Log;
+            for (; logShown < log.Count; logShown++) { var e = log[logShown]; L.Add(e.Unit == null || e.Unit == Flow.Current ? e.Text : e.Unit.Name + ": " + e.Text); }
+            Hud.SetLog(log.Select(e => e.ToString()));
+            return L;
+        }
+
+        void Caption(Unit u, List<string> lines)
+        {
+            var at = u != null ? drawnAt[u] + new Vector2(0, -62) : new Vector2(384, 60);
+            Hud.ShowCaption(u, lines, ToScreen(at));
+        }
+
+        /// <summary>After an action: the words over the actor, walking or hopping, Life numbers, and Keepers who give up.</summary>
+        IEnumerator Show(Dictionary<Unit, int> before)
+        {
+            var actor = Flow.Current ?? Flow.B.Log.LastOrDefault(e => e.Unit != null)?.Unit;
+            var lines = NewLines();
+            var path = Flow.LastPath;
+            foreach (var u in Flow.B.Units)
+            {
+                var to = Foot(u.Pos);
+                if (drawnAt[u] == to) continue;
+                if (u == actor && path != null && path.Count > 0)
+                    foreach (var h in path) { yield return Glide(u, Foot(h), .15f); }
+                else yield return Glide(u, to, .22f);
+            }
+            if (lines.Count > 0) Caption(actor, lines);
+            foreach (var u in Flow.B.Units)
+            {
+                int d = u.Life - before[u];
+                if (d < 0) Hud.Float(ToScreen(drawnAt[u] + new Vector2(0, -66)), d.ToString(), RoleLook.Hex("#a8321a"));
+                else if (d > 0) Hud.Float(ToScreen(drawnAt[u] + new Vector2(0, -66)), "+" + d, RoleLook.Hex("#2b5f82"));
+            }
+            if (lines.Any(l => l.Contains(" · miss") || l.Contains("natural 1, miss")) && before.All(kv => kv.Key.Life == kv.Value))
+            {
+                var t = Flow.B.Units.FirstOrDefault(u => lines.Any(l => l.Contains("→ " + u.Name + ":")));
+                if (t != null) Hud.Float(ToScreen(drawnAt[t] + new Vector2(0, -66)), "miss", RoleLook.Hex("#2c2416"));
+            }
+            Refresh();
+            yield return Wait(.6f + .25f * Mathf.Min(4, lines.Count));
+            foreach (var u in Flow.B.Units.Where(u => !u.Alive && figures[u].enabled)) yield return FadeOut(u);
+        }
+
+        IEnumerator Glide(Unit u, Vector2 to, float secs)
+        {
+            var from = drawnAt[u]; float t = 0; secs *= Mathf.Min(1.4f, PaceK);
+            while (t < secs) { t += Time.deltaTime; drawnAt[u] = Vector2.Lerp(from, to, Mathf.SmoothStep(0, 1, t / secs)); Refresh(); yield return null; }
+            drawnAt[u] = to; Refresh();
+        }
+
+        IEnumerator FadeOut(Unit u)
+        {
+            var sr = figures[u]; float t = 0;
+            while (t < .6f) { t += Time.deltaTime; sr.color = new Color(1, 1, 1, 1 - t / .6f); yield return null; }
+            sr.enabled = false; Refresh();
+        }
+
+        // ================================================================ input
+        /// <summary>Presses an action, as the action bar does.</summary>
+        public void OnPress(string act)
+        {
+            if (!Flow.MyTurn || watch || busy != null) return;
+            Hud.HideTip();
+            var before = Snapshot();
+            if (Flow.Press(act)) busy = Show(before);
+            Refresh();
+        }
+
+        /// <summary>Clicks a hex for the chosen action, as the mouse does. True if the action happened.</summary>
+        public bool ClickHex(Hex h)
+        {
+            if (!Flow.MyTurn || watch || busy != null || Flow.Mode == null) return false;
+            var before = Snapshot();
+            bool did = Flow.Click(h);
+            if (did) busy = Show(before);
+            Refresh();
+            return did;
+        }
+
+        /// <summary>True while an action is still being shown (walking, numbers, captions).</summary>
+        public bool Busy => busy != null;
+
+        void Update()
+        {
+            if (Flow == null || cam == null) return;
+            var mouse = Mouse.current; if (mouse == null) return;
+            var sp = mouse.position.ReadValue();
+            bool overUi = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            Unit unitHit = null;
+            var newHover = overUi ? null : Pick(sp, out unitHit);
+            if (newHover != hover || unitHit != hoverUnit)
+            {
+                hover = newHover; hoverUnit = unitHit;
+                if (hoverUnit != null && Flow.Mode == null) Hud.ShowTip(UnitTip(hoverUnit), sp); else if (!overUi) Hud.HideTip();
+                Refresh();
+            }
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { Flow.CancelMode(); Refresh(); }
+            if (mouse.rightButton.wasPressedThisFrame) { Flow.CancelMode(); Refresh(); }
+            if (mouse.leftButton.wasPressedThisFrame && !overUi && hover.HasValue)
+            {
+                ClickHex(hover.Value);
+            }
+        }
+
+        void LateUpdate() => FitCamera();
+
+        /// <summary>Keeps the whole field in view inside the frame, above the action bar.</summary>
+        public void FitCamera()
+        {
+            if (cam == null || Hud == null) return;
+            float W = cam.pixelWidth, H = cam.pixelHeight, bar = Hud.BarPixels, fr = Hud.FramePixels;
+            float regionW = W - 2 * fr, regionH = H - bar - 2 * fr;
+            if (regionW <= 0 || regionH <= 0) return;
+            const float boxW = 768f / 30f, boxH = 395f / 30f;
+            float unitsPerPx = Mathf.Max(boxW / regionW, boxH / regionH);
+            cam.orthographicSize = H * unitsPerPx / 2;
+            var center = World(new Vector2(384, 197.5f));
+            float shiftPx = (bar) / 2; // the field's middle sits half the bar above the screen's middle
+            cam.transform.position = new Vector3(center.x, center.y - shiftPx * unitsPerPx, cam.transform.position.z);
+        }
+
+        /// <summary>The hex under a screen point (a Keeper's whole figure counts as its hex).</summary>
+        Hex? Pick(Vector2 screen, out Unit unit)
+        {
+            unit = null;
+            var w = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -cam.transform.position.z));
+            var l = map.transform.InverseTransformPoint(w); var px = new Vector2(l.x * 30, -l.y * 30);
+            foreach (var u in Flow.B.Units.Where(u => u.Alive).OrderByDescending(u => drawnAt[u].y))
+            {
+                var f = drawnAt[u];
+                if (px.x >= f.x - 16 && px.x <= f.x + 16 && px.y >= f.y - 48 && px.y <= f.y + 6) { unit = u; return u.Pos; }
+            }
+            Hex? best = null; float bd = float.MaxValue;
+            for (int r = 0; r < map.Grid.Rows; r++)
+                for (int c = 0; c < map.Grid.Cols; c++)
+                {
+                    var h = new Hex(c, r); var ctr = Foot(h);
+                    float dx = px.x - ctr.x, dy = (px.y - ctr.y) / .62f, d = dx * dx + dy * dy;
+                    if (d < bd) { bd = d; best = h; }
+                }
+            return bd <= PrototypeMapView.HS * PrototypeMapView.HS ? best : null;
+        }
+
+        string UnitTip(Unit u)
+        {
+            var B = Flow.B;
+            var s = $"{u.Name}\n{u.Lifeform} · {u.Branch}{(u.Team != "A" ? " · computer" : "")}\nLife {u.Life}/{u.Max} · Defense {u.Def} · Move {B.MoveRange(u)}\n"
+                + string.Join(" · ", new[] { Stat.P, Stat.E, Stat.S, Stat.C }.Select(k => $"{BattleFlow.StatWord(k)} {B.Stat(u, k)}"))
+                + $"\n{u.Weapon}: 1d6+{BattleFlow.StatWord(u.Main)}{(u.RoleDamage != 0 ? "+1" : "")}, range {u.WeaponRange}";
+            for (int i = 0; i < u.Abilities.Length; i++)
+                s += $"\n{u.Abilities[i].Name} ({(u.Cooldown[i] > 0 ? "resting " + u.Cooldown[i] : "ready")}{BattleFlow.RangeText(u.Abilities[i])})";
+            var tags = BattleFlow.Tags(u);
+            if (tags.Count > 0) s += "\n" + string.Join(", ", tags.Select(t => t.text));
+            return s;
+        }
+
+        // ================================================================ drawing
+        static readonly Color TeamA = SvgPainter.Hex("#c9922c"), TeamB = SvgPainter.Hex("#b5462a"), InkC = SvgPainter.Hex("#2c2416");
+
+        static Vector2[] HexPts(float x, float y, float s)
+        {
+            var p = new Vector2[6];
+            for (int i = 0; i < 6; i++) { float a = Mathf.PI / 3 * i; p[i] = new Vector2(x + s * Mathf.Cos(a), y + s * Mathf.Sin(a) * .62f); }
+            return p;
+        }
+
+        /// <summary>Redraws Keepers, rings, lit hexes, target circles and Life bars, and the HUD, from the current state.</summary>
+        public void Refresh()
+        {
+            if (Flow == null) return;
+            var B = Flow.B; var cur = B.Current; bool over = B.Over;
+            var (targets, lit) = Flow.Targets();
+            var U = new SvgPainter(); var O = new SvgPainter();
+
+            if (lit != null)
+                foreach (var h in lit)
+                {
+                    var c = Foot(h);
+                    U.Shape(HexPts(c.x, c.y, PrototypeMapView.HS - 3), new Color(1, 1, 1, .33f), InkC, 1.5f);
+                }
+            if (hover.HasValue && Flow.MyTurn && Flow.Mode != null)
+            {
+                var c = Foot(hover.Value); U.Stroke(HexPts(c.x, c.y, PrototypeMapView.HS - 2), true, 2.5f, SvgPainter.Hex("#ffe2a0"));
+            }
+
+            foreach (var u in B.Units)
+            {
+                var sr = figures[u]; if (!u.Alive && !sr.enabled) continue;
+                var f = drawnAt[u];
+                sr.transform.position = World(f + new Vector2(0, 4), -0.01f);
+                sr.sortingOrder = 100 + Mathf.RoundToInt(f.y);
+                if (!u.Alive) continue;
+                var team = u.Team == "A" ? TeamA : TeamB;
+                U.Ellipse(f.x, f.y + 4, 17, 7, new Color(0, 0, 0, .2f));
+                U.Ellipse(f.x, f.y + 4, 19, 8, null, team, 3);
+                if (u == cur && !over) U.Ellipse(f.x, f.y + 4, 25, 11, null, InkC, 2);
+                if (u.Fx.Root > 0 || u.Fx.HeldDice != null) U.Ellipse(f.x, f.y + 2, 15, 5, null, SvgPainter.Hex("#4f6b3a"), 3);
+                if (targets.Contains(u))
+                    O.Ellipse(f.x, f.y - 14, 23, 24, null, cur != null && u.Team == cur.Team ? SvgPainter.Hex("#3f6f8f") : TeamB, 3);
+                if (u == hoverUnit && targets.Contains(u)) O.Ellipse(f.x, f.y - 14, 26, 27, null, SvgPainter.Hex("#ffe2a0"), 2);
+                // Life bar above the head.
+                float w = 32, top = f.y - 58;
+                O.Rect(f.x - w / 2, top, w, 5, SvgPainter.Hex("#2c2416", .6f));
+                O.Rect(f.x - w / 2, top, w * u.Life / u.Max, 5, team);
+            }
+            U.ToMesh(underMesh); O.ToMesh(overMesh);
+
+            // HUD: the frame follows whoever's turn it is; the bar shows your Keeper (yours during the rivals' turns).
+            Hud.SetRole(cur?.Role ?? mine[0].Role);
+            Hud.SetTop(B.Round, over, B.Order, cur, B.Turn);
+            var shown = cur != null && cur.Team == "A" && !over ? cur : B.Units.FirstOrDefault(x => x.Team == "A" && x.Alive) ?? B.Units.First(x => x.Team == "A");
+            Hud.SetBar(Flow, shown, Flow.MyTurn && !watch);
+            Hud.SetHint(Flow.Hint(hover));
+            FitCamera();
+        }
+    }
+}

@@ -32,8 +32,18 @@ namespace LightKeeper.Game.Battle
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AddToPrototypeMaps()
         {
-            foreach (var m in UnityEngine.Object.FindObjectsByType<PrototypeMapView>(FindObjectsSortMode.None))
-                if (m.GetComponent<SparringKeepers>() == null) m.gameObject.AddComponent<SparringKeepers>();
+            AddBattles();
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+
+        static void OnSceneLoaded(UnityEngine.SceneManagement.Scene s, UnityEngine.SceneManagement.LoadSceneMode m) => AddBattles();
+
+        /// <summary>In Play mode the prototype-look field becomes the playable 3v3 (SparringBattle draws its own Keepers).</summary>
+        static void AddBattles()
+        {
+            foreach (var m in UnityEngine.Object.FindObjectsByType<PrototypeMapView>())
+                if (m.GetComponent<SparringBattle>() == null && m.GetComponent<SparringKeepers>() == null) m.gameObject.AddComponent<SparringBattle>();
         }
 
         void Start()

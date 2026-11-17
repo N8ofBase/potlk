@@ -9,7 +9,8 @@ Unity C# port of the HTML and Godot prototypes. **Read `.claude/skills/path-of-t
 - **Maps**: `Data/Maps/*.json` drawn by `Game/Map/HexMapView` with the painted hexes; rebuild with Light Keeper → Build Sparring Map. See `docs/asset-packs.md`.
 - **Random fields**: by default both map views roll a new field each Play (`Core/Grid/MapGenerator.cs`). The halves are rolled separately (not mirrored) but get the same things: 2 fence hexes a side joined on a diagonal, equal Trees, Rocks and Hill, one connected Dry Creek split evenly, no start on or touching a tree. A map is kept only when both teams are about as far from the hilltop and from cover and have about as much room to move (`MapGenerator.Score`). The Console prints the seed; type it into the view's Seed to get that field again, or turn off Random Map to draw the JSON.
 - **Keeper art**: the prototype's own drawings baked to sprites in `Art/Keepers/Resources/Keepers` (every Lifeform x Role x 4 Create Your Past skins, plus townsfolk). Rebake: `node tools/make_keeper_sprites.mjs .claude/skills/path-of-the-light-keeper/prototypes/html/castle-comet.html PathOfTheLightKeeper/Assets/_Project/Art/Keepers/Resources/Keepers` and open the printed URL. `Game/Battle/KeeperArt` loads them; `SparringKeepers` stands two teams on the prototype-look map. Screenshot: Light Keeper → Screenshot Keepers on the Sparring Field.
-- **Port order**: HexGrid ✅ → dice ✅ → battle rules and C&E ✅ → CPU AI ✅ (`Core/Battle/CpuAi.cs`; 34 edit-mode tests pass in Unity) → dialog runner → screens. Each step green before the next.
+- **Playable 3v3**: open `Scenes/Sparring3v3_Prototype` and press Play. `Game/Battle/SparringBattle` (added by itself in Play mode) runs your three Keepers against three random computer Rivals on a rolled field; `Core/Battle/BattleFlow` holds the turn logic (action modes, clicks, hints, paced computer steps) so it is testable. `BattleHud` is the uGUI screen: a frame and bar edge in the active Keeper's Role color with that Role's gold corner emblems (`RoleLook`, from the prototype's ROLE_FRAME and cornerSVG), round and turn order, hint strip, captions, Life numbers, Chronicle, end banner. Inspector: your team, Dice Seed, Pace, Watch (the computer plays your team too). Screenshots without Play mode: Light Keeper → Screenshot the Playable 3v3.
+- **Port order**: HexGrid ✅ → dice ✅ → battle rules and C&E ✅ → CPU AI ✅ (`Core/Battle/CpuAi.cs`) → playable 3v3 ✅ (38 edit-mode + 1 play-mode test pass in Unity) → dialog runner → screens. Each step green before the next.
 
 ## Tests
 From the repo root in PowerShell, with the Editor **closed**:
@@ -18,6 +19,8 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe"
 & $unity -batchmode -projectPath .\PathOfTheLightKeeper -runTests -testPlatform EditMode -testResults .\TestResults\editmode.xml -logFile .\TestResults\editmode.log
 ```
 Exit code 0 = pass (the results land in `PathOfTheLightKeeper\TestResults\editmode.xml`, under the project folder). With the Editor open: Window → General → Test Runner → EditMode → Run All.
+The play-mode test (`Tests/PlayMode`: a real move, then Watch to the end of a bout) runs the same way with `-testPlatform PlayMode -testResults .\TestResults\playmode.xml`.
+If Windows blocks a fresh `tools/core-tests` build ("An Application Control policy has blocked this file"), run the tests in Unity instead.
 Without the Editor or a license (batch mode needs Unity Hub signed in), run the same tests with Unity's bundled .NET:
 ```powershell
 & "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Data\DotNetSdk\dotnet.exe" run -c Release --project tools/core-tests

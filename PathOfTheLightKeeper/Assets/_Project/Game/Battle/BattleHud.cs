@@ -1,0 +1,520 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using LightKeeper.Core.Battle;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace LightKeeper.Game.Battle
+{
+    /// <summary>
+    /// The battle screen around the field, after hex-3v3.html's battle view: a frame in the active Keeper's Role color
+    /// with that Role's gold corner emblems, the top plate (round and turn order), the hint strip, the caption over
+    /// whoever acts, floating numbers, tooltips, the Chronicle, the end banner, and the bottom action bar (who, stats,
+    /// actions). Built in code with uGUI on a Screen Space - Camera canvas, so camera screenshots include it.
+    /// </summary>
+    public sealed class BattleHud : MonoBehaviour
+    {
+        public const float RefW = 1536, RefH = 864, BarH = 128, FrameW = 10;
+        static readonly Color Stone1 = RoleLook.Hex("#2a231d"), Stone2 = RoleLook.Hex("#17120e"), BarInk = RoleLook.Hex("#f3e6c8"),
+            Muted = RoleLook.Hex("#bfa77a"), Soft = RoleLook.Hex("#cdb98e"), Edge = RoleLook.Hex("#6b5537"), BtnBg = RoleLook.Hex("#3a2e24"),
+            Plate = new Color(15 / 255f, 10 / 255f, 6 / 255f, .82f), TeamA = RoleLook.Hex("#c9922c"), TeamB = RoleLook.Hex("#b5462a"),
+            Paper = RoleLook.Hex("#f0e2c2"), Ink = RoleLook.Hex("#2b1d10"), Bad = RoleLook.Hex("#f2a08a"), Good = RoleLook.Hex("#a8d4f0");
+
+        public Canvas Canvas { get; private set; }
+        Font font;
+        RectTransform root, frame, bar, actsBox, orderBox, tagsBox, statsBox, pipsBox, caption, tip, banner, logWin, floats;
+        RectTransform frameBorder; Image barEdge, lifeFill;
+        RawImage[] corners = new RawImage[4];
+        Text title, round, hint, whoName, whoSub, lifeText, captionText, tipText, bannerTitle, bannerText, logText, paceText;
+        Action<string> onPress;
+        string shownRole;
+
+        // ================================================================ building
+        public void Build(Camera cam, Action<string> press, Action again, Action newRivals, Action pace)
+        {
+            onPress = press;
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Canvas = gameObject.AddComponent<Canvas>();
+            Canvas.renderMode = RenderMode.ScreenSpaceCamera; Canvas.worldCamera = cam; Canvas.planeDistance = 1; Canvas.sortingOrder = 30000;
+            var scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(RefW, RefH); scaler.matchWidthOrHeight = .5f;
+            gameObject.AddComponent<GraphicRaycaster>();
+            if (FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem"); es.AddComponent<EventSystem>(); es.AddComponent<InputSystemUIInputModule>();
+            }
+            root = (RectTransform)transform;
+
+            // The frame around the field: Role color, a black line each side, a gold line just inside the outer edge.
+            frame = Box(root, "Frame", null);
+            Stretch(frame, 0, BarH, 0, 0);
+            frameBorder = Outline(frame, "Role border", FrameW, Color.white);
+            Outline(frame, "Black outer", 2, Color.black, 0);
+            Outline(frame, "Black inner", 2, Color.black, FrameW);
+            Outline(frame, "Gold line", 2, new Color(RoleLook.Gold2.r, RoleLook.Gold2.g, RoleLook.Gold2.b, .85f), 4);
+            for (int i = 0; i < 4; i++)
+            {
+                var ri = new GameObject("Corner " + i, typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                ri.raycastTarget = false; ri.transform.SetParent(frame, false);
+                var rt = ri.rectTransform; rt.sizeDelta = new Vector2(46, 46);
+                bool right = i == 1 || i == 3, bottom = i >= 2;
+                rt.anchorMin = rt.anchorMax = new Vector2(right ? 1 : 0, bottom ? 0 : 1);
+                rt.pivot = new Vector2(.5f, .5f); rt.anchoredPosition = new Vector2(right ? -23 : 23, bottom ? 23 : -23); // the whole emblem on screen, over the frame corner
+                ri.uvRect = new Rect(right ? 1 : 0, bottom ? 1 : 0, right ? -1 : 1, bottom ? -1 : 1);
+                corners[i] = ri;
+            }
+
+            // Top plate: title, round, turn order.
+            var plate = Panel(frame, "Top plate", Plate, RoleLook.Gold2);
+            plate.anchorMin = plate.anchorMax = plate.pivot = new Vector2(0, 1); plate.anchoredPosition = new Vector2(FrameW + 14, -FrameW - 12);
+            var pv = VBox(plate, 2, new RectOffset(12, 12, 5, 7));
+            Fit(plate);
+            title = Label(pv, "Sparring on the Comet", 17, BarInk, FontStyle.Bold);
+            round = Label(pv, "", 13, Soft);
+            orderBox = HBox(pv, 4, new RectOffset(0, 0, 2, 0));
+
+            // Hint strip at the bottom of the field.
+            var hs = Panel(frame, "Hint", Plate, RoleLook.Gold2);
+            hs.anchorMin = hs.anchorMax = hs.pivot = new Vector2(.5f, 0); hs.anchoredPosition = new Vector2(0, FrameW + 10);
+            var hv = VBox(hs, 0, new RectOffset(12, 12, 4, 5)); Fit(hs);
+            hint = Label(hv, "", 14, BarInk); hint.alignment = TextAnchor.MiddleCenter;
+            hv.GetComponent<LayoutElement>().preferredWidth = -1;
+
+            floats = Box(root, "Floats", null); Stretch(floats, 0, 0, 0, 0);
+
+            // Caption bubble over whoever acts.
+            caption = Panel(root, "Caption", new Color(20 / 255f, 14 / 255f, 9 / 255f, .92f), RoleLook.Gold2);
+            caption.pivot = new Vector2(.5f, 0); caption.anchorMin = caption.anchorMax = Vector2.zero;
+            var cv = VBox(caption, 2, new RectOffset(11, 11, 7, 8)); Fit(caption);
+            captionText = Label(cv, "", 14, RoleLook.Hex("#f6ead0")); captionText.supportRichText = true;
+            Wrap(captionText, 360);
+            caption.gameObject.SetActive(false);
+
+            // The action bar.
+            bar = Box(root, "Action bar", Stone2);
+            bar.anchorMin = new Vector2(0, 0); bar.anchorMax = new Vector2(1, 0); bar.pivot = new Vector2(.5f, 0); bar.sizeDelta = new Vector2(0, BarH); bar.anchoredPosition = Vector2.zero;
+            var grad = Box(bar, "Stone", Stone1); Stretch(grad, 0, BarH * .45f, 0, 0);
+            barEdge = Box(bar, "Role edge", Color.white).GetComponent<Image>(); var be = (RectTransform)barEdge.transform;
+            be.anchorMin = new Vector2(0, 1); be.anchorMax = new Vector2(1, 1); be.pivot = new Vector2(.5f, 1); be.sizeDelta = new Vector2(0, 3);
+            var gl = Box(bar, "Gold edge", RoleLook.Gold2); gl.anchorMin = new Vector2(0, 1); gl.anchorMax = new Vector2(1, 1); gl.pivot = new Vector2(.5f, 1); gl.sizeDelta = new Vector2(0, 2); gl.anchoredPosition = new Vector2(0, -3);
+            var row = HBox(bar, 0, new RectOffset(0, 0, 6, 0)); Stretch(row, 0, 0, 0, 5);
+            var rowLg = row.GetComponent<HorizontalLayoutGroup>(); rowLg.childAlignment = TextAnchor.MiddleCenter; rowLg.childForceExpandHeight = true; rowLg.childControlHeight = true;
+
+            var who = Section(row, "Light Keeper", 210);
+            whoName = Label(who, "", 16, BarInk, FontStyle.Bold);
+            whoSub = Label(who, "", 12, Soft);
+            tagsBox = Flow(who, 220);
+
+            var stats = Section(row, "Stats", 0);
+            var lb = Box(stats, "Life bar", RoleLook.Hex("#2a1612")); Layout(lb, 200, 18);
+            Outline(lb, "edge", 1, Color.black);
+            lifeFill = Box(lb, "Life", RoleLook.Hex("#c4402f")).GetComponent<Image>();
+            var lf = (RectTransform)lifeFill.transform; lf.anchorMin = Vector2.zero; lf.anchorMax = new Vector2(1, 1); lf.pivot = new Vector2(0, .5f); lf.offsetMin = new Vector2(1, 1); lf.offsetMax = new Vector2(-1, -1);
+            lifeText = Label(lb, "", 12, Color.white); Stretch((RectTransform)lifeText.transform, 0, 0, 0, 0); lifeText.alignment = TextAnchor.MiddleCenter;
+            Kill(lifeText.GetComponent<LayoutElement>());
+            statsBox = HBox(stats, 4, new RectOffset(0, 0, 2, 0));
+
+            var acts = Section(row, "Actions", 0, out var actsHead);
+            pipsBox = HBox(actsHead, 4, new RectOffset(8, 0, 0, 0));
+            actsBox = Flow(acts, 620);
+
+            var battle = Section(row, "Battle", 0);
+            var bb = HBox(battle, 6, new RectOffset(0, 0, 0, 0));
+            SmallButton(bb, "Chronicle", () => logWin.gameObject.SetActive(!logWin.gameObject.activeSelf), "Chronicle\nEvery roll and line of the bout.");
+            paceText = SmallButton(bb, "Speed: Normal", () => pace?.Invoke(), "Computer speed\nHow fast the rivals take their turns.");
+
+            // Chronicle window.
+            logWin = Panel(root, "Chronicle", Paper, RoleLook.Hex("#8a6a3a"));
+            logWin.anchorMin = logWin.anchorMax = logWin.pivot = new Vector2(.5f, .5f); logWin.sizeDelta = new Vector2(560, 420); logWin.anchoredPosition = new Vector2(0, 60);
+            var lh = Label(logWin, "Chronicle", 18, Ink, FontStyle.Bold); Place((RectTransform)lh.transform, 14, -10, 300, 26);
+            var close = SmallButton(logWin, "Close", () => logWin.gameObject.SetActive(false), null);
+            var crt = (RectTransform)close.transform.parent.parent; crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(1, 1); crt.anchoredPosition = new Vector2(-10, -8);
+            logText = Label(logWin, "", 13, Ink); logText.verticalOverflow = VerticalWrapMode.Truncate; logText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var lt = (RectTransform)logText.transform; lt.anchorMin = Vector2.zero; lt.anchorMax = Vector2.one; lt.offsetMin = new Vector2(14, 12); lt.offsetMax = new Vector2(-14, -44);
+            logText.alignment = TextAnchor.UpperLeft;
+            logWin.gameObject.SetActive(false);
+
+            // End banner.
+            banner = Box(root, "Banner", new Color(0, 0, 0, .55f)); Stretch(banner, 0, BarH, 0, 0);
+            var card = Panel(banner, "Card", Paper, RoleLook.Hex("#8a6a3a"));
+            card.anchorMin = card.anchorMax = card.pivot = new Vector2(.5f, .5f);
+            var bv = VBox(card, 10, new RectOffset(24, 24, 18, 20)); bv.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter; Fit(card);
+            bannerTitle = Label(bv, "", 24, Ink, FontStyle.Bold); bannerTitle.alignment = TextAnchor.MiddleCenter;
+            bannerText = Label(bv, "", 15, Ink); bannerText.alignment = TextAnchor.MiddleCenter; Wrap(bannerText, 340);
+            var brow = HBox(bv, 10, new RectOffset(0, 0, 4, 0)); brow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            BigButton(brow, "Same teams again", again);
+            BigButton(brow, "New rivals", newRivals);
+            banner.gameObject.SetActive(false);
+
+            // Tooltip.
+            tip = Panel(root, "Tip", Paper, Ink);
+            tip.pivot = new Vector2(0, 1); tip.anchorMin = tip.anchorMax = Vector2.zero;
+            var tv = VBox(tip, 0, new RectOffset(10, 10, 7, 8)); Fit(tip);
+            tipText = Label(tv, "", 13, Ink); tipText.supportRichText = true; Wrap(tipText, 300);
+            foreach (var g in tip.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            tip.gameObject.SetActive(false);
+        }
+
+        // ================================================================ updating
+        /// <summary>The frame and bar edge take this Role's color, with its gold emblems in the corners.</summary>
+        public void SetRole(string role)
+        {
+            if (role == shownRole) return; shownRole = role;
+            var c = RoleLook.Frame(role);
+            Tint(frameBorder, c); barEdge.color = c;
+            var tex = RoleLook.Emblem(role);
+            foreach (var ri in corners) ri.texture = tex;
+        }
+
+        public void SetPace(string label) => paceText.text = "Speed: " + label;
+
+        public void SetTop(int roundNo, bool over, IList<Unit> order, Unit current, int turn)
+        {
+            round.text = over ? "The bout is over." : $"Round {roundNo}";
+            Clear(orderBox);
+            for (int i = 0; i < order.Count; i++)
+            {
+                var u = order[i]; if (!u.Alive) continue;
+                bool now = u == current && !over, done = i < turn;
+                var chip = Panel(orderBox, "Chip", now ? RoleLook.Gold2 : RoleLook.Hex("#2a221a"), u.Team == "A" ? RoleLook.Gold2 : TeamB);
+                var cl = HBox(chip, 0, new RectOffset(7, 7, 2, 3)); Fit(chip);
+                var t = Label(cl, u.Name.Replace("Your ", ""), 12, now ? RoleLook.Hex("#22170d") : BarInk);
+                if (done && !now) t.color = new Color(t.color.r, t.color.g, t.color.b, .5f);
+            }
+        }
+
+        public void SetHint(string text) { hint.text = text ?? ""; hint.transform.parent.parent.gameObject.SetActive(!string.IsNullOrEmpty(text)); }
+
+        /// <summary>Fills the bar for unit u, with flow's buttons (on only during your own turn).</summary>
+        public void SetBar(BattleFlow flow, Unit u, bool yourTurn)
+        {
+            bar.gameObject.SetActive(u != null);
+            if (u == null) return;
+            var B = flow.B;
+            whoName.text = u.Name;
+            whoSub.text = $"{u.Lifeform} · {u.Branch}{(yourTurn ? " · your turn" : "")}";
+            Clear(tagsBox);
+            foreach (var (good, text) in BattleFlow.Tags(u)) Tag(tagsBox, text, good);
+            ((RectTransform)lifeFill.transform).anchorMax = new Vector2(Mathf.Clamp01(u.Life / (float)u.Max), 1);
+            lifeText.text = $"Life {u.Life} / {u.Max}";
+            Clear(statsBox);
+            int def = u.Def + (u.Fx.DefUp?.Value ?? 0) + (u.Fx.Def?.Value ?? 0);
+            Stat(statsBox, def.ToString(), "Def", false);
+            foreach (var s in new[] { Core.Battle.Stat.P, Core.Battle.Stat.E, Core.Battle.Stat.S, Core.Battle.Stat.C })
+                Stat(statsBox, B.Stat(u, s).ToString(), BattleFlow.StatWord(s).Substring(0, 3), s == u.Main);
+            Stat(statsBox, B.MoveRange(u).ToString(), "Move", false);
+            Clear(pipsBox);
+            Pip(pipsBox, u.FreeMove && u == B.Current); Spacer(pipsBox, 4);
+            for (int i = 0; i < 2; i++) Pip(pipsBox, u == B.Current && i < u.Actions);
+            Clear(actsBox);
+            foreach (var a in flow.Actions(u)) ActButton(actsBox, a, flow.Mode == a.Act);
+        }
+
+        public void ShowCaption(Unit u, IList<string> lines, Vector2 screen)
+        {
+            if (lines == null || lines.Count == 0) { caption.gameObject.SetActive(false); return; }
+            caption.gameObject.SetActive(true);
+            captionText.text = (u != null ? $"<b><color=#ffe2a0>{u.Name}</color></b>\n" : "") + string.Join("\n", lines.Take(7));
+            caption.GetComponent<Image>().color = new Color(20 / 255f, 14 / 255f, 9 / 255f, .92f);
+            Tint((RectTransform)caption.Find("Edge"), u == null ? RoleLook.Gold2 : u.Team == "A" ? RoleLook.Gold2 : TeamB);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(caption);
+            var p = ToCanvas(screen);
+            var size = caption.rect.size; var R = root.rect.size;
+            p.x = Mathf.Clamp(p.x, size.x / 2 + 8, R.x - size.x / 2 - 8);
+            p.y = Mathf.Clamp(p.y, BarH + 8, R.y - size.y - 8);
+            caption.anchoredPosition = p;
+        }
+
+        public void HideCaption() => caption.gameObject.SetActive(false);
+
+        public void Float(Vector2 screen, string text, Color color)
+        {
+            var t = Label(floats, text, 20, color, FontStyle.Bold);
+            Kill(t.GetComponent<LayoutElement>());
+            var o = t.gameObject.AddComponent<Outline>(); o.effectColor = RoleLook.Hex("#efe5cc"); o.effectDistance = new Vector2(1.5f, -1.5f);
+            var rt = (RectTransform)t.transform; rt.anchorMin = rt.anchorMax = Vector2.zero; rt.pivot = new Vector2(.5f, 0); rt.sizeDelta = new Vector2(160, 30);
+            t.alignment = TextAnchor.LowerCenter;
+            rt.anchoredPosition = ToCanvas(screen);
+            t.gameObject.AddComponent<FloatUp>();
+        }
+
+        public void SetLog(IEnumerable<string> lines)
+        {
+            logText.text = string.Join("\n", lines.Reverse().Take(26));
+        }
+
+        public void ShowBanner(string titleText, string text)
+        {
+            bannerTitle.text = titleText; bannerText.text = text; banner.gameObject.SetActive(true);
+            banner.SetAsLastSibling(); tip.SetAsLastSibling();
+        }
+        public void HideBanner() => banner.gameObject.SetActive(false);
+
+        public void ShowTip(string text, Vector2 screen)
+        {
+            if (string.IsNullOrEmpty(text)) { HideTip(); return; }
+            var parts = text.Split('\n');
+            tipText.text = $"<b>{parts[0]}</b>" + (parts.Length > 1 ? "\n" + string.Join("\n", parts.Skip(1)) : "");
+            tip.gameObject.SetActive(true); tip.SetAsLastSibling();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(tip);
+            var p = ToCanvas(screen) + new Vector2(14, -18); var size = tip.rect.size; var R = root.rect.size;
+            if (p.y - size.y < 8) p.y = ToCanvas(screen).y + size.y + 12;
+            p.x = Mathf.Clamp(p.x, 8, R.x - size.x - 8); p.y = Mathf.Clamp(p.y, size.y + 8, R.y - 8);
+            tip.anchoredPosition = p;
+        }
+        public void HideTip() { if (tip != null) tip.gameObject.SetActive(false); }
+
+        /// <summary>The bar height in screen pixels (so the camera can keep the field above it).</summary>
+        public float BarPixels => BarH * (Canvas != null ? Canvas.scaleFactor : 1);
+        public float FramePixels => FrameW * (Canvas != null ? Canvas.scaleFactor : 1);
+
+        Vector2 ToCanvas(Vector2 screen) => screen / (Canvas != null && Canvas.scaleFactor > 0 ? Canvas.scaleFactor : 1);
+
+        // ================================================================ pieces
+        void ActButton(RectTransform parent, ActButton a, bool pressed)
+        {
+            var bg = pressed ? RoleLook.Gold2 : a.Combo ? RoleLook.Hex("#4a3a1e") : BtnBg;
+            var p = Panel(parent, a.Act, bg, pressed ? RoleLook.Hex("#ffe2a0") : a.Combo ? RoleLook.Gold2 : Edge);
+            var v = VBox(p, 0, new RectOffset(9, 9, 4, 5)); Fit(p);
+            var t1 = Label(v, a.Label, 14, pressed ? RoleLook.Hex("#22170d") : BarInk);
+            var t2 = Label(v, a.Sub, 11, pressed ? RoleLook.Hex("#3a2a14") : Soft);
+            var cg = p.gameObject.AddComponent<CanvasGroup>(); cg.alpha = a.On ? 1 : .4f;
+            var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.interactable = a.On;
+            var act = a.Act; b.onClick.AddListener(() => onPress?.Invoke(act));
+            AddTip(p.gameObject, a.Tip + "\n" + (a.On ? a.Sub : "Not right now: " + a.Sub));
+        }
+
+        Text SmallButton(RectTransform parent, string text, Action click, string tipText)
+        {
+            var p = Panel(parent, text, BtnBg, Edge);
+            var v = VBox(p, 0, new RectOffset(9, 9, 5, 6)); Fit(p);
+            var t = Label(v, text, 13, BarInk);
+            var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.onClick.AddListener(() => click?.Invoke());
+            if (tipText != null) AddTip(p.gameObject, tipText);
+            return t;
+        }
+
+        void BigButton(RectTransform parent, string text, Action click)
+        {
+            var p = Panel(parent, text, RoleLook.Gold2, RoleLook.Hex("#8a6416"));
+            var v = VBox(p, 0, new RectOffset(14, 14, 7, 8)); Fit(p);
+            Label(v, text, 15, RoleLook.Hex("#22170d"), FontStyle.Bold);
+            var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.onClick.AddListener(() => click?.Invoke());
+        }
+
+        void AddTip(GameObject go, string text)
+        {
+            var tr = go.AddComponent<EventTrigger>();
+            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+            enter.callback.AddListener(e => ShowTip(text, ((PointerEventData)e).position));
+            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => HideTip());
+            tr.triggers.Add(enter); tr.triggers.Add(exit);
+        }
+
+        void Tag(RectTransform parent, string text, bool good)
+        {
+            var p = Panel(parent, "Tag", RoleLook.Hex("#2a221a"), good ? RoleLook.Hex("#6fa8c8") : TeamB);
+            var v = HBox(p, 0, new RectOffset(5, 5, 1, 2)); Fit(p);
+            Label(v, text, 11, good ? Good : Bad);
+        }
+
+        void Stat(RectTransform parent, string value, string name, bool main)
+        {
+            var p = Panel(parent, name, RoleLook.Hex("#2a221a"), main ? RoleLook.Gold2 : Edge);
+            var v = VBox(p, 0, new RectOffset(4, 4, 2, 3)); Fit(p);
+            v.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+            var a = Label(v, value, 16, BarInk, FontStyle.Bold); a.alignment = TextAnchor.MiddleCenter;
+            var b = Label(v, name, 10, Muted); b.alignment = TextAnchor.MiddleCenter;
+            p.gameObject.AddComponent<LayoutElement>().minWidth = 34;
+        }
+
+        void Pip(RectTransform parent, bool on)
+        {
+            var p = Panel(parent, "Pip", on ? RoleLook.Gold2 : new Color(0, 0, 0, 0), on ? RoleLook.Hex("#ffe2a0") : Muted);
+            Layout(p, 10, 10);
+        }
+
+        void Spacer(RectTransform parent, float w) { var s = Box(parent, "Gap", null); Layout(s, w, 1); }
+
+        RectTransform Section(RectTransform parent, string head, float width) => Section(parent, head, width, out _);
+
+        RectTransform Section(RectTransform parent, string head, float width, out RectTransform headRow)
+        {
+            var s = Box(parent, head, null);
+            var lg = s.gameObject.AddComponent<VerticalLayoutGroup>();
+            lg.padding = new RectOffset(12, 12, 6, 6); lg.spacing = 5; lg.childAlignment = TextAnchor.MiddleLeft;
+            lg.childControlWidth = true; lg.childControlHeight = true; lg.childForceExpandWidth = false; lg.childForceExpandHeight = false;
+            var le = s.gameObject.AddComponent<LayoutElement>(); if (width > 0) le.preferredWidth = width;
+            var line = Box(s, "Divider", Color.black); line.anchorMin = new Vector2(1, 0); line.anchorMax = new Vector2(1, 1); line.pivot = new Vector2(1, .5f); line.sizeDelta = new Vector2(2, 0);
+            line.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            headRow = HBox(s, 0, new RectOffset(0, 0, 0, 0));
+            headRow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
+            Label(headRow, head.ToUpperInvariant(), 11, Muted);
+            return s;
+        }
+
+        // ================================================================ uGUI helpers
+        static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
+
+        static void Clear(RectTransform t) { for (int i = t.childCount - 1; i >= 0; i--) { var c = t.GetChild(i).gameObject; c.SetActive(false); if (Application.isPlaying) Destroy(c); else DestroyImmediate(c); } }
+
+        static RectTransform Box(Transform parent, string name, Color? color)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            if (color.HasValue) { var img = go.AddComponent<Image>(); img.color = color.Value; }
+            return (RectTransform)go.transform;
+        }
+
+        /// <summary>A filled box with a 1-px edge.</summary>
+        static RectTransform Panel(Transform parent, string name, Color fill, Color edge)
+        {
+            var p = Box(parent, name, fill);
+            var e = Outline(p, "Edge", 1, edge);
+            e.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            return p;
+        }
+
+        /// <summary>A hollow rectangle: four strips of the given width, inset from the parent's edges.</summary>
+        static RectTransform Outline(RectTransform parent, string name, float width, Color color, float inset = 0)
+        {
+            var e = Box(parent, name, null); Stretch(e, inset, inset, inset, inset);
+            void Strip(Vector2 aMin, Vector2 aMax, Vector2 offMin, Vector2 offMax)
+            {
+                var s = Box(e, "Strip", color); s.anchorMin = aMin; s.anchorMax = aMax; s.offsetMin = offMin; s.offsetMax = offMax;
+                s.GetComponent<Image>().raycastTarget = false;
+            }
+            Strip(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -width), Vector2.zero);          // top
+            Strip(new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, width));           // bottom
+            Strip(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, width), new Vector2(width, -width)); // left
+            Strip(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-width, width), new Vector2(0, -width)); // right
+            return e;
+        }
+
+        static void Tint(RectTransform outline, Color c) { foreach (var i in outline.GetComponentsInChildren<Image>(true)) i.color = c; }
+
+        static void Stretch(RectTransform r, float left, float bottom, float right, float top)
+        {
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = new Vector2(left, bottom); r.offsetMax = new Vector2(-right, -top);
+        }
+
+        static void Place(RectTransform r, float x, float y, float w, float h)
+        {
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, 1); r.anchoredPosition = new Vector2(x, y); r.sizeDelta = new Vector2(w, h);
+        }
+
+        static void Layout(RectTransform r, float w, float h)
+        {
+            var le = r.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = le.minWidth = w; le.preferredHeight = le.minHeight = h;
+        }
+
+        static void Fit(RectTransform r)
+        {
+            var f = r.gameObject.GetComponent<ContentSizeFitter>() ?? r.gameObject.AddComponent<ContentSizeFitter>();
+            f.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var lg = r.GetComponent<HorizontalOrVerticalLayoutGroup>();
+            if (lg == null)
+            {   // a panel whose content is one child layout: let the panel lay it out
+                var v = r.gameObject.AddComponent<VerticalLayoutGroup>(); v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = v.childForceExpandHeight = false;
+            }
+        }
+
+        static RectTransform VBox(Transform parent, float spacing, RectOffset pad)
+        {
+            var r = Box(parent, "V", null);
+            var lg = r.gameObject.AddComponent<VerticalLayoutGroup>(); lg.spacing = spacing; lg.padding = pad;
+            lg.childControlWidth = true; lg.childControlHeight = true; lg.childForceExpandWidth = false; lg.childForceExpandHeight = false;
+            r.gameObject.AddComponent<LayoutElement>();
+            return r;
+        }
+
+        static RectTransform HBox(Transform parent, float spacing, RectOffset pad)
+        {
+            var r = Box(parent, "H", null);
+            var lg = r.gameObject.AddComponent<HorizontalLayoutGroup>(); lg.spacing = spacing; lg.padding = pad;
+            lg.childControlWidth = true; lg.childControlHeight = true; lg.childForceExpandWidth = false; lg.childForceExpandHeight = false;
+            lg.childAlignment = TextAnchor.MiddleLeft;
+            return r;
+        }
+
+        /// <summary>A wrapping row (buttons, tags) with a fixed width.</summary>
+        RectTransform Flow(Transform parent, float width)
+        {
+            var r = Box(parent, "Flow", null);
+            var fl = r.gameObject.AddComponent<FlowLayout>(); fl.spacing = 5; fl.width = width;
+            return r;
+        }
+
+        Text Label(Transform parent, string text, int size, Color color, FontStyle style = FontStyle.Normal)
+        {
+            var go = new GameObject("Text", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var t = go.AddComponent<Text>(); t.font = font; t.fontSize = size; t.color = color; t.fontStyle = style; t.text = text;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;
+            t.alignment = TextAnchor.MiddleLeft;
+            go.AddComponent<LayoutElement>();
+            return t;
+        }
+
+        static void Wrap(Text t, float width)
+        {
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            var le = t.GetComponent<LayoutElement>(); le.preferredWidth = width;
+        }
+    }
+
+    /// <summary>Lays children out left to right, wrapping at a fixed width (like CSS flex-wrap).</summary>
+    [RequireComponent(typeof(RectTransform))]
+    public sealed class FlowLayout : UIBehaviour, ILayoutElement, ILayoutGroup
+    {
+        public float spacing = 5, width = 400;
+        float height;
+
+        public float minWidth => width; public float preferredWidth => width; public float flexibleWidth => 0;
+        public float minHeight => height; public float preferredHeight => height; public float flexibleHeight => 0;
+        public float maxWidth => width; public float maxHeight => height;
+        public int layoutPriority => 1;
+
+        public void CalculateLayoutInputHorizontal() { }
+        public void CalculateLayoutInputVertical() => Arrange(false);
+        public void SetLayoutHorizontal() { }
+        public void SetLayoutVertical() => Arrange(true);
+
+        void OnTransformChildrenChanged() => LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
+
+        void Arrange(bool set)
+        {
+            float x = 0, y = 0, rowH = 0;
+            foreach (RectTransform c in transform)
+            {
+                if (!c.gameObject.activeSelf) continue;
+                float w = LayoutUtility.GetPreferredWidth(c), h = LayoutUtility.GetPreferredHeight(c);
+                if (x > 0 && x + w > width) { x = 0; y += rowH + spacing; rowH = 0; }
+                if (set)
+                {
+                    c.anchorMin = c.anchorMax = c.pivot = new Vector2(0, 1);
+                    c.sizeDelta = new Vector2(w, h); c.anchoredPosition = new Vector2(x, -y);
+                }
+                x += w + spacing; rowH = Mathf.Max(rowH, h);
+            }
+            height = y + rowH;
+        }
+    }
+
+    /// <summary>Floating numbers: rise and fade, then go.</summary>
+    public sealed class FloatUp : MonoBehaviour
+    {
+        float t;
+        void Update()
+        {
+            t += Time.deltaTime;
+            transform.localPosition += Vector3.up * 30 * Time.deltaTime;
+            var g = GetComponent<Graphic>(); var c = g.color; c.a = Mathf.Clamp01(2.2f - t * 1.6f); g.color = c;
+            if (t > 1.4f) Destroy(gameObject);
+        }
+    }
+}
