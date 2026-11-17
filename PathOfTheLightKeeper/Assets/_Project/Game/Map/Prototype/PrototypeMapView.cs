@@ -108,7 +108,8 @@ namespace LightKeeper.Game.Map.Prototype
                     case 'R': Rock(P, x, y); break;
                     case 'F':
                         var mate = Grid.Neighbors(it.h).Where(n => Map.rows[n.R][n.C] == 'F').Select(n => (Hex?)n).FirstOrDefault();
-                        if (mate.HasValue) FenceLine(P, ctr, Center(mate.Value), it.h.C < mate.Value.C);
+                        if (mate.HasValue) FenceLine(P, new Vector2(x, y), Center(mate.Value) - new Vector2(0, y < ctr.y ? 7 : 0),
+                            (it.h.C, it.h.R).CompareTo((mate.Value.C, mate.Value.R)) < 0);
                         else Fence(P, x, y);
                         break;
                     case 'A': case 'B': StartRing(P, x, y, it.prop == 'A' ? "#c9922c" : "#b5462a"); break;
