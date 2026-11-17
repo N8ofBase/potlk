@@ -24,7 +24,11 @@ The script reads the hex code out of the HTML by its section markers, so rerun i
    plays them with `CpuAi` and must match line for line. Keep the arithmetic in the prototype's order (floating-point
    sums decide ties) and keep sorts stable (LINQ OrderBy, like JS sort). Fade Strike's vanish uses the full spotVal;
    only the fixed-policy bouts use `Bout.SimpleSpotValue`.
-5. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
+5. **Dialog**: `tools/make_dialog_data.mjs` reads every talk tree out of castle-comet.html into `Data/Dialog/castle-comet.json` and runs the
+   prototype's dialog engine (openTalk, pickAnswer, chooseStyle, route, advance) on 300 seeded walks with a stubbed page
+   (`dialog.json`). `DialogParityTests` replays them with `DialogRunner`: every line, answer list, Charm roll, message and
+   exit must match. The one `pre()` function (Treywind's Cecil line) is kept as data: `{ flag, once, go }`.
+6. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
    `prototypes/sim/report-test2.txt` (the adopted rules). Port `data.mjs` and `sim.mjs` call for call: the order of
    `d()` calls is part of the result.
 
