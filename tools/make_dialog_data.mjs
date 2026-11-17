@@ -63,6 +63,10 @@ for (const [who, nodes] of Object.entries(data.TALK)) {
     trees[who][key] = n;
   }
 }
+// Who the castle folk are (CAST), for portraits: Lifeform and Role. The cloaks and hats are baked into cast-<id> sprites.
+const castBlock = (() => { const i = html.indexOf('const CAST = {'); return i < 0 ? '' : html.slice(i, html.indexOf('};', i)); })();
+const cast = Object.fromEntries([...castBlock.matchAll(/(\w+):\s*\{ lf: "(\w+)", role: "([\w ]+)"/g)].map(m => [m[1], { lf: m[2], role: m[3] }]));
+if (Object.keys(cast).length < 5) throw new Error('CAST not found');
 const lifeformLines = Object.fromEntries(Object.entries(data.LIFEFORMS).map(([k, v]) => [k, v.line]));
 const STYLES = ['Serious', 'Silly', 'Shy', 'Smug'];
 const blurbs = /const blurb = (\{[^}]*\})/.exec(engine);
@@ -72,6 +76,7 @@ const out = {
   styles: STYLES,
   styleBlurbs: blurbs ? new Function('return ' + blurbs[1])() : {},
   people: data.PEOPLE,
+  cast,
   perks: data.PERKS,
   lifeformLines,
   trees,

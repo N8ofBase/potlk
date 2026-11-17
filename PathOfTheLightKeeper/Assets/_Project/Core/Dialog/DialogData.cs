@@ -40,13 +40,22 @@ namespace LightKeeper.Core.Dialog
         public DialogPre Pre;
     }
 
-    public sealed class Person { public string Name = "", Role = ""; }
+    public sealed class Person
+    {
+        public string Name = "", Role = "";
+        /// <summary>The portrait background color (the prototype's hue).</summary>
+        public string Hue = "#4a3c2b";
+    }
+
+    /// <summary>One of the castle folk as drawn (the prototype's CAST): Lifeform and Role. Art: Keepers/cast-&lt;id&gt;.</summary>
+    public sealed class CastMember { public string Lifeform, Role; }
 
     /// <summary>Every talk tree, the beings who talk, and the words the runner needs. Read from Data/Dialog/*.json.</summary>
     public sealed class DialogData
     {
         public readonly Dictionary<string, Dictionary<string, DialogNode>> Trees = new Dictionary<string, Dictionary<string, DialogNode>>();
         public readonly Dictionary<string, Person> People = new Dictionary<string, Person>();
+        public readonly Dictionary<string, CastMember> Cast = new Dictionary<string, CastMember>();
         /// <summary>What warming each being up gives you, said once.</summary>
         public readonly Dictionary<string, string> Perks = new Dictionary<string, string>();
         /// <summary>Each Lifeform's line for {LF} in the text.</summary>
@@ -65,7 +74,8 @@ namespace LightKeeper.Core.Dialog
             foreach (var kv in DOr(root, "styleBlurbs")) d.StyleBlurbs[kv.Key] = (string)kv.Value;
             foreach (var kv in DOr(root, "perks")) d.Perks[kv.Key] = (string)kv.Value;
             foreach (var kv in DOr(root, "lifeformLines")) d.LifeformLines[kv.Key] = (string)kv.Value;
-            foreach (var kv in DOr(root, "people")) { var p = D(kv.Value); d.People[kv.Key] = new Person { Name = S(p, "name") ?? "", Role = S(p, "role") ?? "" }; }
+            foreach (var kv in DOr(root, "people")) { var p = D(kv.Value); d.People[kv.Key] = new Person { Name = S(p, "name") ?? "", Role = S(p, "role") ?? "", Hue = S(p, "hue") ?? "#4a3c2b" }; }
+            foreach (var kv in DOr(root, "cast")) { var c = D(kv.Value); d.Cast[kv.Key] = new CastMember { Lifeform = S(c, "lf"), Role = S(c, "role") }; }
             foreach (var tree in D(root["trees"]))
             {
                 var nodes = new Dictionary<string, DialogNode>();

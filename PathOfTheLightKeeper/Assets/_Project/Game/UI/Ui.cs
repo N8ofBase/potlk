@@ -1,0 +1,157 @@
+using System;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace LightKeeper.Game.UI
+{
+    /// <summary>Small uGUI building helpers for screens built in code (boxes, labels, layouts, outlines, gradients).</summary>
+    public static class Ui
+    {
+        static Font font;
+        public static Font Font => font != null ? font : (font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+
+        public static Color Hex(string h, float a = 1) { ColorUtility.TryParseHtmlString(h, out var c); c.a *= a; return c; }
+
+        public static void Kill(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
+
+        public static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) { var c = t.GetChild(i).gameObject; c.SetActive(false); Kill(c); } }
+
+        /// <summary>A Screen Space - Camera canvas scaled from 1536 x 864, plus an EventSystem if there is none.</summary>
+        public static Canvas MakeCanvas(string name, Camera cam, int order)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var c = go.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1; c.sortingOrder = order;
+            var s = go.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1536, 864); s.matchWidthOrHeight = .5f;
+            go.AddComponent<GraphicRaycaster>();
+            if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() == null)
+            {
+                var es = new GameObject("EventSystem"); es.AddComponent<EventSystem>(); es.AddComponent<InputSystemUIInputModule>();
+            }
+            return c;
+        }
+
+        public static RectTransform Box(Transform parent, string name, Color? color = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            if (color.HasValue) { var img = go.AddComponent<Image>(); img.color = color.Value; }
+            return (RectTransform)go.transform;
+        }
+
+        public static void Stretch(RectTransform r, float left = 0, float bottom = 0, float right = 0, float top = 0)
+        {
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = new Vector2(left, bottom); r.offsetMax = new Vector2(-right, -top);
+        }
+
+        public static void Pin(RectTransform r, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            r.anchorMin = r.anchorMax = r.pivot = anchor; r.anchoredPosition = pos; r.sizeDelta = size;
+        }
+
+        public static LayoutElement Size(Component c, float w = -1, float h = -1)
+        {
+            var le = c.GetComponent<LayoutElement>() ?? c.gameObject.AddComponent<LayoutElement>();
+            if (w >= 0) le.preferredWidth = le.minWidth = w;
+            if (h >= 0) le.preferredHeight = le.minHeight = h;
+            return le;
+        }
+
+        /// <summary>A hollow rectangle: four strips, inset from the parent's edges.</summary>
+        public static RectTransform Outline(Transform parent, float width, Color color, float inset = 0)
+        {
+            var e = Box(parent, "Edge"); Stretch(e, inset, inset, inset, inset);
+            e.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            void Strip(Vector2 aMin, Vector2 aMax, Vector2 offMin, Vector2 offMax)
+            {
+                var s = Box(e, "Strip", color); s.anchorMin = aMin; s.anchorMax = aMax; s.offsetMin = offMin; s.offsetMax = offMax;
+                s.GetComponent<Image>().raycastTarget = false;
+            }
+            Strip(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -width), Vector2.zero);
+            Strip(new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, width));
+            Strip(new Vector2(0, 0), new Vector2(0, 1), new Vector2(0, width), new Vector2(width, -width));
+            Strip(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-width, width), new Vector2(0, -width));
+            return e;
+        }
+
+        public static void Tint(RectTransform outline, Color c) { foreach (var i in outline.GetComponentsInChildren<Image>(true)) i.color = c; }
+
+        public static RectTransform VBox(Transform parent, float spacing, RectOffset pad, TextAnchor align = TextAnchor.UpperLeft, bool expandWidth = false)
+        {
+            var r = Box(parent, "V");
+            var lg = r.gameObject.AddComponent<VerticalLayoutGroup>(); lg.spacing = spacing; lg.padding = pad; lg.childAlignment = align;
+            lg.childControlWidth = lg.childControlHeight = true; lg.childForceExpandWidth = expandWidth; lg.childForceExpandHeight = false;
+            return r;
+        }
+
+        public static RectTransform HBox(Transform parent, float spacing, RectOffset pad, TextAnchor align = TextAnchor.MiddleLeft)
+        {
+            var r = Box(parent, "H");
+            var lg = r.gameObject.AddComponent<HorizontalLayoutGroup>(); lg.spacing = spacing; lg.padding = pad; lg.childAlignment = align;
+            lg.childControlWidth = lg.childControlHeight = true; lg.childForceExpandWidth = lg.childForceExpandHeight = false;
+            return r;
+        }
+
+        public static void Fit(Component c, bool w = true, bool h = true)
+        {
+            var f = c.GetComponent<ContentSizeFitter>() ?? c.gameObject.AddComponent<ContentSizeFitter>();
+            f.horizontalFit = w ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+            f.verticalFit = h ? ContentSizeFitter.FitMode.PreferredSize : ContentSizeFitter.FitMode.Unconstrained;
+        }
+
+        public static Text Label(Transform parent, string text, int size, Color color, FontStyle style = FontStyle.Normal, TextAnchor align = TextAnchor.UpperLeft)
+        {
+            var go = new GameObject("Text", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var t = go.AddComponent<Text>(); t.font = Font; t.fontSize = size; t.color = color; t.fontStyle = style; t.text = text;
+            t.alignment = align; t.supportRichText = true; t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Overflow;
+            return t;
+        }
+
+        /// <summary>A clickable filled box with an edge; content goes in the returned box (a padded row).</summary>
+        public static (RectTransform box, RectTransform content, Button button) Button(Transform parent, string name, Color fill, Color edge, Action click, RectOffset pad = null)
+        {
+            var b = Box(parent, name, fill);
+            Outline(b, 1, edge);
+            var content = HBox(b, 6, pad ?? new RectOffset(10, 10, 6, 7)); Stretch(content);
+            var lg = b.gameObject.AddComponent<HorizontalLayoutGroup>(); lg.childControlWidth = lg.childControlHeight = true; lg.childForceExpandWidth = true; lg.childForceExpandHeight = false;
+            var btn = b.gameObject.AddComponent<Button>(); btn.targetGraphic = b.GetComponent<Image>();
+            if (click != null) btn.onClick.AddListener(() => click());
+            return (b, content, btn);
+        }
+
+        /// <summary>A soft radial gradient (the prototype's portrait backgrounds: a color at 50% 35%, fading to dark).</summary>
+        public static Texture2D Radial(Color inner, Color outer, float cx = .5f, float cy = .35f, int n = 64)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Radial" };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + .5f) / n - cx, dy = 1 - (y + .5f) / n - cy, d = Mathf.Sqrt(dx * dx + dy * dy) / .75f;
+                    px[y * n + x] = Color.Lerp(inner, outer, Mathf.Clamp01(d));
+                }
+            t.SetPixels(px); t.Apply();
+            return t;
+        }
+
+        /// <summary>A vertical two-color gradient (parchment, stone).</summary>
+        public static Texture2D Vertical(Color top, Color bottom, int n = 32)
+        {
+            var t = new Texture2D(1, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Vertical" };
+            for (int y = 0; y < n; y++) t.SetPixel(0, y, Color.Lerp(bottom, top, y / (n - 1f)));
+            t.Apply();
+            return t;
+        }
+
+        public static RawImage Raw(Transform parent, string name, Texture tex)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(RawImage));
+            go.transform.SetParent(parent, false);
+            var r = go.GetComponent<RawImage>(); r.texture = tex; r.raycastTarget = false;
+            return r;
+        }
+    }
+}

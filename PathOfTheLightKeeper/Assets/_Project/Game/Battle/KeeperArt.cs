@@ -25,5 +25,16 @@ namespace LightKeeper.Game.Battle
         }
 
         public static Sprite Get(KeeperSpec sp) => Get(sp.Lifeform, sp.Role, sp.Skin);
+
+        /// <summary>One of the castle folk (Bruxanna, Wexler, Shnee...), baked from the prototype's CAST as cast-&lt;id&gt;.</summary>
+        public static Sprite Cast(string id)
+        {
+            var name = "cast-" + id;
+            if (cache.TryGetValue(name, out var s) && s != null) return s;
+            s = Resources.Load<Sprite>("Keepers/" + name);
+            if (s == null) Debug.LogWarning("No cast sprite " + name + ". Rebake with tools/make_keeper_sprites.mjs --cast-only.");
+            cache[name] = s;
+            return s;
+        }
     }
 }

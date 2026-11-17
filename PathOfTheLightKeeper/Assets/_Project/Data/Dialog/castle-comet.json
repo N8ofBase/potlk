@@ -87,6 +87,44 @@
    "letter": "S"
   }
  },
+ "cast": {
+  "bruxanna": {
+   "lf": "Melkin",
+   "role": "Soul Seer"
+  },
+  "wexler": {
+   "lf": "Dimoneesh",
+   "role": "Soul Seer"
+  },
+  "shnee": {
+   "lf": "Leyf",
+   "role": "Brawler"
+  },
+  "faux": {
+   "lf": "Lizerus",
+   "role": "Maverick"
+  },
+  "treywind": {
+   "lf": "Sapien",
+   "role": "Brawler"
+  },
+  "georgia": {
+   "lf": "Lizerus",
+   "role": "Champion"
+  },
+  "tata": {
+   "lf": "Sapien",
+   "role": "Maverick"
+  },
+  "meya": {
+   "lf": "Dimoneesh",
+   "role": "Soul Seer"
+  },
+  "sloan": {
+   "lf": "Leyf",
+   "role": "Soul Seer"
+  }
+ },
  "perks": {
   "bruxanna": "Bruxanna gives you a jar of Tar Oil she was saving.",
   "wexler": "Wexler shares his notes with you.",

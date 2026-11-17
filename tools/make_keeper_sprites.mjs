@@ -18,6 +18,11 @@ const cut = (a, b) => { const i = html.indexOf(a), j = html.indexOf(b, i); if (i
 const draw = cut('function shade(c,f)', '/* ---------- classic character art');
 const looks = ['const SKIN =', 'const ROLE_LOOK =', 'const LF_COLORS=', 'const FOLK_CLOTH=', 'const SIZE ='].map(k => html.split('\n').find(l => l.startsWith(k)));
 if (looks.some(l => !l)) throw new Error('look tables not found');
+// The castle folk (CAST: Bruxanna, Wexler, Shnee, Faux, Treywind...) with their hats, specs and aprons, baked as cast-<id>.
+const castBits = ['const crown', 'const specs', 'const strawHat', 'const bandana', 'const apron'].map(k => html.split('\n').find(l => l.startsWith(k)));
+const castAt = html.indexOf('const CAST = {'), castCode = castAt < 0 ? null : html.slice(castAt, html.indexOf('};', castAt) + 2);
+if (castBits.some(l => !l) || !castCode) throw new Error('CAST not found');
+const castOnly = process.argv.includes('--cast-only');
 
 // Figure box in drawing units: x -55..55, y -128..8 (feet at y=0). 4 px per unit.
 const PX = 4, X0 = -55, Y0 = -128, W = 110, H = 136;
@@ -30,16 +35,20 @@ const page = `<!doctype html><html><head><meta charset="utf-8"><title>Keeper Spr
 <script>
 ${draw}
 ${looks.join('\n')}
+${castBits.join('\n')}
+${castCode}
 const jobs = [];
 for (const lf of Object.keys(SKIN)) LF_COLORS[lf].forEach((skin, i) => {
   for (const role of Object.keys(ROLE_LOOK)) jobs.push({ name: ${JSON.stringify('')} + slug(lf) + '-' + slug(role) + '-' + i, L: { lf, role, skin, cloak: ROLE_LOOK[role], size: SIZE(lf) } });
   jobs.push({ name: slug(lf) + '-folk-' + i, L: { lf, role: 'Folk', skin, cloak: FOLK_CLOTH[lf], size: SIZE(lf) } });
 });
+for (const [id, c] of Object.entries(CAST)) jobs.push({ name: 'cast-' + id, L: { lf: c.lf, role: c.role, skin: SKIN[c.lf], cloak: c.cloak, size: SIZE(c.lf) }, opt: { extra: c.extra, noProp: c.noProp } });
+if (${castOnly}) jobs.splice(0, jobs.length, ...jobs.filter(j => j.name.startsWith('cast-')));
 function slug(s) { return s.toLowerCase().replace(/\\s+/g, '-'); }
 (async () => {
   let n = 0;
   for (const j of jobs) {
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0} ${Y0} ${W} ${H}" width="${W * PX}" height="${H * PX}">' + charSVG(j.L) + '</svg>';
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="${X0} ${Y0} ${W} ${H}" width="${W * PX}" height="${H * PX}">' + charSVG(j.L, j.opt || {}) + '</svg>';
     const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
     const c = document.createElement('canvas'); c.width = ${W * PX}; c.height = ${H * PX};
     c.getContext('2d').drawImage(img, 0, 0);
