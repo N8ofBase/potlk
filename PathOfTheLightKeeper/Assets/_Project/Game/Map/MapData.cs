@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using LightKeeper.Core.Dice;
 using LightKeeper.Core.Grid;
 using UnityEngine;
 
@@ -30,6 +31,29 @@ namespace LightKeeper.Game.Map
         }
 
         public HexGrid ToGrid() => new HexGrid(rows);
+
+        /// <summary>A freshly rolled field (Core MapGenerator). seed 0 rolls a new one; usedSeed replays it.</summary>
+        public static MapData Roll(int seed, out int usedSeed)
+        {
+            usedSeed = seed != 0 ? seed : (Environment.TickCount ^ Guid.NewGuid().GetHashCode()) | 1;
+            var g = MapGenerator.Generate(new Mulberry32Dice(usedSeed));
+            HexCoord C(Hex h) => new HexCoord { c = h.C, r = h.R };
+            return new MapData
+            {
+                id = "random-" + usedSeed, name = "Sparring Field", rows = g.Rows,
+                startA = Array.ConvertAll(g.StartA, C), startB = Array.ConvertAll(g.StartB, C),
+            };
+        }
+
+        /// <summary>The map a view should draw: a rolled one when random is on, otherwise the JSON file.</summary>
+        public static MapData Load(bool random, int seed, TextAsset json, out int usedSeed)
+        {
+            usedSeed = 0;
+            if (!random && json != null) return FromJson(json.text);
+            var m = Roll(seed, out usedSeed);
+            Debug.Log($"[Map] rolled a new field, seed {usedSeed} (type it into Seed to get this map again)");
+            return m;
+        }
 
         public IEnumerable<Hex> Starts(bool teamA)
         {

@@ -15,6 +15,11 @@ namespace LightKeeper.Game.Map.Prototype
     public sealed class PrototypeMapView : MonoBehaviour
     {
         public TextAsset mapJson;
+        [Tooltip("Roll a new field each time the map is built (every Play). Off: draw Map Json.")]
+        public bool randomMap = true;
+        [Tooltip("0 = a new field each time. Any other number always rolls the same field (the Console prints each seed).")]
+        public int seed;
+        public int LastSeed { get; private set; }
         public bool buildOnAwake = true;
         [Tooltip("Show team rings on the start hexes (units aren't ported yet).")]
         public bool showStarts = true;
@@ -53,7 +58,7 @@ namespace LightKeeper.Game.Map.Prototype
         [ContextMenu("Build")]
         public void Build()
         {
-            Map = MapData.FromJson(mapJson.text);
+            Map = MapData.Load(randomMap, seed, mapJson, out var used); LastSeed = used;
             Grid = Map.ToGrid();
             var P = new SvgPainter();
 
@@ -101,7 +106,11 @@ namespace LightKeeper.Game.Map.Prototype
                 {
                     case 'T': Tree(P, x, y); break;
                     case 'R': Rock(P, x, y); break;
-                    case 'F': Fence(P, x, y); break;
+                    case 'F':
+                        var mate = Grid.Neighbors(it.h).Where(n => Map.rows[n.R][n.C] == 'F').Select(n => (Hex?)n).FirstOrDefault();
+                        if (mate.HasValue) FenceLine(P, ctr, Center(mate.Value), it.h.C < mate.Value.C);
+                        else Fence(P, x, y);
+                        break;
                     case 'A': case 'B': StartRing(P, x, y, it.prop == 'A' ? "#c9922c" : "#b5462a"); break;
                 }
             }
@@ -135,6 +144,25 @@ namespace LightKeeper.Game.Map.Prototype
             P.Rect(x - 19, y - 13, 38, 4, rail, Ink, 1);
             P.Rect(x - 19, y - 5, 38, 4, rail, Ink, 1);
             foreach (var dx in new[] { -14f, 0f, 14f }) P.Rect(x + dx - 2.5f, y - 18, 5, 22, post, Ink, 1);
+        }
+
+        /// <summary>
+        /// One piece of a fence that runs on to the next fence hex: the prototype's rails and posts, turned to point at
+        /// the neighbor and reaching half way to it, so the two pieces draw as one unbroken fence line.
+        /// </summary>
+        static void FenceLine(SvgPainter P, Vector2 p, Vector2 q, bool midPost)
+        {
+            var rail = SvgPainter.Hex("#9a7444"); var post = SvgPainter.Hex("#7a5630");
+            var half = (q - p) / 2; var a = p - half; var b = p + half;
+            foreach (var dy in new[] { -11f, -3f })
+            {
+                var o = new Vector2(0, dy);
+                P.Segment(a + o, b + o, 6, Ink);
+                P.Segment(a + o, b + o, 4, rail);
+            }
+            void Post(Vector2 at) => P.Rect(at.x - 2.5f, at.y - 18, 5, 22, post, Ink, 1);
+            Post(a); Post(p);
+            if (midPost) Post(b);
         }
 
         static void StartRing(SvgPainter P, float x, float y, string team)

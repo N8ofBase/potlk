@@ -7,6 +7,7 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 | Name | Crit Quest | Path of the Light Keeper, "A tale on Talus", Mandala Crest logo |
 | Castle Comet | 20 Corridors | A ring or hall that grows as you restore it. Teleportation crystals stand in a centered ring in the Courtyard. |
 | Inspire / Talk action on the map | An Inspire or Talk action in battle | Removed. 0 Life means the being is inspired and gives up. |
+| Battle maps | One fixed Sparring Field | A new mirror-fair field is rolled for each bout: exactly 2 Fence hexes a side, joined in one line; the Dry Creek in one connected stream; no Keeper starts on or next to a Tree (N8, Nov 17). Unity: `MapGenerator`. |
 | Abilities | Big lists in Ability trees | Use **02-abilities-current-N8-picks.md** (N8's Y/N calls, Nov 11). Each Focus slot at levels 1 and 3 offers 2 approved choices; the player picks 1. |
 | Role branches | Free picks | Each Role has 3 Focuses (branches); pick 1 ability from the 2 to 3 in your branch per slot. |
 | Removed moves | Help, Shove, Hide, Lifeform moves | Removed. |

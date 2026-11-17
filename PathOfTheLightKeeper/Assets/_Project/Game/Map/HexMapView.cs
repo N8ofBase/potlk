@@ -15,6 +15,11 @@ namespace LightKeeper.Game.Map
     public sealed class HexMapView : MonoBehaviour
     {
         public TextAsset mapJson;
+        [Tooltip("Roll a new field each time the map is built (every Play). Off: draw Map Json.")]
+        public bool randomMap = true;
+        [Tooltip("0 = a new field each time. Any other number always rolls the same field (the Console prints each seed).")]
+        public int seed;
+        public int LastSeed { get; private set; }
         public TerrainPalette palette;
         public Tilemap ground;
         [Tooltip("Parent for decor and start markers (sorted by y with the tiles).")]
@@ -46,7 +51,7 @@ namespace LightKeeper.Game.Map
         [ContextMenu("Build")]
         public void Build()
         {
-            Map = MapData.FromJson(mapJson.text);
+            Map = MapData.Load(randomMap, seed, mapJson, out var used); LastSeed = used;
             Grid = Map.ToGrid();
 
             ground.ClearAllTiles();
