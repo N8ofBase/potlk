@@ -7,7 +7,7 @@ Unity C# port of the HTML and Godot prototypes. **Read `.claude/skills/path-of-t
 - **Assemblies**: `LightKeeper.Core` (pure C#, no UnityEngine: HexGrid, dice, rules), `LightKeeper.Core.Tests` (edit-mode NUnit), `LightKeeper.Game` (MonoBehaviours, view, UI).
 - **Asset Store packs**: on disk, not in git. Copy art you use into `Assets/_Project/Art/`; see `docs/asset-packs.md` (also lists the Unity 6.6 compile fixes made to the packs).
 - **Maps**: `Data/Maps/*.json` drawn by `Game/Map/HexMapView` with the painted hexes; rebuild with Light Keeper → Build Sparring Map. See `docs/asset-packs.md`.
-- **Port order**: HexGrid ✅ → dice ✅ (20 edit-mode tests pass) → battle rules and C&E → CPU AI → dialog runner → screens. Each step green before the next.
+- **Port order**: HexGrid ✅ → dice ✅ → battle rules and C&E ✅ (23 edit-mode tests pass) → CPU AI → dialog runner → screens. Each step green before the next.
 
 ## Tests
 From the repo root in PowerShell, with the Editor **closed**:
@@ -16,9 +16,16 @@ $unity = "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe"
 & $unity -batchmode -projectPath .\PathOfTheLightKeeper -runTests -testPlatform EditMode -testResults .\TestResults\editmode.xml -logFile .\TestResults\editmode.log
 ```
 Exit code 0 = pass. With the Editor open: Window → General → Test Runner → EditMode → Run All.
+Without the Editor or a license (batch mode needs Unity Hub signed in), run the same tests with Unity's bundled .NET:
+```powershell
+& "C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Data\DotNetSdk\dotnet.exe" run -c Release --project tools/core-tests
+```
 
-Parity fixtures (`Core.Tests/Fixtures/hex.json`, `rng.json`) come from the prototypes. Regenerate when the prototype changes:
+Parity fixtures (`Core.Tests/Fixtures/*.json`) and the rules data (`Data/Rules/rules.json`) come from the prototypes. Regenerate all three when the prototype changes:
 ```
 node tools/make_parity_fixtures.mjs .claude/skills/path-of-the-light-keeper/prototypes/html/hex-3v3.html PathOfTheLightKeeper/Assets/_Project/Core.Tests/Fixtures
+node tools/make_battle_fixtures.mjs .claude/skills/path-of-the-light-keeper/prototypes/html/hex-3v3.html PathOfTheLightKeeper/Assets/_Project/Core.Tests/Fixtures
+node tools/make_rules_data.mjs .claude/skills/path-of-the-light-keeper/prototypes/html/hex-3v3.html PathOfTheLightKeeper/Assets/_Project/Data/Rules/rules.json
 ```
+The battle fixtures run the prototype's own combat code with seeded dice and a fixed policy; `BattleParityTests` plays the same bouts in C# and compares every log line.
 Never edit fixtures or prototypes to make a test pass: the C# is wrong until proven otherwise.

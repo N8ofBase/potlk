@@ -9,6 +9,8 @@ namespace LightKeeper.Core.Dice
     {
         /// <summary>1..sides.</summary>
         int Roll(int sides);
+        /// <summary>A double in [0, 1) (used for small tiebreaks, like initiative).</summary>
+        double Next();
     }
 
     /// <summary>NdS, like the prototype's [n, d] pairs (e.g. [2, 8] is 2d8).</summary>

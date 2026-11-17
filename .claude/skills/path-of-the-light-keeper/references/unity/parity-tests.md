@@ -15,7 +15,11 @@ The script reads the hex code out of the HTML by its section markers, so rerun i
 1. **HexGrid**: every `toCube`, `neighbors`, `dist`, `line`, `sight` and reach entry in hex.json.
 2. **Dice**: `Mulberry32Dice(20261110)` reproduces rng.json, and `D20` follows the prototype's d20(), strike() and doTalk()
    (an attack must beat Defense, a check must meet the DC, Lucky then Curse then Bless).
-3. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
+3. **Battle rules**: `tools/make_battle_fixtures.mjs` runs hex-3v3.html's own combat code in Node (DOM and timing stubbed,
+   Math.random swapped for mulberry32) and plays 100 bouts with a fixed policy. `BattleParityTests` plays the same bouts
+   with `Bout` and must write the same log lines, winners, rounds, Life and spots. It also checks `buildUnit` for all
+   1,200 builds. The rules data (`Data/Rules/rules.json`) is read out of the prototype by `tools/make_rules_data.mjs`.
+4. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
    `prototypes/sim/report-test2.txt` (the adopted rules). Port `data.mjs` and `sim.mjs` call for call: the order of
    `d()` calls is part of the result.
 

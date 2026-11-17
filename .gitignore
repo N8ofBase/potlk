@@ -41,3 +41,8 @@ Thumbs.db
 !/PathOfTheLightKeeper/Assets/Settings.meta
 !/PathOfTheLightKeeper/Assets/Welcome/
 !/PathOfTheLightKeeper/Assets/Welcome.meta
+
+# outside-Unity test runner build output
+tools/core-tests/bin/
+tools/core-tests/obj/
+!tools/core-tests/core-tests.csproj

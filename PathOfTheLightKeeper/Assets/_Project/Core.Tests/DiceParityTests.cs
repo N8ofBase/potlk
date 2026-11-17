@@ -30,6 +30,7 @@ namespace LightKeeper.Core.Tests
             readonly Queue<int> q;
             public Scripted(params int[] v) { q = new Queue<int>(v); }
             public int Roll(int sides) => q.Dequeue();
+            public double Next() => 0;
             public int Left => q.Count;
         }
 
