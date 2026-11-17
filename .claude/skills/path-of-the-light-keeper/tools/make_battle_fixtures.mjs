@@ -2,7 +2,8 @@
 // "rules data" .. "setup screen" and "dice, Calamities" .. "your turn") headless in Node with seeded dice
 // (mulberry32 in place of Math.random), plays whole bouts with a simple fixed policy, and records every log line.
 // The C# Bout plays the same bouts with the same policy (Core.Tests/BattleParityTests.cs) and must write the same lines.
-// It also records buildUnit() for every Keeper build.
+// It also records buildUnit() for every Keeper build, and (cpu.json) bouts where both teams are played by the
+// prototype's own CPU ("the computer" section: optionsHere, bestMove, spotVal, aiTurn), replayed by CpuParityTests.
 // Usage: node tools/make_battle_fixtures.mjs <hex-3v3.html> <out-dir>
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
@@ -16,20 +17,26 @@ const code = lines.slice(at('rules data') + 1, at('setup screen')).join('\n') + 
 const rollList = lines.find(l => l.startsWith('function rollList('));
 if (!rollList) throw new Error('rollList not found');
 const codeH = code.replace('const sleep =', 'let sleep =') + '\n' + rollList;
+// the prototype's CPU: riderVal, evStrike, buffVal, evAbility, spotVal, at, bestMove, optionsHere, describeMove, aiTurn
+const cpuCode = lines.slice(at('the computer'), at('tooltips')).join('\n');
 
-// --- the harness: DOM stubs, then the prototype code, then the fixed policy in place of the CPU AI
-const harness = `
+// --- the harness: DOM stubs, then the prototype code, then either the fixed policy or the prototype's own CPU
+const harness = cpu => `
 const el = () => ({ innerHTML: '', className: '', hidden: false, textContent: '', insertAdjacentHTML() {}, appendChild() {}, prepend() {}, remove() {}, focus() {}, classList: { add() {}, remove() {} } });
 const document = { getElementById: el, createElement: el, querySelectorAll: () => [], addEventListener() {}, title: 'Hex 3v3' };
 const matchMedia = () => ({ matches: true });
 ${codeH}
+${cpu ? cpuCode : ''}
 // ---- stubs for drawing and timing
 draw = () => {}; floatOn = () => {}; clearTrays = () => {}; banner = () => {}; say = () => {};
 showRoll = async () => {}; sleep = async () => {}; beat = async () => {};
+walk = async (u, path) => { for (const [c, r] of path) { u.c = c; u.r = r; } };
 const OUT = [];
 log = (u, ls) => { for (const l of ls) OUT.push({ u: u ? u.name : null, t: strip(l) }); };
 const canFreeMove = u => u.freeMove && moveRange(u) > 0;
-// Fade Strike's spot score: the cover, high ground and distance parts of the CPU's spotVal (as Bout.DefaultSpotValue).
+// a bout that never ends would recurse forever: fail loudly instead
+const nextRound0 = nextRound; nextRound = async () => { if (G.round >= 200) throw new Error('bout did not end'); return nextRound0(); };
+${cpu ? '' : `// Fade Strike's spot score: the cover, high ground and distance parts of the CPU's spotVal (as Bout.DefaultSpotValue).
 at = (u, c, r, f) => { const o = [u.c, u.r]; u.c = c; u.r = r; const v = f(); [u.c, u.r] = o; return v; };
 spotVal = u => { const t = ter(u.c, u.r), E = enemiesOf(u); return (t.cover ? 1.2 : 0) + (t.high ? 0.8 : 0) - (E.length ? 0.35 * Math.min(...E.map(e => dist(pos(u), pos(e)))) : 0); };
 // ---- the fixed policy (mirrored in BattleParityTests.Policy)
@@ -60,7 +67,7 @@ aiTurn = async u => {
     if (!(await step(u))) break;
   }
   if (u.alive && !G.over && !(u.actions <= 0 && !canFreeMove(u))) log(u, ['Ends the turn.']);
-};
+};`}
 function mulberry32(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 return {
   units() {
@@ -86,12 +93,17 @@ return {
       end: G.units.map(u => ({ name: u.name, life: u.life, c: u.c, r: u.r, alive: u.alive })) };
   },
 };`;
-const H = new Function(harness)();
+const H = new Function(harness(false))(), CPU = new Function(harness(true))();
 mkdirSync(out, { recursive: true });
 const units = H.units();
 writeFileSync(`${out}/units.json`, JSON.stringify(units));
 const bouts = [];
 for (let k = 0; k < 100; k++) bouts.push(await H.bout(20261110 + k * 101));
 writeFileSync(`${out}/battle.json`, JSON.stringify({ policy: 'make_battle_fixtures.mjs step()', bouts }));
+const cpuBouts = [];
+for (let k = 0; k < 100; k++) cpuBouts.push(await CPU.bout(20261117 + k * 101));
+writeFileSync(`${out}/cpu.json`, JSON.stringify({ policy: 'hex-3v3.html aiTurn (both teams)', bouts: cpuBouts }));
+const cl = cpuBouts.map(b => b.log.length);
+console.log(`cpu.json: ${cpuBouts.length} bouts, ${cl.reduce((a, b) => a + b, 0)} log lines, rounds ${Math.min(...cpuBouts.map(b => b.rounds))}-${Math.max(...cpuBouts.map(b => b.rounds))}, winners A ${cpuBouts.filter(b => b.winner === 'A').length} / B ${cpuBouts.filter(b => b.winner === 'B').length}`);
 const lens = bouts.map(b => b.log.length);
 console.log(`units.json: ${units.length} builds; battle.json: ${bouts.length} bouts, ${lens.reduce((a, b) => a + b, 0)} log lines, rounds ${Math.min(...bouts.map(b => b.rounds))}-${Math.max(...bouts.map(b => b.rounds))}`);

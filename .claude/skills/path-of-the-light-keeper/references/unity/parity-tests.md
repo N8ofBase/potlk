@@ -19,7 +19,12 @@ The script reads the hex code out of the HTML by its section markers, so rerun i
    Math.random swapped for mulberry32) and plays 100 bouts with a fixed policy. `BattleParityTests` plays the same bouts
    with `Bout` and must write the same log lines, winners, rounds, Life and spots. It also checks `buildUnit` for all
    1,200 builds. The rules data (`Data/Rules/rules.json`) is read out of the prototype by `tools/make_rules_data.mjs`.
-4. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
+4. **CPU AI**: the same script also writes `cpu.json`, 100 bouts where the prototype's own `aiTurn` (the "the computer"
+   section: riderVal, evStrike, buffVal, evAbility, spotVal, bestMove, optionsHere) plays both teams. `CpuParityTests`
+   plays them with `CpuAi` and must match line for line. Keep the arithmetic in the prototype's order (floating-point
+   sums decide ties) and keep sorts stable (LINQ OrderBy, like JS sort). Fade Strike's vanish uses the full spotVal;
+   only the fixed-policy bouts use `Bout.SimpleSpotValue`.
+5. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
    `prototypes/sim/report-test2.txt` (the adopted rules). Port `data.mjs` and `sim.mjs` call for call: the order of
    `d()` calls is part of the result.
 

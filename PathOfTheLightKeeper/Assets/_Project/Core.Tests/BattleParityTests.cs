@@ -139,6 +139,7 @@ namespace LightKeeper.Core.Tests
             {
                 var e = D(o); int seed = I(e["seed"]);
                 var b = new Bout(rules, grid, new Mulberry32Dice(seed + 1));
+                b.SpotValue = b.SimpleSpotValue; // the fixed-policy harness scores Fade Strike's spot this way
                 b.AddTeam("A", L(e["A"]).Select(Spec).ToList(), startA, "Your");
                 b.AddTeam("B", L(e["B"]).Select(Spec).ToList(), startB, "Rival");
                 Play(b);

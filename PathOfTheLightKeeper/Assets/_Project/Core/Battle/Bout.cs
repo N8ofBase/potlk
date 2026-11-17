@@ -72,15 +72,16 @@ namespace LightKeeper.Core.Battle
         public event Action<RollShown> Rolled;
 
         /// <summary>
-        /// Scores a hex for Fade Strike's vanish (the prototype uses the CPU's spotVal). Set by the CPU AI port;
-        /// the default keeps the cover, high ground and distance parts of spotVal.
+        /// Scores a hex for Fade Strike's vanish. The prototype uses the CPU's spotVal (CpuAi.SpotValAt), the default here;
+        /// BattleParityTests swaps in SimpleSpotValue to match its fixed-policy fixtures.
         /// </summary>
         public Func<Unit, Hex, double> SpotValue;
 
         public Bout(RulesData rules, HexGrid grid, IDice dice)
         {
             Rules = rules; Grid = grid; Dice = dice;
-            SpotValue = DefaultSpotValue;
+            var cpu = new CpuAi(this);
+            SpotValue = cpu.SpotValAt;
         }
 
         public Unit Current => Turn >= 0 && Turn < Order.Count ? Order[Turn] : null;
@@ -496,7 +497,8 @@ namespace LightKeeper.Core.Battle
             return t.Cover ? " (into the trees: cover +2)" : t.High ? " (onto the hill: +1 to hit from above)" : "";
         }
 
-        double DefaultSpotValue(Unit u, Hex h)
+        /// <summary>Only the cover, high ground and distance parts of the CPU's spot score (the fixed-policy fixtures use this).</summary>
+        public double SimpleSpotValue(Unit u, Hex h)
         {
             var t = Grid.Terrain(h); var foes = EnemiesOf(u);
             double v = (t.Cover ? 1.2 : 0) + (t.High ? 0.8 : 0);
@@ -722,17 +724,24 @@ namespace LightKeeper.Core.Battle
             return lines;
         }
 
-        public List<string> Move(Unit u, Hex to)
+        /// <summary>Walks u to a reachable hex. toward: say it like the computer does ("Moves 3 hexes toward Rival Whisper").</summary>
+        public List<string> Move(Unit u, Hex to, bool toward = false)
         {
             Check(u);
             bool free = u.FreeMove;
             if (!free && u.Actions <= 0) throw new InvalidOperationException(u.Name + " has no actions left");
             var R = Reachable(u, MoveRange(u));
             if (!R.Contains(to)) throw new InvalidOperationException(u.Name + " can't reach " + to);
-            var path = R.PathTo(to);
+            int n = R.PathTo(to).Count;
+            string what = $"{n} hex{(n > 1 ? "es" : "")}";
+            if (toward)
+            {
+                var nearest = EnemiesOf(u).OrderBy(e => HexGrid.Distance(e.Pos, to)).FirstOrDefault();
+                what = "Moves " + what + (nearest != null ? " toward " + nearest.Name : "");
+            }
             u.Pos = to;
             if (free) u.FreeMove = false;
-            return Finish(u, new List<string> { $"{(free ? "Free move" : "Moves again")}: {path.Count} hex{(path.Count > 1 ? "es" : "")}{TerrainNote(to)}." }, free ? 0 : 1);
+            return Finish(u, new List<string> { $"{(free ? "Free move" : "Moves again")}: {what}{TerrainNote(to)}." }, free ? 0 : 1);
         }
 
         public List<string> Attack(Unit u, Unit t)
@@ -772,11 +781,13 @@ namespace LightKeeper.Core.Battle
             return Finish(u, PerformCombo(u, K, target), 1);
         }
 
-        public List<string> EndTurn(Unit u)
+        /// <summary>Ends u's turn. quiet: no log line (the computer's turns just stop).</summary>
+        public List<string> EndTurn(Unit u, bool quiet = false)
         {
             Check(u);
-            var L = new List<string> { "Ends the turn." };
-            Say(u, L); EndTurnTick(u); TurnDone = true;
+            var L = quiet ? new List<string>() : new List<string> { "Ends the turn." };
+            if (!quiet) Say(u, L);
+            EndTurnTick(u); TurnDone = true;
             return L;
         }
     }
