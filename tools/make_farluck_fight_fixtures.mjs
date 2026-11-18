@@ -2,7 +2,7 @@
 // combat code ("rules data" .. "setup screen", "dice, Calamities" .. "your turn"), the prototype's CPU ("the computer"),
 // and the "Farluck Farm battle mode" section that turns the 3v3 field into each fight (cfg.fight: shed, well, garden,
 // rotfang). Dice are seeded (mulberry32 in place of Math.random) and the computer plays your level 1 Keeper too
-// (G.autoA), so every bout is a fixed list of log lines. FarluckFightParityTests plays the same bouts with
+// (G.autoA), so every bout is a fixed list of log lines. The cave fights (nest, cloaks) run at level 2 with the cave's Fear. FarluckFightParityTests plays the same bouts with
 // LightKeeper.Core.Battle.FarluckFight and CpuAi, and must write the same lines.
 // Usage: node tools/make_farluck_fight_fixtures.mjs <farluck-battle.html> <out-dir>
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -43,10 +43,12 @@ return { G, OUT, MAP };`;
 function mulberry32(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const ROLES = ['Brawler', 'Champion', 'Maverick', 'Soul Seer', 'Whisper'], LFS = ['Lizerus', 'Sapien', 'Leyf', 'Dimoneesh', 'Melkin'];
 const bouts = []; let map = null;
-for (const fight of ['shed', 'well', 'garden', 'rotfang'])
+for (const fight of ['shed', 'well', 'garden', 'rotfang', 'nest', 'cloaks'])
   for (let k = 0; k < 25; k++) {
     const role = ROLES[k % 5], lf = LFS[(k * 3 + 1) % 5], seed = 20261118 + bouts.length * 97;
-    const CFG = { lf, role, fight, ab: (k >> 2) & 1 };
+    const cave = fight === 'nest' || fight === 'cloaks';
+    // the caves: level 2, a Fear meter from 0 to 9, and now and then the Fear sigil's curse
+    const CFG = { lf, role, fight, ab: (k >> 2) & 1, ...(cave ? { level: 2, fear: (k * 3) % 10, curse: k % 4 === 0 } : {}) };
     Math.random = mulberry32(seed);
     // the plots are inside the Farluck section's closure: read them back off the log ("N left in the garden")
     const H = new Function('CFG', harness.replace('const PLOTS = [', 'const PLOTS = globalThis.__PLOTS = ['))(CFG);
@@ -54,12 +56,12 @@ for (const fight of ['shed', 'well', 'garden', 'rotfang'])
     if (!H.G.over) throw new Error(`bout ${fight} ${seed} did not end`);
     map = map || H.MAP;
     const won = H.G.units.some(u => u.team === 'A' && u.alive);
-    bouts.push({ seed, cfg: CFG, rounds: H.G.round, won, plots: fight === 'garden' ? globalThis.__PLOTS.map(p => p.left) : null, log: [...H.OUT],
+    bouts.push({ seed, cfg: CFG, rounds: H.G.round, won, plots: fight === 'garden' ? globalThis.__PLOTS.map(p => p.left) : null, fear: cave ? H.G.fear : null, map: fight === 'cloaks' ? [...H.MAP] : null, log: [...H.OUT],
       end: H.G.units.map(u => ({ name: u.name, life: u.life, c: u.c, r: u.r, alive: u.alive })) });
   }
 mkdirSync(out, { recursive: true });
 writeFileSync(`${out}/farluck-fights.json`, JSON.stringify({ source: 'farluck-battle.html (Farluck Farm battle mode), CPU on both teams', map, bouts }));
-for (const f of ['shed', 'well', 'garden', 'rotfang']) {
+for (const f of ['shed', 'well', 'garden', 'rotfang', 'nest', 'cloaks']) {
   const b = bouts.filter(x => x.cfg.fight === f);
   console.log(`${f}: ${b.length} bouts, won ${b.filter(x => x.won).length}, ${b.reduce((s, x) => s + x.log.length, 0)} log lines, rounds ${Math.min(...b.map(x => x.rounds))}-${Math.max(...b.map(x => x.rounds))}`);
 }

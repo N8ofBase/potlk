@@ -1690,9 +1690,9 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
     rotfang: { title: 'Rotfang in the creek bed', open: 'Rotfang wakes, huge and sour, and lumbers out of its nest!',
       win: ['Rotfang is inspired!', 'Its fear melts. It isn’t a monster after all, only a very old, very sick gremlin. It limps away upstream, toward the caves.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind in the creek bed.', back: 'Back to the creek bed' },
     nest: { title: 'The Gremlin Nest', open: 'Rotfang’s kin squeal and scramble out of the nest!',
-      win: ['The nest is cleared!', 'The little gremlins flee deeper into the dark, squeaking.'], lose: 'Everything goes bright. You wake at Cecil’s hearth.', back: 'Back into the dark' },
+      win: ['The nest is cleared!', 'The little gremlins flee deeper into the dark, squeaking.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind in the caves.', back: 'Back into the dark' },
     cloaks: { title: 'The Legion’s seal', open: 'Two red cloaks turn from the seal. Heat rolls off them, and the dark seems to lean in.',
-      win: ['The red cloaks are inspired!', 'Their fire gutters out, and the Fear in the chamber thins.'], lose: 'Everything goes bright. You wake at Cecil’s hearth.', back: 'Back to the seal' },
+      win: ['The red cloaks are inspired!', 'Their fire gutters out, and the Fear in the chamber thins.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind in the caves.', back: 'Back to the seal' },
   }[FIGHT] || null;
   if (!TEXT) return;
   const CAVE = FIGHT === 'nest' || FIGHT === 'cloaks', LEVEL = cfg.level || 1;

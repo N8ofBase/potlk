@@ -19,12 +19,14 @@ namespace LightKeeper.Core.Grid
         public bool LowCover { get; }
         /// <summary>High ground (Hill).</summary>
         public bool High { get; }
+        /// <summary>A lava crack (the Creek Caves): end a turn on it and it burns.</summary>
+        public bool Lava { get; }
 
         public TerrainType(char symbol, string name, int cost, bool block = false, bool blocksSight = false,
-            bool cover = false, bool lowCover = false, bool high = false)
+            bool cover = false, bool lowCover = false, bool high = false, bool lava = false)
         {
             Symbol = symbol; Name = name; Cost = cost; Block = block; BlocksSight = blocksSight;
-            Cover = cover; LowCover = lowCover; High = high;
+            Cover = cover; LowCover = lowCover; High = high; Lava = lava;
         }
 
         // The prototype's terrain table. Will move to data (StreamingAssets JSON) with the rest of the rules.
@@ -34,10 +36,14 @@ namespace LightKeeper.Core.Grid
         public static readonly TerrainType Creek = new TerrainType('C', "Dry creek", 2);
         public static readonly TerrainType Rocks = new TerrainType('R', "Rocks", 1, block: true, blocksSight: true);
         public static readonly TerrainType Fence = new TerrainType('F', "Fence", 1, block: true, lowCover: true);
+        // the Creek Caves' chamber by the Legion's seal
+        public static readonly TerrainType LavaCrack = new TerrainType('L', "Lava crack", 1, lava: true);
+        public static readonly TerrainType Glowvine = new TerrainType('V', "Glowvine", 2);
+        public static readonly TerrainType Seal = new TerrainType('S', "The seal", 1, block: true, blocksSight: true);
 
         public static IReadOnlyDictionary<char, TerrainType> Standard { get; } = new Dictionary<char, TerrainType>
         {
-            ['.'] = Grass, ['T'] = Trees, ['H'] = Hill, ['C'] = Creek, ['R'] = Rocks, ['F'] = Fence,
+            ['.'] = Grass, ['T'] = Trees, ['H'] = Hill, ['C'] = Creek, ['R'] = Rocks, ['F'] = Fence, ['L'] = LavaCrack, ['V'] = Glowvine, ['S'] = Seal,
         };
     }
 }

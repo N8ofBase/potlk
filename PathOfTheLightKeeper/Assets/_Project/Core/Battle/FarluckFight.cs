@@ -17,6 +17,14 @@ namespace LightKeeper.Core.Battle
     /// turn for 3 turns; a Screech every third round from round 2, -1 to hit for a round). Below half Life it calls two
     /// gremlins, once. The first time you drop below 10% Life, Cecil throws his salve: back to half your Life.</item>
     /// </list>
+    /// The Creek Caves (mission 2) at level 2 (one ability, the level 2 stat, the Role's Life + its growth), with the cave's
+    /// Fear on every roll: -1, -2 or -3 to yours at 3, 6 or 9, foes +1 to hit at 6; +1 every 3 rounds, +1 when a red cloak
+    /// hits you, -1 when a foe is inspired. The Fear sigil's curse is -1 to hit more.
+    /// <list type="bullet">
+    /// <item>nest: two of Rotfang's kin in the Gremlin Nest.</item>
+    /// <item>cloaks: two Red Cloaks (12 Life, Defense 10, Ember Lash 1d6 + Energy 2 at range 2) on the cave map by the
+    /// Legion's seal (<see cref="CaveMap"/>): end a turn on a lava crack and it burns, 1 damage.</item>
+    /// </list>
     /// Every number and line is the prototype's; FarluckFightParityTests replays its bouts.
     /// </summary>
     public sealed class FarluckFight
@@ -32,7 +40,26 @@ namespace LightKeeper.Core.Battle
                 Win = "The garden is saved!", WinText = "The last gremlin flees into the dark. The plots are scruffy, but alive.", Lose = "The Castle Comet pulls you home. Your Pack stays behind in the garden.", Back = "Back to the garden" },
             ["rotfang"] = new Words { Title = "Rotfang in the creek bed", Open = "Rotfang wakes, huge and sour, and lumbers out of its nest!",
                 Win = "Rotfang is inspired!", WinText = "Its fear melts. It isn’t a monster after all, only a very old, very sick gremlin. It limps away upstream, toward the caves.", Lose = "The Castle Comet pulls you home. Your Pack stays behind in the creek bed.", Back = "Back to the creek bed" },
+            ["nest"] = new Words { Title = "The Gremlin Nest", Open = "Rotfang’s kin squeal and scramble out of the nest!",
+                Win = "The nest is cleared!", WinText = "The little gremlins flee deeper into the dark, squeaking.", Lose = "The Castle Comet pulls you home. Your Pack stays behind in the caves.", Back = "Back into the dark" },
+            ["cloaks"] = new Words { Title = "The Legion’s seal", Open = "Two red cloaks turn from the seal. Heat rolls off them, and the dark seems to lean in.",
+                Win = "The red cloaks are inspired!", WinText = "Their fire gutters out, and the Fear in the chamber thins.", Lose = "The Castle Comet pulls you home. Your Pack stays behind in the caves.", Back = "Back to the seal" },
         };
+
+        /// <summary>The chamber by the Legion's seal: S the seal (a wall), L lava cracks, V Glowvine (slow going).</summary>
+        public static readonly string[] CaveMap =
+        {
+            "SSSSSSSSSSSSSSS", "R....V...V....R", "..L....R....L..", ".....VV.VV.....", "R..L.......L..R",
+            ".......L.......", "..R..V...V..R..", ".L...........L.", "....R.....R....", "RR...........RR",
+        };
+        public static bool UsesCaveMap(string kind) => kind == "cloaks";
+        public bool Cave => Kind == "nest" || Kind == "cloaks";
+        public readonly HashSet<Unit> Cloaks = new HashSet<Unit>();
+        /// <summary>The cave's Fear meter (0 to 10), in and out of the fight.</summary>
+        public int Fear { get; private set; }
+        readonly bool curse;
+        int FearPen => Fear >= 9 ? 3 : Fear >= 6 ? 2 : Fear >= 3 ? 1 : 0;
+        void AddFear(int d) => Fear = Math.Max(0, Math.Min(10, Fear + d));
 
         public sealed class Plot { public Hex At; public int Left = 3; }
 
@@ -51,18 +78,24 @@ namespace LightKeeper.Core.Battle
         public bool CecilHelped => cecil != 0;
         public bool Won => B.Over && B.Units.Any(u => u.Team == "A" && u.Alive);
 
-        /// <param name="kind">"shed" (the default), "well", "garden" or "rotfang".</param>
+        /// <param name="kind">"shed" (the default), "well", "garden", "rotfang", or the caves' "nest" and "cloaks" (the cloaks' bout needs <see cref="CaveMap"/>).</param>
         /// <param name="name">Your Keeper's name; "You (Brawler)" when empty.</param>
-        public FarluckFight(RulesData rules, Bout bout, KeeperSpec me, string kind = "shed", string name = null)
+        /// <param name="level">1, or 2 after Rotfang.</param>
+        /// <param name="fear">The caves' Fear meter coming in (0 to 10); <paramref name="curse"/>: the Fear sigil's -1 to hit.</param>
+        public FarluckFight(RulesData rules, Bout bout, KeeperSpec me, string kind = "shed", string name = null, int level = 1, int fear = 0, bool curse = false)
         {
             Rules = rules; B = bout; Kind = Text.ContainsKey(kind ?? "") ? kind : "shed"; Says = Text[Kind];
-            // you, at level 1
-            You = B.BuildUnit(me, "A", 0, Kind == "garden" ? new Hex(5, 5) : new Hex(3, 5));
-            You.Abilities = new[] { You.Abilities[0] }; You.Cooldown = new[] { 0 }; You.St[me.Level2] -= 1; You.Life = You.Max = rules.Roles[me.Role].Life;
+            if (Cave) { Fear = Math.Max(0, Math.Min(10, fear)); this.curse = curse; }
+            // you, at level 1 (or 2)
+            You = B.BuildUnit(me, "A", 0, Kind == "garden" ? new Hex(5, 5) : Kind == "cloaks" ? new Hex(7, 8) : new Hex(3, 5));
+            You.Abilities = new[] { You.Abilities[0] }; You.Cooldown = new[] { 0 };
+            var R = rules.Roles[me.Role];
+            if (level >= 2) You.Life = You.Max = R.Life + R.Grow; else { You.St[me.Level2] -= 1; You.Life = You.Max = R.Life; }
             You.Name = string.IsNullOrEmpty(name) ? $"You ({me.Role})" : (name.Length > 18 ? name.Substring(0, 18) : name);
             B.Units.Add(You);
             // the gremlins (and Rotfang)
-            var starts = Kind == "rotfang" ? new[] { new Hex(11, 5) } : Kind == "garden" ? new[] { new Hex(11, 3), new Hex(11, 7) } : new[] { new Hex(10, 3), new Hex(11, 5), new Hex(10, 7) };
+            var starts = Kind == "rotfang" ? new[] { new Hex(11, 5) } : Kind == "garden" ? new[] { new Hex(11, 3), new Hex(11, 7) } : Kind == "nest" ? new[] { new Hex(10, 4), new Hex(10, 6) }
+                : Kind == "cloaks" ? new[] { new Hex(5, 2), new Hex(9, 2) } : new[] { new Hex(10, 3), new Hex(11, 5), new Hex(10, 7) };
             for (int i = 0; i < starts.Length; i++)
             {
                 var u = B.BuildUnit(Gremlin(), "B", i, starts[i]); MakeGremlin(u);
@@ -71,6 +104,13 @@ namespace LightKeeper.Core.Battle
                     Boss = u; u.Life = u.Max = 20; u.Def = 12; u.St = new StatBlock { P = 2, E = 0, S = 0, C = 0 };
                     u.Weapon = "Rotting Bite"; u.WeaponDice = new List<DiceSpec> { new DiceSpec(2, 6) }; u.RoleDamage = -2; u.Name = "Rotfang";
                 }
+                else if (Kind == "cloaks")
+                {   // a Red Cloak: a creature of fire and lava, about a level 2 Keeper
+                    Gremlins.Remove(u); Cloaks.Add(u);
+                    u.Life = u.Max = 12; u.Def = 10; u.St = new StatBlock { P = 0, E = 2, S = 1, C = 0 }; u.Main = Stat.E;
+                    u.Weapon = "Ember Lash"; u.WeaponRange = 2; u.WeaponDice = new List<DiceSpec> { new DiceSpec(1, 6) }; u.RoleDamage = 0; u.Color = "#8a1a14";
+                    u.Lifeform = "Red Cloak"; u.Branch = "cloak"; u.Name = $"Red Cloak {++named}";
+                }
                 else u.Name = $"Plague Gremlin {++named}";
                 B.Units.Add(u);
             }
@@ -78,6 +118,37 @@ namespace LightKeeper.Core.Battle
             B.Log.Add(new LogEntry { Text = Says.Open });
             if (Kind == "garden") B.BeforeRound = GardenRound;
             if (Kind == "rotfang") B.AfterHurt = CecilWatches;
+            if (Cave)
+            {
+                B.MoreHitMods = CaveHit; B.AfterHurt = CaveHurt; B.BeforeRound = CaveRound;
+                if (Kind == "cloaks") B.AfterTurnTick = LavaBurns;
+            }
+        }
+
+        // ---------------------------------------------------------------- the caves
+        IEnumerable<(int, string)> CaveHit(Unit att, Unit tgt)
+        {
+            if (att.Team == "A") { if (FearPen != 0) yield return (-FearPen, "Fear"); if (curse) yield return (-1, "Fear sigil"); }
+            else if (Fear >= 6) yield return (1, "Fear");
+        }
+
+        void CaveHurt(Unit t, int n, Unit src, bool was, List<string> notes)
+        {
+            if (src != null && Cloaks.Contains(src) && t.Team == "A" && n > 0) { AddFear(1); notes.Add($"Fear rises to {Fear}"); }
+            if (was && !t.Alive && t.Team == "B") { AddFear(-1); notes.Add($"Fear eases to {Fear}"); }
+        }
+
+        bool CaveRound()
+        {
+            if (B.Round > 0 && B.Round % 3 == 0 && !B.Over) { AddFear(1); B.Say(null, new[] { $"The dark presses closer. Fear {Fear}." }); }
+            return false;
+        }
+
+        void LavaBurns(Unit u)
+        {
+            if (!u.Alive || !B.Grid.Terrain(u.Pos).Lava) return;
+            var n = B.Hurt(u, 1, null);
+            B.Say(u, new[] { $"The lava crack burns! 1 damage{(n.Count > 0 ? " · " + string.Join(" · ", n) : "")}." });
         }
 
         KeeperSpec Gremlin() { var W = Rules.Roles["Whisper"]; return new KeeperSpec("Melkin", "Whisper", W.Branches[0], 0, 0, W.Main); }
@@ -107,7 +178,7 @@ namespace LightKeeper.Core.Battle
         }
 
         /// <summary>Cecil watches from the bank: the first time your Keeper drops below 10% Life, his salve brings them back to half.</summary>
-        void CecilWatches(Unit t, List<string> notes)
+        void CecilWatches(Unit t, int n, Unit src, bool was, List<string> notes)
         {
             if (t.Team != "A" || !t.Alive || cecil != 0 || !(t.Life < t.Max * 0.1)) return;
             cecil = Math.Max(1, B.Round);

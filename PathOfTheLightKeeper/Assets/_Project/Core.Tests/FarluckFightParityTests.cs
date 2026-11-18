@@ -34,11 +34,11 @@ namespace LightKeeper.Core.Tests
             grid = new HexGrid(L(fx["map"]).Cast<string>().ToList());
         }
 
-        internal static (Bout b, FarluckFight f) Play(RulesData rules, HexGrid grid, string lf, string role, string fight, int ab, int seed)
+        internal static (Bout b, FarluckFight f) Play(RulesData rules, HexGrid grid, string lf, string role, string fight, int ab, int seed, int level = 1, int fear = 0, bool curse = false)
         {
-            var b = new Bout(rules, grid, new Mulberry32Dice(seed));
+            var b = new Bout(rules, FarluckFight.UsesCaveMap(fight) ? new HexGrid(FarluckFight.CaveMap.ToList()) : grid, new Mulberry32Dice(seed));
             var R = rules.Roles[role];
-            var f = new FarluckFight(rules, b, new KeeperSpec(lf, role, R.Branches[0], ab, 0, R.Main), fight);
+            var f = new FarluckFight(rules, b, new KeeperSpec(lf, role, R.Branches[0], ab, 0, R.Main), fight, null, level, fear, curse);
             var cpu = new CpuAi(b);
             int guard = 0;
             for (var u = b.Advance(); u != null && guard++ < 2000; u = b.Advance()) f.TakeTurn(u, cpu);
@@ -54,7 +54,9 @@ namespace LightKeeper.Core.Tests
             {
                 var e = D(o); int seed = I(e["seed"]); var cfg = D(e["cfg"]);
                 string fight = (string)cfg["fight"], where = $"{fight} seed {seed} ({cfg["role"]})";
-                var (b, f) = Play(rules, grid, (string)cfg["lf"], (string)cfg["role"], fight, I(cfg["ab"]), seed);
+                if (e["map"] is List<object> mp) CollectionAssert.AreEqual(mp.Cast<string>().ToList(), FarluckFight.CaveMap, where + " cave map");
+                var (b, f) = Play(rules, grid, (string)cfg["lf"], (string)cfg["role"], fight, I(cfg["ab"]), seed,
+                    cfg.TryGetValue("level", out var lv) ? I(lv) : 1, cfg.TryGetValue("fear", out var fr) ? I(fr) : 0, cfg.TryGetValue("curse", out var cu) && (bool)cu);
                 var want = L(e["log"]).Select(x => { var d = D(x); return (d["u"] as string ?? "") + ": " + Norm((string)d["t"]); }).ToList();
                 var got = b.Log.Select(x => (x.Unit?.Name ?? "") + ": " + Norm(x.Text)).ToList();
                 bouts++; lines += want.Count;
@@ -66,6 +68,7 @@ namespace LightKeeper.Core.Tests
                 }
                 Assert.AreEqual((bool)e["won"], f.Won, where + " won");
                 Assert.AreEqual(I(e["rounds"]), b.Round, where + " rounds");
+                if (e["fear"] != null) Assert.AreEqual(I(e["fear"]), f.Fear, where + " Fear");
                 if (e["plots"] is List<object> plots) CollectionAssert.AreEqual(plots.Select(I).ToList(), f.Plots.Select(p => p.Left).ToList(), where + " plots");
                 foreach (var endO in L(e["end"]))
                 {
@@ -75,7 +78,7 @@ namespace LightKeeper.Core.Tests
                 }
             }
             Assert.That(misses.Count, Is.EqualTo(0), $"{misses.Count} of {bouts} Farluck fights ({lines} lines) differ from the prototype:\n" + string.Join("\n", misses.Take(8)));
-            Assert.AreEqual(100, bouts);
+            Assert.AreEqual(150, bouts);
         }
     }
 }

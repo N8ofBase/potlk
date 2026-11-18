@@ -80,8 +80,13 @@ namespace LightKeeper.Core.Battle
         /// BattleParityTests swaps in SimpleSpotValue to match its fixed-policy fixtures.
         /// </summary>
         public Func<Unit, Hex, double> SpotValue;
-        /// <summary>Called at the end of every hurt (after thorns), with its notes: Farluck's Cecil throws his salve here.</summary>
-        public Action<Unit, List<string>> AfterHurt;
+        /// <summary>Called at the end of every hurt (after thorns): the target, the damage, who did it, whether the target was
+        /// standing before, and the notes to add to. Farluck's Cecil throws his salve here; the caves' Fear rises and eases.</summary>
+        public Action<Unit, int, Unit, bool, List<string>> AfterHurt;
+        /// <summary>More to-hit parts for an attack, after the usual ones (the caves' Fear).</summary>
+        public Func<Unit, Unit, IEnumerable<(int n, string label)>> MoreHitMods;
+        /// <summary>Called at the end of each unit's turn, after the usual ticks (a lava crack burns).</summary>
+        public Action<Unit> AfterTurnTick;
         /// <summary>Called before each new round starts (the prototype's nextRound overrides). True ends the bout instead.</summary>
         public Func<bool> BeforeRound;
 
@@ -244,6 +249,7 @@ namespace LightKeeper.Core.Battle
             if (Flanked(tgt, att)) Add(2, "flanking");
             if (tgt.Fx.Mark.HasValue && tgt.Team != att.Team) Add(2, "Marked");
             if (o.AllyBonus != 0 && AlliesOf(att).Any(a => a != att && Dist(a, tgt) == 1)) Add(o.AllyBonus, "ally close");
+            if (MoreHitMods != null) foreach (var (n, label) in MoreHitMods(att, tgt)) Add(n, label);
             m.Def = tgt.Def;
             void DAdd(int n, string label) { if (n != 0) { m.Def += n; m.DefParts.Add(Signed(n) + " " + label); } }
             if (tgt.Fx.DefUp.HasValue) DAdd(tgt.Fx.DefUp.Value.Value, "guarded");
@@ -266,7 +272,7 @@ namespace LightKeeper.Core.Battle
 
         public List<string> Hurt(Unit t, int n, Unit src)
         {
-            var notes = new List<string>();
+            var notes = new List<string>(); bool was = t.Alive;
             if (src != null && src.Team != t.Team) t.LastHitBy = src;
             t.Life = Math.Max(0, t.Life - n);
             if (t.Life == 0) { t.Alive = false; t.Out = "ko"; notes.Add($"{t.Name} is inspired and gives up"); }
@@ -276,7 +282,7 @@ namespace LightKeeper.Core.Battle
                 notes.Add($"thorns sting {src.Name} for {d}");
                 notes.AddRange(Hurt(src, d, null));
             }
-            AfterHurt?.Invoke(t, notes);
+            AfterHurt?.Invoke(t, n, src, was, notes);
             return notes;
         }
 
@@ -678,6 +684,7 @@ namespace LightKeeper.Core.Battle
             if (fx.BarbsDice != null && --fx.BarbsRounds <= 0) { fx.BarbsDice = null; fx.BarbsRounds = 0; }
             fx.Exposed = false; fx.MoveNow = 0;
             for (int i = 0; i < u.Cooldown.Length; i++) u.Cooldown[i] = Math.Max(0, u.Cooldown[i] - 1);
+            AfterTurnTick?.Invoke(u);
         }
 
         /// <summary>Starts a round: d20 + Speed for each living unit (minus Slow, "acts last" pushed back 40, tiny random tiebreak).</summary>
@@ -750,7 +757,7 @@ namespace LightKeeper.Core.Battle
         {
             Say(u, lines);
             u.Actions -= cost;
-            if (CheckEnd()) return lines;
+            if (CheckEnd()) { EndTurnTick(u); return lines; }
             if (!u.Alive || (u.Actions <= 0 && !CanFreeMove(u))) { EndTurnTick(u); TurnDone = true; }
             return lines;
         }
