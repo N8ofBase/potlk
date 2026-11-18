@@ -1,9 +1,10 @@
-# Farluck Farm, steps 4 to 11 (DRAFT for N8)
+# Farluck Farm, steps 4 to 11 (approved by N8, Nov 18)
 
-**Status:** a draft, not canon yet. It continues the playable slice (steps 1 to 3 in farluck-adventure.html and Unity:
-the landing stones, the lane, Cecil, the seed shed fight, his gifts and hearth). It follows farluck-farm-design.md and the
-canon rules. Where the two disagree, the canon wins, and the place is marked **(check)**. Once you approve it, it goes into
-the prototype first, then Unity.
+**Status:** approved by N8 (Nov 18) with his changes to step 11, the levels, and Treywind (see Decisions at the end).
+Not built yet. It continues the playable slice (steps 1 to 3 in farluck-adventure.html and Unity: the landing stones,
+the lane, Cecil, the seed shed fight, his gifts and hearth). Next it goes into the prototype, then Unity. It follows
+farluck-farm-design.md and the canon rules. Treywind's story follows Project Lightbringer's Mission 1, where Cecil says
+Treywind went looking for the medallion in the caves the creek flows from and believes they never came back.
 
 Format, as in farluck-script.md:
 - [say] is a narration line, [note] a Journal note, [ask] a dialog box, [toast] a pop-up.
@@ -28,8 +29,9 @@ Step 8 becomes the story and the charm instead.
 | 7 | Soup on Cecil's stove, and a salve for his leg | **Cecil's kitchen** | cooking and crafting, a taste of the Comet's Kitchen and Mystic |
 | 8 | Over soup: the old visitor, the sphere, and Grandmother's charm | Cecil's kitchen | listening; the Keepers' job is to clear the way |
 | 9 | Dusk: gremlins raid the garden. Keep them off the plots for 4 rounds | **the garden** (fight) | protecting things, not only beating foes |
-| 10 | Rotfang, a big sick gremlin, nests in the dry creek bed and fouls the spring | **the creek bed** (boss fight) | terrain, Feature actions, a boss |
-| 11 | The spring runs clean, the garden is saved. Cecil points you to Brontu | yard | companions; the next quest |
+| 10 | Rotfang, a big sick gremlin, nests in the dry creek bed and fouls the spring. Level 2 after | **the creek bed** (boss fight) | terrain, Feature actions, a boss |
+| 11 | The spring runs clean and the garden is saved, but the creek stays dry: something in the caves blocks it. Treywind went up there and never came back | yard | the next quest |
+| Mission 2 | The Creek Caves: the Legion's seal, the sealed medallion, Treywind's remains. Level 3 after; Treywind wakes on the Comet and the Training Ground opens | the caves (outline below) | a dungeon; the Training Ground |
 
 ---
 
@@ -73,7 +75,7 @@ Step 8 becomes the story and the charm instead.
 - **Teaching:** a hint says "Ready items: drink Cecil's soup in a fight to heal." This is the first fight that suggests a Ready item.
 - [say] Win: "The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming."
 - **Knocked out:** the usual. You wake on the Comet, and your Pack stays by the spring well.
-- **Level up (proposal):** after this fight, your Keeper reaches level 2, a bit more Life and +1 to a stat. Level 3 and the second ability come after Rotfang **(check)**.
+- No level up yet: level 2 comes after Rotfang (N8).
 
 ## Step 6: carry the water home
 
@@ -100,7 +102,7 @@ Step 8 becomes the story and the charm instead.
 
 The lines are short on purpose. Cecil is a farmer, not a sage.
 
-- [ask] Cecil: "Long ago a visitor came through here. Tall, quiet, with kind eyes. Called himself Machiventa. He left something with my family to keep, a little sphere that glows like a star. He said one day a bright one would come for it."
+- [ask] Cecil: "Long ago a visitor came through here. Tall, quiet, with kind eyes. Called himself Machiventa. He left a little sphere with my friend Treywind and me to keep. It glows like a star. He said one day a bright one would come for it."
   - "Is it safe here?"
   - "A bright one? Who?" → [say] "Cecil shrugs. 'Not you, I don't think. No offense. You're more the helping kind.'"
   - "Then we'll keep the road clear for them." *(Serious)* ★
@@ -108,6 +110,13 @@ The lines are short on purpose. Cecil is a farmer, not a sage.
   - (Listen, and nod.) *(Shy)* ★
   - "If anyone's going to guard a star, it's me." *(Smug)* → [say] "'It's not for guarding, friend. It's for keeping,' Cecil says, kindly."
 - [say] "Cecil keeps the sphere hidden, and he doesn't show it to you. That's right: it isn't yours to carry."
+- [ask] (Ask about Treywind) Cecil: "Trey lived here with me. They so wanted to be that bright one. They were sure the rest of the medallion was in the caves, where the creek starts. One morning they went up there. They never came back."
+  - "I'm sorry, Cecil."
+  - "Then I'll find out what happened to them." *(Serious)* ★
+  - "Trey sounds brave. And a little stubborn. I like them already." *(Silly)* ★
+  - (Sit with him a while.) *(Shy)* ★
+  - "If anyone can find Trey, it's me." *(Smug)*
+- [note] "Cecil's friend Treywind went up to the creek caves, looking for a medallion, and never came back."
 - **Grandmother's charm:**
   - [ask] Cecil: "This is my grandmother's charm: Snarp Root and creek water in a knot of twine. Gremlins don't care for it. She said Fear can't stand a thing made with care."
   - Pack: Cecil's Charm.
@@ -142,29 +151,41 @@ The lines are short on purpose. Cecil is a farmer, not a sage.
 - **At 0 Life (canon):**
   - [say] "Rotfang's fear melts. It isn't a monster after all, only a very old, very sick gremlin. It curls up, then limps away upstream, toward the caves."
   - **(check)** The old design said "Cleanse it below a quarter Life to end the fight." That changed to "at 0 Life a being is inspired."
+- **Level 2:** [toast] "Level 2! A little more Life, and +1 to a stat." Level 3 and the second ability come after the Creek Caves (N8).
 - **Balance target**, from balance test 1: about 40% to win solo before any soup, salves or retries, and a sure win for a party of 3. The sim should be rerun on the Unity rules.
 
-## Step 11: water again
+## Step 11: the spring runs clean, but the creek stays dry
 
-- [say] (Back at the spring well) "The sour smell is gone. The water is clear and cold again."
-- [say] (In the yard) "Cecil is laughing at the well. A thin trickle of clean water is creeping back into the house well too."
+- [say] (Back at the spring well) "The sour smell is gone. The spring water is clear and cold again."
+- [say] (In the yard) "Cecil fills a bucket from the spring and laughs. Then he looks at the creek bed. Still dry, stones and cracked mud."
 - [ask] Cecil:
-  > "You did it. Water, beans, and a garden still standing. But the hammering under the hill hasn't stopped, has it? The creek starts up in the caves. Brontu would know them. They live out in the woods with that big woolly friend of theirs. Shy as a fox, but kind."
-  - "Where do I find Brontu?" → [say] "'North, past the oak. Follow the smell of pine and woolly.'"
-  - "We'll go together, Cecil. Well, I'll go. You rest." *(Serious)* ★
-  - "A woolly friend? I'm in." *(Silly)* ★
-  - (Smile, and look north.) *(Shy)* ★
-  - "Caves, hammering, mystery. Finally, a challenge." *(Smug)*
-- [toast] "Quest done: Farluck Farm. Water flows, the garden is saved, and Rotfang is inspired."
-- [toast] "New quest: The Creek Caves. Find Brontu in the woods; they know the way upstream."
-- [note] "Brontu lives in the woods north of Farluck with a big woolly friend. They know the Creek Caves."
+  > "Clean water, beans in the pot, a garden still standing. You did all that. But the creek should be running by now. It starts up in the caves, where Trey went. Something up there is holding it back."
+  - "Then that's where I'm going."
+  - "I'll find out what's blocking the creek, and what happened to Trey." *(Serious)* ★
+  - "A spooky cave with a mystery inside? My favorite kind of cave." *(Silly)* ★
+  - (Look up the creek bed toward the hills.) *(Shy)* ★
+  - "Caves, hammering, a missing friend. Finally, a challenge." *(Smug)*
+- [say] "Cecil nods. 'Brontu knows the way. They live in the woods north of here, with that big woolly friend of theirs. They took Trey up to the caves, that last morning.'"
+- [toast] "Quest done: Farluck Farm. The spring runs clean, the garden is saved, and Rotfang is inspired."
+- [toast] "New quest: The Creek Caves. Find out what blocks the creek, and what happened to Treywind."
+- [note] "The creek is still dry. It starts in the caves north of Farluck, where Treywind went. Brontu knows the way."
 
 **Rewards** (from the design):
 - Charm and recipes: Cecil's Charm, the Snarp Root Salve recipe and the Char Bean Soup recipe (you already have the soup).
 - Seeds: Jeewa and Char Bean, for the Comet's Farm.
 - Friend: Cecil. Visit his hearth for a free bowl of soup, a heal, once a day.
-- Next: Brontu and Wooly, the first companions to recruit (the next quest).
-- Mystery hooks for later: the second red thread, and the hammering under the hill.
+- Next: Brontu and Wooly, met on the way to the caves.
+- Mystery hooks for later: the second red thread, the hammering under the hill, and Treywind.
+
+## Mission 2: the Creek Caves (outline, N8 Nov 18)
+
+This is an outline only; it gets its own script later.
+- **Getting there:** Brontu and Wooly lead you up the creek bed to the caves. They're the first companions you can recruit.
+- **The block:** deep inside, the creek's source is choked by Glowvine and ice. It's the Legion's work: red cloak threads, a cold Fear sigil, and the steady hammering. The Keepers clear what they can and fight the gremlin nests, but they can't open the seal.
+- **The medallion:** behind the seal lies the Universe Medallion, sealed by the Legion. Only the Lightbringer opens it, later in the book. The Keepers see the sealed door and leave it (canon: they never take the medallion and never meet the Lightbringer).
+- **Treywind:** the Keepers find Treywind's remains near the seal: a worn stringbow, their pack, a note to Cecil. It's told gently. Treywind passed on while doing good.
+- **Back on the Comet:** Treywind wakes at Castle Comet, reborn as a Light Keeper, as every Keeper is. You bring Cecil the news, and Trey's note.
+- **Level 3:** the Training Ground opens. Treywind runs it and trains your Keeper in their second ability there.
 
 ---
 
@@ -178,14 +199,21 @@ The lines are short on purpose. Cecil is a farmer, not a sage.
 | Spring well fight (3 gremlins, new map) | farluck-battle.html with a map choice | SparringBattle.Farluck with a map |
 | Garden fight (protect 4 plots) | a new objective in the battle | Core Bout: objective hexes |
 | Rotfang (boss with Screech and a summon) | a new unit type | Core: a boss unit with scripted moves |
-| Levels 2 and 3 during the quest | the battle's level-1 override grows | HeroBuild + the Farluck mode |
+| Level 2 after Rotfang, level 3 after the Creek Caves | the battle's level-1 override grows | HeroBuild + the Farluck mode |
+| Treywind and the Training Ground wait until after the Creek Caves | castle-comet.html: Training Ground not built at the start; Treywind out of the wake-up | CastleState, the dialog data, the hall |
 | Cecil's Charm as a Ready item | a battle item | Core item effect |
 
-## Questions for you
+## Decisions (N8, Nov 18)
 
-1. **Cleansing:** OK to drop "Cleanse" (old design) in favor of the canon "at 0 Life, inspired," with the charm as a cure plus a nerve-steadier?
-2. **Levels:** level 2 after the spring well fight, and level 3 (the second ability) after Rotfang?
-3. **Cecil's hurt ankle:** the old design had Cecil wounded and needing help up (a Power check). The slice has him well. I added a gremlin bite from the shed fight instead. OK?
-4. **Machiventa:** OK to name him in Cecil's story, without him appearing?
-5. **The second red thread** in Rotfang's nest, as a quiet hint that the red cloaks are behind the sickness?
-6. **Length:** the design says 20 to 30 minutes. This draft is about 25 to 35 with all three fights. Cut the garden fight if it runs long?
+1. **Cleansing:** dropped. At 0 Life a being is inspired (canon). Cecil's Charm cures Plagued and steadies you (gremlins near you -1 to hit for 1 round).
+2. **Levels:** level 2 after Rotfang, and level 3 (the second ability) after the Creek Caves. Treywind teaches it at the Training Ground.
+3. **Cecil's ankle:** the gremlin bite from the shed fight, as drafted.
+4. **Machiventa:** named in Cecil's story, without appearing. He left the sphere with Cecil and Treywind.
+5. **The second red thread:** stays, in Rotfang's nest.
+6. **Length:** keep all three fights.
+7. **Step 11:** the water stays blocked. The Legion has sealed the caves and the Universe Medallion inside; the Lightbringer opens it later in the book.
+8. **Treywind:** Cecil's friend (they/them, as in Project Lightbringer). They died in the caves looking for the medallion. The Keepers find their remains in mission 2, and Treywind then wakes on the Comet. Treywind and the Training Ground unlock only after mission 2.
+
+**Notes from Project Lightbringer to settle later:**
+- **Cecil:** the book makes him a Lizerus. The game draws him as a farmer in a straw hat.
+- **The medallion:** the book's prologue says Umatu holds the Universe Medallion, while Mission 1 has it in the caves.
