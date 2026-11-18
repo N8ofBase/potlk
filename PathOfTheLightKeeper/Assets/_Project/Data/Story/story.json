@@ -592,6 +592,38 @@
    "text": "Ignore rough ground and spot hidden paths"
   }
  },
+ "roleFeatures": {
+  "Brawler": [
+   "Powerful",
+   "Hardy",
+   "Brave",
+   "Lucky"
+  ],
+  "Champion": [
+   "Brave",
+   "Gentle",
+   "Hardy",
+   "Perceptive"
+  ],
+  "Maverick": [
+   "Deadeye",
+   "Agile",
+   "Perceptive",
+   "Lucky"
+  ],
+  "Soul Seer": [
+   "Mystical",
+   "Organic",
+   "Gentle",
+   "Wise"
+  ],
+  "Whisper": [
+   "Agile",
+   "Mysterious",
+   "Perceptive",
+   "Lucky"
+  ]
+ },
  "forge": [
   {
    "id": "axe",

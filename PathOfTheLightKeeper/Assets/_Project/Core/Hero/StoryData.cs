@@ -42,6 +42,17 @@ namespace LightKeeper.Core.Hero
         public readonly List<LifeformInfo> Lifeforms = new List<LifeformInfo>();
         public readonly List<RoleInfo> Roles = new List<RoleInfo>();
         public readonly List<FeatureInfo> Features = new List<FeatureInfo>();
+        /// <summary>Each Role's 4 starting Features (ROLE_FEATURES); all 20 open at level 10.</summary>
+        public readonly Dictionary<string, List<string>> RoleFeatures = new Dictionary<string, List<string>>();
+        /// <summary>The Features a Keeper can pick at the long mirror: their Role's 4, plus the one they already had (an older Keeper keeps it).</summary>
+        public List<FeatureInfo> FeaturesFor(string role, string current = null)
+        {
+            if (!RoleFeatures.TryGetValue(role ?? "", out var names)) return Features.ToList();
+            var list = names.Select(n => Features.FirstOrDefault(f => f.Name == n)).Where(f => f != null).ToList();
+            var had = Features.FirstOrDefault(f => f.Name == current);
+            if (had != null && !list.Contains(had)) list.Add(had);
+            return list;
+        }
         public readonly Dictionary<string, List<DiceOption>> Dice = new Dictionary<string, List<DiceOption>>();
         public readonly List<GearInfo> Forge = new List<GearInfo>();
         public readonly List<string> NameIdeas = new List<string>();
@@ -77,6 +88,7 @@ namespace LightKeeper.Core.Hero
                 d.Roles.Add(r);
             }
             foreach (var kv in D(root["features"])) { var o = D(kv.Value); d.Features.Add(new FeatureInfo { Name = kv.Key, Action = S(o, "action"), Text = S(o, "text") }); }
+            if (root.TryGetValue("roleFeatures", out var rf)) foreach (var kv in D(rf)) d.RoleFeatures[kv.Key] = L(kv.Value).Cast<string>().ToList();
             foreach (var part in D(root["dice"]))
                 d.Dice[part.Key] = D(part.Value).Select(kv => { var o = D(kv.Value); return new DiceOption { Key = kv.Key, Label = S(o, "label"), Color = S(o, "color"), Price = I(o["price"]) }; }).ToList();
             foreach (var g in L(root["forge"]).Select(D)) d.Forge.Add(new GearInfo { Id = S(g, "id"), Name = S(g, "name"), Slot = S(g, "slot") });

@@ -492,16 +492,19 @@ namespace LightKeeper.Game.Story
 
             Head(form, "ROLE", past.role != null ? "first life: " + past.role : null);
             var roleRow = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
-            foreach (var r in Story.Roles) { string n = r.Name; Chip(roleRow, n, $"Life {r.Life}", Draft.Role == n, () => { Draft.Role = n; Draft.Focus = null; Draft.Ability = 0; ShowMirror(first); }, KeeperArt.Get(Draft.Lifeform, n, Draft.Skin), Draft.Lifeform, 180); }
+            foreach (var r in Story.Roles) { string n = r.Name; Chip(roleRow, n, $"Life {r.Life}", Draft.Role == n, () => { if (Draft.Role != n) { Draft.Role = n; Draft.Focus = null; Draft.Ability = 0; var fs = Story.FeaturesFor(n); if (!fs.Any(f => f.Name == Draft.Feature)) Draft.Feature = fs[0].Name; keptFeature = ""; } ShowMirror(first); }, KeeperArt.Get(Draft.Lifeform, n, Draft.Skin), Draft.Lifeform, 180); }
 
             Head(form, "STYLE", Save.votes.Count > 0 && Save.style != null ? "your answers chose " + Save.style : null);
             var stRow = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
             foreach (var st in Talk.Styles) { string n = st; Chip(stRow, n, Talk.StyleBlurbs.TryGetValue(n, out var b) ? b : "", Draft.Style == n, () => { Draft.Style = n; ShowMirror(first); }, null, null, 228); }
 
-            Head(form, "FEATURE", "+2 on matching rolls, and one action per fight");
+            Head(form, "FEATURE", "pick 1 of 4 for your Role: +2 on matching rolls, and one action per fight. More at level 10.");
             var feats = Ui.Box(form, "Features"); var fl = feats.gameObject.AddComponent<GridLayoutGroup>(); fl.cellSize = new Vector2(228, 54); fl.spacing = new Vector2(6, 6); fl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; fl.constraintCount = 4;
-            Ui.Size(feats, 936, 5 * 60);
-            foreach (var f in Story.Features) { string n = f.Name; Chip(feats, n, $"{f.Action}: {f.Text}", Draft.Feature == n, () => { Draft.Feature = n; ShowMirror(first); }, null, null, -1); }
+            keptFeature ??= first ? "" : Save.feature;   // an older Keeper keeps the Feature they had, until they change Role
+            var featList = Story.FeaturesFor(Draft.Role, keptFeature);
+            if (!featList.Any(f => f.Name == Draft.Feature)) Draft.Feature = featList[0].Name;
+            Ui.Size(feats, 936, ((featList.Count + 3) / 4) * 60);
+            foreach (var f in featList) { string n = f.Name; Chip(feats, n, $"{f.Action}: {f.Text}", Draft.Feature == n, () => { Draft.Feature = n; ShowMirror(first); }, null, null, -1); }
 
             Head(form, "FIRST ABILITY", "pick 1 from your Role's Focuses");
             var abRow = Ui.HBox(form, 10, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft);
@@ -572,6 +575,8 @@ namespace LightKeeper.Game.Story
             Ui.Label(row, title, 13, Soft, FontStyle.Bold);
             if (small != null) Ui.Label(row, small, 12, Ui.Hex("#a8946a"), FontStyle.Italic);
         }
+
+        string keptFeature;
 
         void Chip(Transform parent, string title, string info, bool on, Action click, Sprite face, string faceLifeform, float width)
         {

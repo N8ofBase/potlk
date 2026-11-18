@@ -18,11 +18,11 @@ const fnAt = (s, name) => { const i = s.indexOf('function ' + name + '('); if (i
 
 // castle-comet: the rules for building a Keeper
 const C = new Function(`${line(cc, 'const STATN =')}\n${block(cc, 'const LIFEFORMS = {')}\n${block(cc, 'const ROLES = {')}\n${line(cc, 'const L1 =')}
-${line(cc, 'const L3 =')}\n${block(cc, 'const FEATURES = {')}\n${between(cc, 'const FORGE = [', 'const GEAR =')}\n${block(cc, 'const DICE = {')}
+${line(cc, 'const L3 =')}\n${block(cc, 'const FEATURES = {')}\n${between(cc, 'const ROLE_FEATURES = {', 'const featuresFor')}\n${between(cc, 'const FORGE = [', 'const GEAR =')}\n${block(cc, 'const DICE = {')}
 let S = { hero: {} };
 ${fnAt(cc, 'heroStats')}
 ${line(cc, 'const abilityOf =')}
-return { STATN, LIFEFORMS, ROLES, L1, L3, FEATURES, FORGE, DICE, heroStats, abilityOf };`)();
+return { STATN, LIFEFORMS, ROLES, L1, L3, FEATURES, ROLE_FEATURES, FORGE, DICE, heroStats, abilityOf };`)();
 // world-intro: narration only (the paintings are baked by make_scene_art.mjs)
 const scText = [...between(wi, 'const SC=[', 'let at=-1').matchAll(/\{ t:("(?:[^"\\]|\\.)*")/g)].map(m => JSON.parse(m[1]));
 const scTitle = between(wi, 'const SC=[', 'let at=-1').split('\n { t:').map(s => /title:true/.test(s)).slice(1);
@@ -48,6 +48,7 @@ const data = {
     focuses: Object.fromEntries(Object.entries(C.L1[k]).map(([f, list]) => [f, list.map(a => ({ name: a.name, text: a.t }))])),
     focuses3: Object.fromEntries(Object.entries(C.L3[k]).map(([f, list]) => [f, list.map(a => ({ name: a.name, text: a.t }))])) }])),
   features: Object.fromEntries(Object.entries(C.FEATURES).map(([k, v]) => [k, { action: v[0], text: v[1] }])),
+  roleFeatures: C.ROLE_FEATURES, // each Role's 4 starting Features (all 20 at level 10)
   forge: C.FORGE.map(g => ({ id: g.id, name: g.name, slot: g.slot })),
   dice: Object.fromEntries(Object.entries(C.DICE).map(([part, opts]) => [part, Object.fromEntries(Object.entries(opts).map(([k, o]) => [k, { label: o[0], color: typeof o[1] === 'string' ? o[1] : null, price: o[o.length - 1] }]))])),
   nameIdeas: P.NAME_IDEAS,
