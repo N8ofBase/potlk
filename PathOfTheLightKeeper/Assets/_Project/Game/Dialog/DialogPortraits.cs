@@ -27,7 +27,15 @@ namespace LightKeeper.Game.Dialog
             float P = Mathf.Max(8, box.rect.width > 1 ? box.rect.width : 84);
             if (face == "narrator" || face == "past" || face == null)
             {
-                var n = Ui.Raw(box, "Crystal", Crystal()); Ui.Stretch(n.rectTransform);
+                // The crystal voice: N8's mandala crystal (Art/Dialog/Resources/crystal-voice.png) glowing on night blue.
+                var voice = Resources.Load<Texture2D>("crystal-voice");
+                if (voice != null)
+                {
+                    var sky = Ui.Raw(box, "Night", Back("#2a3a5a")); Ui.Stretch(sky.rectTransform);
+                    var v = Ui.Raw(box, "Crystal voice", voice); Ui.Stretch(v.rectTransform);
+                    v.uvRect = new Rect(.08f, .08f, .84f, .84f); // a little closer, so the mandala fills the frame
+                }
+                else { var n = Ui.Raw(box, "Crystal", Crystal()); Ui.Stretch(n.rectTransform); }
                 return;
             }
             Sprite sprite; string lf;
