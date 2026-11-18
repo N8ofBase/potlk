@@ -58,6 +58,11 @@ namespace LightKeeper.Game.Battle
         /// </summary>
         public static bool Farluck;
         public static string FarluckKind = "shed", FarluckName;
+        /// <summary>The caves: your level (2 after Rotfang), the Fear meter going in, and the Fear sigil's curse.</summary>
+        public static int FarluckLevel = 1, FarluckFear;
+        public static bool FarluckCurse;
+        /// <summary>The cave fights' Fear meter when the fight ended (for Farluck Farm).</summary>
+        public static int? LastFear;
         /// <summary>The garden's sprouts left on each plot when the fight ended (for Farluck Farm's harvest).</summary>
         public static int[] LastPlots;
         public FarluckFight Fight { get; private set; }
@@ -109,6 +114,8 @@ namespace LightKeeper.Game.Battle
                 rules = RulesData.FromJson(rulesJson.text);
             }
             if (Farluck) map.randomMap = false;   // the prototype's own field
+            var rows = Farluck && FarluckFight.UsesCaveMap(FarluckKind) ? FarluckFight.CaveMap : null;   // the cave by the Legion's seal
+            if (map.RowsOverride != rows) { map.RowsOverride = rows; newField = true; }
             // The field: keep the one already rolled (just hide the start rings), or roll a new one.
             if (map.Grid == null || map.showStarts || newField)
             {
@@ -123,7 +130,7 @@ namespace LightKeeper.Game.Battle
             if (rivals == null || newRivals) rivals = BattleFlow.RandomRivals(rules, dice);
             var bout = new Bout(rules, map.Grid, dice);
             gremlins.Clear(); Fight = null;
-            if (Farluck) { Fight = new FarluckFight(rules, bout, mine[0], FarluckKind, FarluckName); foreach (var g in Fight.Gremlins) gremlins.Add(g); }
+            if (Farluck) { Fight = new FarluckFight(rules, bout, mine[0], FarluckKind, FarluckName, FarluckLevel, FarluckFear, FarluckCurse); foreach (var g in Fight.Gremlins) gremlins.Add(g); }
             else
             {
                 bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
@@ -182,13 +189,23 @@ namespace LightKeeper.Game.Battle
             return gremlinSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, 6f / 40), 30 * 10 / .78f);
         }
 
+        static Sprite cloakSprite;
+        /// <summary>A red cloak, baked from farluck-adventure.html's cloakArt (5 texture px per unit, drawn at 0.45, feet 4 units up).</summary>
+        static Sprite CloakSprite()
+        {
+            if (cloakSprite != null) return cloakSprite;
+            var tex = Resources.Load<Texture2D>("Farluck/cloak");
+            if (tex == null) { Debug.LogWarning("No red cloak art. Rebake with tools/make_farluck_data.mjs."); return GremlinSprite(); }
+            return cloakSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, 4f / 104), 30 * 5 / .45f);
+        }
+
         void Spawn(Unit u)
         {
             var go = new GameObject(u.Name);
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
             if (Fight != null && Fight.Gremlins.Contains(u)) gremlins.Add(u);   // reinforcements and Rotfang's helpers
-            sr.sprite = gremlins.Contains(u) ? GremlinSprite() : KeeperArt.Get(u.Spec);
+            sr.sprite = Fight != null && Fight.Cloaks.Contains(u) ? CloakSprite() : gremlins.Contains(u) ? GremlinSprite() : KeeperArt.Get(u.Spec);
             if (Fight != null && u == Fight.Boss) go.transform.localScale = Vector3.one * 1.5f;   // Rotfang: a very big gremlin
             faceLeft[u] = u.Team != "A"; // the teams start facing each other
             figures[u] = sr;
@@ -226,7 +243,7 @@ namespace LightKeeper.Game.Battle
                     if (Fight != null)
                     {
                         bool won = Fight.Won; var w = Fight.Says;
-                        LastWinner = won ? "A" : "B"; LastPlots = Fight.Kind == "garden" ? Fight.Plots.Select(p => p.Left).ToArray() : null;
+                        LastWinner = won ? "A" : "B"; LastPlots = Fight.Kind == "garden" ? Fight.Plots.Select(p => p.Left).ToArray() : null; LastFear = Fight.Cave ? Fight.Fear : (int?)null;
                         string extra = Fight.Kind == "garden" && won ? $" {Fight.PlotsLeft} of {Fight.Plots.Count * 3} sprouts are left." : "";
                         r = won ? (w.Win, $"{w.WinText}{extra} {Flow.B.Round} rounds.") : ("Knocked out", $"{w.Lose} {Flow.B.Round} rounds.");
                         Hud.SetBackLabel(won ? w.Back : "Wake on the Comet");

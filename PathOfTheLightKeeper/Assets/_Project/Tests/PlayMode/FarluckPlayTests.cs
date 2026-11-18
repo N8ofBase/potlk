@@ -134,6 +134,65 @@ namespace LightKeeper.PlayModeTests
             finally { GameSave.Delete(); GameSave.PathOverride = null; FarluckView.Trip = null; SparringBattle.Farluck = false; SparringBattle.ReturnScene = null; SparringBattle.Lead = null; SparringBattle.LastPlots = null; SparringBattle.LastWinner = null; }
         }
 
+        /// <summary>
+        /// Mission 2: from Cecil's yard up the dry creek bed to the cave mouth, through the gap into the Creek Caves, into the
+        /// dark Fork Hall (the dark and the Fear meter show), Cecil's Charm, then the red cloaks' fight on its cave map.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator IntoTheCreekCaves()
+        {
+            GameSave.PathOverride = Path.Combine(Application.temporaryCachePath, "farluck-cave-playtest.json");
+            GameSave.Delete();
+            var save = new GameSave { phase = GameSave.Castle, heroName = "Tamsin", lifeform = "Sapien", role = "Champion", style = "Serious" };
+            var c = save.castle; c.started = true; c.built.AddRange(new[] { "barracks", "scrap" }); c.farluckDone = true; c.farluckQuestDone = true; c.returnShards = 1; c.anchors.Add("farluck-hearth");
+            foreach (var f in new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "bucketA", "bucketB", "wellWon", "hauled", "carried", "souped", "salved", "maple", "snarp", "story", "dusk", "garden", "creekSeen", "thread2", "rotfang", "yardBack", "done" })
+                c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = f, n = 1 });
+            c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = "level", n = 2 }); c.farluckKept.Add(new LightKeeper.Core.Castle.Count { k = "Cecil's Charm", n = 1 });
+            save.Save();
+            try
+            {
+                SceneManager.LoadScene("CastleComet");
+                yield return null; yield return null;
+                Object.FindAnyObjectByType<CastleHub>().StartFarluck(true);
+                yield return WaitForScene(FarluckView.SceneName);
+                var view = Object.FindAnyObjectByType<FarluckView>(); var a = view.Adv;
+                void Do(string verb, string spot) { view.SetVerb(verb); view.ClickSpot(a.Scene.HotSpot(spot)); view.Arrive(); }
+                Do("Walk", "east"); Do("Walk", "east"); Do("Walk", "creekbed"); Assert.AreEqual("creek", a.Scene.Id);
+                Assert.IsTrue(a.Visible.Any(h => h.Id == "upstream"), "the path into the hills after the finale");
+                Do("Walk", "upstream"); Assert.AreEqual("cavemouth", a.Scene.Id); Assert.AreEqual("farluck-cavemouth", view.PaintingName());
+                Do("Walk", "gap"); Assert.AreEqual("cave-gap", a.Scene.Id); Assert.IsTrue(a.CaveLit, "daylight at the Boulder Gap");
+                Do("Walk", "wayN"); if (a.Scene.Id != "cave-fork") Do("Walk", "wayN");   // the dark may make you feel your way first
+                Assert.AreEqual("cave-fork", a.Scene.Id); Assert.IsFalse(a.CaveLit, "Fork Hall is dark");
+                yield return null;
+                var dark = GameObject.Find("Dark"); Assert.IsNotNull(dark); Assert.IsTrue(dark.activeInHierarchy, "the dark shows");
+                int before = a.Fear; a.UseCharm(); Assert.AreEqual(System.Math.Max(0, before - 2), a.Fear, "Cecil's Charm eases Fear");
+                Assert.AreEqual("farluck-cave-fork", view.PaintingName());
+
+                SparringBattle.Farluck = true; SparringBattle.FarluckKind = "cloaks"; SparringBattle.FarluckLevel = 2; SparringBattle.FarluckFear = 4; SparringBattle.FarluckCurse = false;
+                SparringBattle.Lead = new SparringBattle.TeamPick("Sapien", "Champion", "", 0); SparringBattle.ReturnScene = null;
+                SceneManager.LoadScene("Sparring3v3_Prototype");
+                yield return WaitForScene("Sparring3v3_Prototype");
+                var battle = Object.FindAnyObjectByType<SparringBattle>();
+                for (int f = 0; f < 30 && battle.Flow == null; f++) yield return null;
+                Assert.AreEqual("cloaks", battle.Fight.Kind); Assert.AreEqual(4, battle.Fight.Fear);
+                Assert.AreEqual(2, battle.Fight.Cloaks.Count); Assert.IsTrue(battle.Fight.Cloaks.All(u => u.Name.StartsWith("Red Cloak")));
+                Assert.IsTrue(battle.Flow.B.Grid.Terrain(new LightKeeper.Core.Grid.Hex(0, 0)).Block, "the seal along the back");
+                Assert.AreEqual(rulesLife("Champion"), battle.Fight.You.Max, "level 2: the Role's Life and its growth");
+                yield return new WaitForSecondsRealtime(.2f);
+            }
+            finally
+            {
+                GameSave.Delete(); GameSave.PathOverride = null; FarluckView.Trip = null; SparringBattle.Farluck = false; SparringBattle.FarluckKind = "shed";
+                SparringBattle.FarluckLevel = 1; SparringBattle.FarluckFear = 0; SparringBattle.Lead = null; SparringBattle.LastWinner = null;
+            }
+        }
+
+        static int rulesLife(string role)
+        {
+            var r = LightKeeper.Core.Battle.RulesData.FromJson(File.ReadAllText(Path.Combine(Application.dataPath, "_Project", "Data", "Rules", "rules.json"))).Roles[role];
+            return r.Life + r.Grow;
+        }
+
         /// <summary>Rotfang in the real battle scene, the computer playing your side too (Watch), to the end: no errors, its helpers get figures.</summary>
         [UnityTest]
         public IEnumerator RotfangFightPlaysToTheEnd()

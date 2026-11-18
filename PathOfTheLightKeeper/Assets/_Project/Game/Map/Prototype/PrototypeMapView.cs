@@ -35,6 +35,13 @@ namespace LightKeeper.Game.Map.Prototype
         {
             ['.'] = "#a9a85c", ['T'] = "#919d55", ['H'] = "#c9ae74", ['C'] = "#9c8562", ['R'] = "#a0a060", ['F'] = "#a9a85c",
         };
+        /// <summary>The Creek Caves' chamber (farluck-battle.html's cave map): stone floor, lava cracks, Glowvine, the seal.</summary>
+        static readonly Dictionary<char, string> CaveFill = new Dictionary<char, string>
+        {
+            ['.'] = "#6a5c52", ['R'] = "#5a4e48", ['L'] = "#c2461e", ['V'] = "#4f7a3a", ['S'] = "#1c1a20",
+        };
+        /// <summary>Set to draw these rows instead (Farluck's cave fight, Core/Battle/FarluckFight.CaveMap); null for the usual field.</summary>
+        public string[] RowsOverride;
         static readonly Color Ink = SvgPainter.Hex("#1d140c");
 
         Mesh mesh;
@@ -58,12 +65,15 @@ namespace LightKeeper.Game.Map.Prototype
         [ContextMenu("Build")]
         public void Build()
         {
-            Map = MapData.Load(randomMap, seed, mapJson, out var used); LastSeed = used;
+            bool cave = RowsOverride != null;
+            if (cave) { Map = new MapData { id = "cave", name = "The Legion's seal", rows = RowsOverride, startA = new HexCoord[0], startB = new HexCoord[0] }; LastSeed = 0; }
+            else { Map = MapData.Load(randomMap, seed, mapJson, out var used); LastSeed = used; }
             Grid = Map.ToGrid();
             var P = new SvgPainter();
+            var fill = cave ? CaveFill : Fill;
 
-            P.Rect(-400, -300, 1568, 995, SvgPainter.Hex("#55602e"));
-            P.Ellipse(384, 200, 470, 260, SvgPainter.Hex("#7d8740", .55f));
+            P.Rect(-400, -300, 1568, 995, SvgPainter.Hex(cave ? "#2a2430" : "#55602e"));
+            P.Ellipse(384, 200, 470, 260, SvgPainter.Hex(cave ? "#4a3e3a" : "#7d8740", .55f));
 
             for (int r = 0; r < Grid.Rows; r++)
             for (int c = 0; c < Grid.Cols; c++)
@@ -71,9 +81,10 @@ namespace LightKeeper.Game.Map.Prototype
                 var ctr = Center(new Hex(c, r)); float x = ctr.x, y = ctr.y;
                 char m = Map.rows[r][c]; bool high = High(c, r); float lf = high ? 7 : 0;
                 if (high) P.Polygon(HexPts(x, y + 2), SvgPainter.Hex("#a48a55"));
-                P.Shape(HexPts(x, y - lf), SvgPainter.Hex(Fill.TryGetValue(m, out var f) ? f : Fill['.']), SvgPainter.Hex("#2a2a1066"), 1);
+                P.Shape(HexPts(x, y - lf), SvgPainter.Hex(fill.TryGetValue(m, out var f) ? f : fill['.']), SvgPainter.Hex("#2a2a1066"), 1);
                 P.Polygon(HexPts(x, y - lf - 2, HS - 6), new Color(1, 1, 1, .07f));
-                if (m == '.' || m == 'H')
+                if (cave && m == 'L') P.Polygon(HexPts(x, y - 2, HS - 14), SvgPainter.Hex("#ff8a3a", .55f));   // the lava's glow
+                if (!cave && (m == '.' || m == 'H'))
                 {
                     int q = (c * 7 + r * 13) % 5;
                     var tuft = SvgPainter.Hex("#5f6a2a", .7f);

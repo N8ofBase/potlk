@@ -978,6 +978,8 @@ const CAVE_SPOTS={
       if(v==="Talk") return ask("Narrator","\"Hello?\" you call. The cloaks only turn, and the dark leans in. The Fear in the chamber is their only answer.",[["Ready your weapon.","",()=>startBattle("cloaks")],["Back away, for now.","",()=>say("You step back into the shadows. The hammering starts again.")]]);
       ask("Narrator","The two red cloaks turn from the seal. Heat rolls off them. Fight?",[["Ready your weapon.","",()=>startBattle("cloaks")],["Not yet.","",()=>say("You step back into the shadows. The hammering starts again.")]]); }}]
 };
+/* a red cloak: a hooded figure of fire and lava (also baked for the battle field by tools/make_farluck_data.mjs) */
+function cloakArt(x,y){ return `<g transform="translate(${x} ${y})"><path d="M-22 0 Q-26 -70 0 -96 Q26 -70 22 0Z" fill="#a8241c" stroke="#3a0c08" stroke-width="2"/><circle cx="0" cy="-80" r="12" fill="#1a0a0a"/><circle cx="-4" cy="-82" r="2.5" fill="#ffb040"/><circle cx="4" cy="-82" r="2.5" fill="#ffb040"/></g>`; }
 /* the cave's art: rough stone, the ways out drawn as dark openings, what each chamber holds, and the dark */
 function caveArt(id){
   const C=CAVE[id], ex=C.exits, lit=caveLit(), r=rnd(id.length*977+id.charCodeAt(0));
@@ -1010,7 +1012,7 @@ function caveArt(id){
     +(flags.trey?"":`<circle cx="740" cy="400" r="8" fill="#ffe2a0"/><circle cx="740" cy="400" r="40" fill="url(#glow_${id})"/>`);
   if(id==="seal") g+=`<path d="M200 330 Q220 90 480 80 Q740 90 760 330Z" fill="#141018" stroke="#3a1a14" stroke-width="4"/><path d="M300 300 L380 200 L430 260 L520 150 L560 240 L660 180" stroke="#e0501e" stroke-width="4" fill="none" opacity=".85"/>`
     +[...Array(8)].map((_,i)=>`<path d="M${230+i*70} 330 q${(i%2?16:-16)} -60 0 -${90+(i*23)%60}" stroke="#5fd0b0" stroke-width="4" fill="none" opacity=".6"/>`).join("")
-    +(flags.cloaksWon?`<ellipse cx="680" cy="440" rx="70" ry="14" fill="#1a1010" opacity=".7"/>`:[640,730].map(x=>`<g transform="translate(${x} 440)"><path d="M-22 0 Q-26 -70 0 -96 Q26 -70 22 0Z" fill="#a8241c" stroke="#3a0c08" stroke-width="2"/><circle cx="0" cy="-80" r="12" fill="#1a0a0a"/><circle cx="-4" cy="-82" r="2.5" fill="#ffb040"/><circle cx="4" cy="-82" r="2.5" fill="#ffb040"/></g>`).join(""));
+    +(flags.cloaksWon?`<ellipse cx="680" cy="440" rx="70" ry="14" fill="#1a1010" opacity=".7"/>`:[640,730].map(x=>cloakArt(x,440)).join(""));
   if(!lit) g+=`<rect width="960" height="540" fill="#040208" opacity=".94" mask="url(#dm_${id})"/>`;
   return g;
 }

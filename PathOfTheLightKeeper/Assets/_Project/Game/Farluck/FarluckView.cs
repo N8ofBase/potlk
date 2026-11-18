@@ -47,7 +47,22 @@ namespace LightKeeper.Game.Farluck
         public string Verb { get; private set; } = "Walk";
         GameSave save; IDice dice;
         Canvas canvas; RectTransform root, stage, spots, boxPanel, packWin, toastPanel, bubble;
-        RawImage paint; Image hero; Text where, narr, bubbleText, toastTitle, toastText, label;
+        RawImage paint, dark; Image hero; Text chapter, where, fearText, narr, bubbleText, toastTitle, toastText, label;
+        static Texture2D darkTex;
+
+        /// <summary>The dark's sheet: black, with a clear circle 190 drawing units across the middle (the prototype's mask) and a soft edge.</summary>
+        static Texture2D DarkTexture()
+        {
+            if (darkTex != null) return darkTex;
+            const int N = 512; darkTex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            float r0 = 190f / (2 * W) * N, r1 = r0 + 14f / (2 * W) * N; var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float d = Mathf.Sqrt((x - N / 2f) * (x - N / 2f) + (y - N / 2f) * (y - N / 2f)), a = Mathf.Clamp01((d - r0) / (r1 - r0)) * .94f;
+                px[y * N + x] = new Color32(4, 2, 8, (byte)(a * 255));
+            }
+            darkTex.SetPixels32(px); darkTex.Apply(); return darkTex;
+        }
         readonly List<(Button b, string v)> verbButtons = new List<(Button, string)>();
         RectTransform slots;
         Vector2 heroPos, walkTarget; Action onArrive; bool walking, faceRight = true;
@@ -75,7 +90,7 @@ namespace LightKeeper.Game.Farluck
             {   // back from the shed fight
                 bool won = SparringBattle.LastWinner == "A";
                 SparringBattle.ReturnScene = null; SparringBattle.Lead = null; SparringBattle.Farluck = false;
-                Trip.BattleClosed(won, SparringBattle.LastPlots); SparringBattle.LastPlots = null; heroPos = new Vector2(Trip.HeroX, Trip.HeroY);
+                Trip.BattleClosed(won, SparringBattle.LastPlots, SparringBattle.LastFear); SparringBattle.LastPlots = null; SparringBattle.LastFear = null; heroPos = new Vector2(Trip.HeroX, Trip.HeroY);
             }
             if (!string.IsNullOrEmpty(Note)) { toastQueue.Enqueue(("Return Shard", Note)); Note = null; }
             lastInput = Time.unscaledTime;
@@ -100,13 +115,17 @@ namespace LightKeeper.Game.Farluck
             var ground = paint.gameObject.AddComponent<Button>(); ground.transition = Selectable.Transition.None;
             ground.onClick.AddListener(() => ClickGround());
             spots = Ui.Box(stage, "Spots"); Ui.Stretch(spots);
+            // the caves' dark: a big black sheet with a soft hole that follows your Keeper (unlit chambers)
+            dark = Ui.Raw(stage, "Dark", DarkTexture()); dark.raycastTarget = false; dark.rectTransform.anchorMin = dark.rectTransform.anchorMax = new Vector2(0, 1);
+            dark.rectTransform.pivot = new Vector2(.5f, .5f); dark.rectTransform.sizeDelta = new Vector2(2 * W * K, 2 * W * K); dark.gameObject.SetActive(false);
             hero = new GameObject("Hero", typeof(RectTransform), typeof(Image)).GetComponent<Image>(); hero.transform.SetParent(stage, false); hero.raycastTarget = false;
             hero.sprite = KeeperArt.Get(save.lifeform, save.role, save.skin); hero.preserveAspect = true;
 
             var plate = Ui.VBox(stage, 0, new RectOffset(12, 14, 6, 8)); plate.gameObject.AddComponent<Image>().color = new Color(.09f, .07f, .05f, .78f);
             Ui.Pin(plate, new Vector2(0, 1), new Vector2(14, -14), new Vector2(330, 54)); Ui.Fit(plate, true, false);
-            Ui.Label(plate, "Chapter 1 · Farluck Farm", 17, Comet, FontStyle.Bold);
+            chapter = Ui.Label(plate, "Chapter 1 · Farluck Farm", 17, Comet, FontStyle.Bold);
             where = Ui.Label(plate, "", 14, Ink);
+            fearText = Ui.Label(plate, "", 14, Ui.Hex("#ffb08a")); fearText.gameObject.SetActive(false);
 
             label = Ui.Label(stage, "", 16, Ink, FontStyle.Bold, TextAnchor.MiddleCenter); label.raycastTarget = false;
             var lo = label.gameObject.AddComponent<Outline>(); lo.effectColor = Color.black; lo.effectDistance = new Vector2(1.5f, -1.5f);
@@ -174,6 +193,7 @@ namespace LightKeeper.Game.Farluck
         {
             ["orchard"] = new[] { "bucketA", "maple" }, ["spring"] = new[] { "bucketB", "rotfang" }, ["kitchen"] = new[] { "souped", "dusk" },
             ["garden"] = new[] { "garden" }, ["creek"] = new[] { "thread2", "rotfang" },
+            ["cave-nest"] = new[] { "nestWon" }, ["cave-rockfall"] = new[] { "rockMoved" }, ["cave-sigil"] = new[] { "sigilOut" }, ["cave-hollow"] = new[] { "trey" }, ["cave-seal"] = new[] { "cloaksWon" },
         };
 
         public string PaintingName()
@@ -193,6 +213,7 @@ namespace LightKeeper.Game.Farluck
             paint.texture = Resources.Load<Texture2D>("Farluck/" + PaintingName());
             if (paint.texture == null) Debug.LogWarning("No Farluck painting " + PaintingName() + ". Rebake with tools/make_farluck_data.mjs.");
             where.text = a.Scene.Name;
+            chapter.text = a.CaveId != null || a.Scene.Id == "cavemouth" ? "Mission 2 · The Creek Caves" : "Chapter 1 · Farluck Farm";
             Ui.Clear(spots);
             foreach (var h in a.Visible)
             {
@@ -209,7 +230,7 @@ namespace LightKeeper.Game.Farluck
                     Ui.Stretch(chev.rectTransform);
                 }
             }
-            hero.transform.SetAsLastSibling(); label.transform.SetAsLastSibling(); bubble.SetAsLastSibling(); boxPanel.SetAsLastSibling();
+            dark.transform.SetAsLastSibling(); hero.transform.SetAsLastSibling(); label.transform.SetAsLastSibling(); bubble.SetAsLastSibling(); boxPanel.SetAsLastSibling();
         }
 
         void ShowLabel(HotInfo h)
@@ -230,6 +251,12 @@ namespace LightKeeper.Game.Farluck
                 hero.rectTransform.sizeDelta = size;
             }
             hero.rectTransform.anchoredPosition = ToStage(heroPos.x, heroPos.y);
+            bool inCave = Adv.CaveId != null;
+            dark.gameObject.SetActive(inCave && !Adv.CaveLit);
+            if (dark.gameObject.activeSelf) dark.rectTransform.anchoredPosition = ToStage(heroPos.x, heroPos.y - 40);
+            fearText.gameObject.SetActive(inCave);
+            if (inCave) fearText.text = $"Fear {Adv.Fear} · {FarluckAdventure.FearState(Adv.Fear)}{(Adv.FearPen > 0 ? $" (-{Adv.FearPen} to your rolls)" : "")}";
+            float bright = inCave ? 1 - .05f * Adv.Fear : 1; paint.color = new Color(bright, bright, bright, 1);
             hero.rectTransform.localScale = new Vector3(faceRight ? 1 : -1, 1, 1);
             if (bubble.gameObject.activeSelf)
                 bubble.anchoredPosition = ToStage(Mathf.Clamp(heroPos.x, 200, 760), Mathf.Max(150, heroPos.y - 118 * sc)) + new Vector2(0, 8);
@@ -276,6 +303,7 @@ namespace LightKeeper.Game.Farluck
             for (int i = 0; i < 2; i++) { var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; Slot(r != null && !r.Empty ? $"{r.name} x{r.n}" : "Ready " + (i + 1), null, r != null && !r.Empty); }
             int shards = Adv.PackCount(FarluckAdventure.Shard);
             Slot(shards > 0 ? $"Return Shard x{shards}" : "Return Shard", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards > 0);
+            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Slot("Cecil's Charm", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); });
         }
 
         static string WeaponName(string id) => id.Length > 0 ? char.ToUpper(id[0]) + id.Substring(1) : id;
@@ -293,6 +321,12 @@ namespace LightKeeper.Game.Farluck
             {
                 var cell = Ui.VBox(grid, 2, new RectOffset(6, 6, 6, 6), TextAnchor.MiddleCenter); cell.gameObject.AddComponent<Image>().color = Ui.Hex("#241b14"); Ui.Size(cell, 82, 82);
                 if (i < items.Count) { Ui.Label(cell, items[i].Key, 12, Ink, FontStyle.Normal, TextAnchor.MiddleCenter); if (items[i].Value > 1) Ui.Label(cell, "x" + items[i].Value, 13, Comet, FontStyle.Bold, TextAnchor.MiddleCenter); }
+            }
+            var seen = FarluckAdventure.Cave.Where(kv => Adv.Flags.Contains("c_" + kv.Key)).ToList();
+            if (seen.Count > 0)
+            {   // the cave map: chambers you've seen, and the ways you haven't tried yet
+                var unseen = seen.SelectMany(kv => kv.Value.Exits.Values).Where(x => x != "out" && !Adv.Flags.Contains("c_" + x)).Distinct().Count();
+                Ui.Label(packWin, "Cave map: " + string.Join(", ", seen.Select(kv => kv.Value.Name).Distinct()) + (unseen > 0 ? $" (and {unseen} way{(unseen > 1 ? "s" : "")} you haven't tried)" : ""), 14, Ink);
             }
             Ui.Label(packWin, "Journal", 20, Comet, FontStyle.Bold);
             if (Adv.Journal.Count == 0) Ui.Label(packWin, "Nothing yet.", 15, Soft);
@@ -326,7 +360,7 @@ namespace LightKeeper.Game.Farluck
         public bool PackOpen => packWin != null;
         public void TogglePack() => OpenPack();
         /// <summary>Back from the shed fight without the battle scene (screenshots and tests).</summary>
-        public void BackFromFight(bool won, int[] plots = null) { StopAllCoroutines(); leaving = false; Adv.BattleClosed(won, plots); heroPos = new Vector2(Adv.HeroX, Adv.HeroY); Refresh(); }
+        public void BackFromFight(bool won, int[] plots = null, int? fear = null) { StopAllCoroutines(); leaving = false; Adv.BattleClosed(won, plots, fear); heroPos = new Vector2(Adv.HeroX, Adv.HeroY); Refresh(); }
         public bool Leaving => leaving;
 
         void WalkTo(Vector2 p, Action arrive)
@@ -367,7 +401,8 @@ namespace LightKeeper.Game.Farluck
             leaving = true;
             yield return new WaitForSeconds(.9f);
             SparringBattle.Lead = new SparringBattle.TeamPick(save.lifeform, save.role, save.focus ?? "", save.skin) { pick1 = save.ability };
-            SparringBattle.Farluck = true; SparringBattle.FarluckKind = Adv.FightKind; SparringBattle.FarluckName = null; SparringBattle.LastPlots = null;
+            SparringBattle.Farluck = true; SparringBattle.FarluckKind = Adv.FightKind; SparringBattle.FarluckName = null; SparringBattle.LastPlots = null; SparringBattle.LastFear = null;
+            SparringBattle.FarluckLevel = Adv.FightLevel; SparringBattle.FarluckFear = Adv.FightFear; SparringBattle.FarluckCurse = Adv.FightCurse;
             SparringBattle.ReturnScene = SceneName; SparringBattle.LastWinner = null;
             if (Application.isPlaying) SceneManager.LoadScene("Sparring3v3_Prototype");
         }

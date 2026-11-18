@@ -78,7 +78,7 @@ async function walk(seed, cfg, len = 45) {
   return rec;
 }
 async function sceneArt(id, flags) { const F = await open({ lf: 'Leyf', role: 'Maverick', style: 'Serious' }); return F.eval('flags = ' + JSON.stringify(flags) + '; SCENES[' + JSON.stringify(id) + '].art()'); }
-async function bits() { const F = await open({ lf: 'Leyf', role: 'Maverick', style: 'Serious' }); return F.eval('({ gremlin: gremlinArt(0, 0), cecil: FACE.Cecil, narrator: FACE.Narrator })'); }
+async function bits() { const F = await open({ lf: 'Leyf', role: 'Maverick', style: 'Serious' }); return F.eval('({ gremlin: gremlinArt(0, 0), cloak: cloakArt(0, 0), cecil: FACE.Cecil, narrator: FACE.Narrator })'); }
 function show(html, bg) { let d = document.getElementById('shot'); if (!d) { d = document.createElement('div'); d.id = 'shot'; d.style.cssText = 'position:fixed;left:0;top:0;z-index:9'; document.body.appendChild(d); } document.documentElement.style.background = document.body.style.background = bg; document.body.style.margin = '0'; document.documentElement.style.overflow = document.body.style.overflow = html ? 'hidden' : ''; d.style.background = bg; d.hidden = !html; d.innerHTML = html; document.getElementById('f').style.visibility = html ? 'hidden' : ''; }
 async function data() {
   const F = await open({ lf: 'Leyf', role: 'Maverick', style: 'Serious' });
@@ -146,6 +146,7 @@ try {
     }
     const b = await evaluate('bits()');
     await shot('gremlin', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -34 48 40" width="480" height="400" style="display:block">${b.gremlin}</svg>`, 480, 400, true);
+    await shot('cloak', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-30 -100 60 104" width="300" height="520" style="display:block">${b.cloak}</svg>`, 300, 520, true); // feet 4 units up from the bottom
     for (const [n, svg] of [['face-cecil', b.cecil], ['face-narrator', b.narrator]]) await shot(n, svg.replace('<svg ', '<svg width="280" height="280" style="display:block" '), 280, 280, false);
     await evaluate(`show('', '#fff')`);
     await send('Emulation.clearDeviceMetricsOverride'); await send('Emulation.setDefaultBackgroundColorOverride', {});

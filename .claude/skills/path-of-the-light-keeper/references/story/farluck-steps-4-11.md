@@ -178,7 +178,7 @@ The lines are short on purpose. Cecil is a farmer, not a sage.
 
 ## Built in the prototype (Nov 18)
 
-Steps 4 to 11 play in farluck-adventure.html, with the four fights in farluck-battle.html (`fight`: shed, well, garden, rotfang). They aren't in Unity yet. Where the build differs from the script above:
+Steps 4 to 11 play in farluck-adventure.html, with the four fights in farluck-battle.html (`fight`: shed, well, garden, rotfang). They are in Unity too (Nov 18), checked by the same parity walks and fights. Where the build differs from the script above:
 - **The kitchen door:** you reach the kitchen through a new farmhouse door spot, because Use on the house already means going home by the hearth.
 - **The soup:** it's an Energy check (D20 + Energy vs 10) for now, not the 15-second cooking game. Bowls are the water plus 1 on a pass.
 - **The salve:** you mash it at the kitchen's work table, rather than by using one item on another.
@@ -353,3 +353,4 @@ The Creek Caves play in farluck-adventure.html, with the two cave fights in farl
 - **The cloak talk:** uses the current lines (option A in each group); N8 is choosing among the options. Style answers come with the script.
 - **Going home:** walk out to Cecil (the quiet scene: you give him Trey's note), or break a Return Shard. If you port home, Cecil's scene waits for your next visit.
 - **Level 3:** flags.level = 3 when the caves are done. The castle opens the Training Ground (`caveDone`), where Treywind teaches the second ability.
+- **In Unity (Nov 18):** ported with the same parity tests: 196 walks that start inside the caves, and 50 cave fights.
