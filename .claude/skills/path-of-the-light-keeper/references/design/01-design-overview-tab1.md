@@ -205,30 +205,30 @@ Even a level 1 Hero has plenty to do. Each turn's two actions can come from thre
 
 Lifeforms have no battle moves of their own. They shape a Hero's stats, size and story. Help, Shove and Hide were cut to keep each turn simple (N8, 2026-11-10).
 
-**Each Feature adds one action, once per fight:**
+**Each Feature adds one action, once per fight** (N8 chose these on Nov 18; where he picked Mix, the Feature has both options. Starting picks: each Role picks 1 of 4, all 20 at level 10. See the decisions log.)
 
 | Feature | Action |
 | --- | --- |
-| Agile | Tumble: move through foes' hexes this turn |
-| Battle Master | Call the Order: swap your place in the Speed order with an ally's |
-| Charismatic | Banter: a foe must target you next and is -1 to hit |
-| Deadeye | Called Shot: aim for a weak spot; on a hit the foe is slowed or disarmed |
-| Empath | Read Intent: see what a foe will do next turn |
-| Mystical | Sense Fear: learn a foe's Fear level and spot hidden traps within 4 hexes |
-| Organic | Herbal Poultice: heal 1d6 and cure poison (like Cecil's Snarp Root salve) |
+| Agile | Dodge: when a hit lands, roll Speed vs 10 to take no damage |
+| Battle Master | First Strike: go first this round, with +2 to hit |
+| Charismatic | Rally Cry: you and your allies get +1 to hit for 2 rounds |
+| Deadeye | Steady Aim: your next attack can't miss (no crit) |
+| Empath | Soothe: -2 Fear, and a foe is -1 to hit for 2 rounds |
+| Mystical | Inner Light: Fear rises every 4 things instead of 3, and you see traps |
+| Organic | Herbal Poultice: heal 1d8 and cure poison; you find an extra herb each trip |
 | Protector | Intercept: take a hit meant for an ally beside you |
-| Powerful | Smash: break cover, a door or a weapon |
-| Wise | Plan Ahead: save a reroll for later in the fight |
-| Collector | Pilfer: grab an item from a foe beside you |
-| Mysterious | Vanish: disappear until your next turn |
-| Perceptive | Spot Weakness: your crits hit on 19 or 20 against one foe |
-| Lucky | Fate's Favor: reroll any one die |
-| Gentle | Calm Words: +2 to Inspire or Cleanse this turn; a foe at low Fear lowers its weapon for 1 round |
-| Hardy | Shrug It Off: once per fight, cancel a personal Calamity; +2 against Plagued and poison |
-| Brave | Stand Firm: ignore a Fear Wave or Screech this round, and allies within 2 hexes get +1 against it |
-| Crafty | Quick Fix: repair a Broken weapon, or set a simple snare in a hex beside you |
-| Beast Friend | Soothe: a beast stops attacking for 1 round; your companions and mounts get +1 |
-| Pathfinder | Trailblaze: you and one ally ignore rough ground this turn and spot hidden paths |
+| Powerful | Heavy Blow: a hit does +1d6 and shoves the foe 2 hexes; +2 more on Power checks outside fights |
+| Wise | Foresight: roll a Calamity twice and keep the better one; +1 on every check outside fights, and a hint when you Look at a puzzle |
+| Collector | Lucky Find: one extra find on each dig and after each fight; a third Ready slot |
+| Mysterious | Shadowstep: Vanish, then reappear up to 4 hexes away with +2 to hit; foes can't target you in round 1 |
+| Perceptive | Weak Point: one hit that ignores cover and guard; you see every foe's Life and Defense, and spot hidden clues |
+| Lucky | Fate's Favor: reroll any one die, twice a fight; a natural 1 also rolls an Enhancement |
+| Gentle | Kind Hands: heal yourself or an ally 1d6, and -1 Fear |
+| Hardy | Tough: +4 Life, and Plagued and poison can't touch you |
+| Brave | Courage: -2 Fear and +1 to hit for 2 rounds |
+| Crafty | Snare: set a trap beside you that holds a foe for 1 round; +2 in the castle games, and a free dig reroll each visit |
+| Beast Friend | Critter Calm: the first gremlin or beast each fight skips its first turn |
+| Pathfinder | Sure Foot: always ignore rough ground; +2 on climbing and crossing checks |
 
 **The last 6 Features were added in round 4 (N8 approved) to balance things out:**
 

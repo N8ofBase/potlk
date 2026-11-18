@@ -512,84 +512,84 @@
  },
  "features": {
   "Agile": {
-   "action": "Tumble",
-   "text": "Move through foes' hexes this turn"
+   "action": "Dodge",
+   "text": "When a hit lands, roll Speed vs 10 to take no damage"
   },
   "Battle Master": {
-   "action": "Call the Order",
-   "text": "Swap your place in the Speed order with an ally's"
+   "action": "First Strike",
+   "text": "Go first this round, with +2 to hit"
   },
   "Charismatic": {
-   "action": "Banter",
-   "text": "A foe must target you next and is -1 to hit"
+   "action": "Rally Cry",
+   "text": "You and your allies get +1 to hit for 2 rounds"
   },
   "Deadeye": {
-   "action": "Called Shot",
-   "text": "On a hit the foe is slowed or disarmed"
+   "action": "Steady Aim",
+   "text": "Your next attack can't miss (no crit)"
   },
   "Empath": {
-   "action": "Read Intent",
-   "text": "See what a foe will do next turn"
+   "action": "Soothe",
+   "text": "-2 Fear, and a foe is -1 to hit for 2 rounds"
   },
   "Mystical": {
-   "action": "Sense Fear",
-   "text": "Learn a foe's Fear level and spot hidden traps"
+   "action": "Inner Light",
+   "text": "Fear rises every 4 things instead of 3, and you see traps"
   },
   "Organic": {
    "action": "Herbal Poultice",
-   "text": "Heal 1d6 and cure poison"
+   "text": "Heal 1d8 and cure poison; you find an extra herb each trip"
   },
   "Protector": {
    "action": "Intercept",
    "text": "Take a hit meant for an ally beside you"
   },
   "Powerful": {
-   "action": "Smash",
-   "text": "Break cover, a door or a weapon"
+   "action": "Heavy Blow",
+   "text": "A hit does +1d6 and shoves the foe 2 hexes; +2 more on Power checks outside fights"
   },
   "Wise": {
-   "action": "Plan Ahead",
-   "text": "Save a reroll for later in the fight"
+   "action": "Foresight",
+   "text": "Roll a Calamity twice and keep the better one; +1 on every check outside fights, and a hint when you Look at a puzzle"
   },
   "Collector": {
-   "action": "Pilfer",
-   "text": "Grab an item from a foe beside you"
+   "action": "Lucky Find",
+   "text": "One extra find on each dig and after each fight; a third Ready slot"
   },
   "Mysterious": {
-   "action": "Vanish",
-   "text": "Disappear until your next turn"
+   "action": "Shadowstep",
+   "text": "Vanish, then reappear up to 4 hexes away with +2 to hit; foes can't target you in round 1"
   },
   "Perceptive": {
-   "action": "Spot Weakness",
-   "text": "Your crits hit on 19 or 20 against one foe"
+   "action": "Weak Point",
+   "text": "One hit that ignores cover and guard; you see every foe's Life and Defense, and spot hidden clues"
   },
   "Lucky": {
    "action": "Fate's Favor",
-   "text": "Reroll any one die"
+   "text": "Reroll any one die, twice a fight; a natural 1 also rolls an Enhancement"
   },
   "Gentle": {
-   "action": "Calm Words",
-   "text": "+2 to Inspire or Cleanse; a calm foe lowers its weapon"
+   "action": "Kind Hands",
+   "text": "Heal yourself or an ally 1d6, and -1 Fear"
   },
   "Hardy": {
-   "action": "Shrug It Off",
-   "text": "Cancel a personal Calamity"
+   "action": "Tough",
+   "text": "+4 Life, and Plagued and poison can't touch you"
   },
   "Brave": {
-   "action": "Stand Firm",
-   "text": "Ignore a Fear Wave this round"
+   "action": "Courage",
+   "text": "-2 Fear and +1 to hit for 2 rounds"
   },
   "Crafty": {
-   "action": "Quick Fix",
-   "text": "Repair a Broken weapon, or set a simple snare"
+   "action": "Snare",
+   "text": "Set a trap beside you that holds a foe for 1 round; +2 in the castle games, and a free dig reroll each visit"
   },
   "Beast Friend": {
-   "action": "Soothe",
-   "text": "A beast stops attacking for 1 round"
+   "action": "Critter Calm",
+   "text": "The first gremlin or beast each fight skips its first turn"
   },
   "Pathfinder": {
-   "action": "Trailblaze",
-   "text": "Ignore rough ground and spot hidden paths"
+   "action": "Sure Foot",
+   "text": "Always ignore rough ground; +2 on climbing and crossing checks"
   }
  },
  "roleFeatures": {
