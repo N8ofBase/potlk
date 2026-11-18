@@ -497,7 +497,7 @@ function charSVG(L, opt = {}){
   const cape=`<path d="M-12 -76 Q-30 -56 -30 -22 Q-22 -16 -14 -22 Q-10 -18 -4 -24 L4 -74Z" fill="${cl}" ${sw}/>
     <path d="M-20 -60 Q-24 -40 -22 -22 M-12 -58 Q-14 -40 -12 -24" stroke="${clD}" stroke-width="2" fill="none" opacity=".8"/>
     <path d="M-10 -74 Q-22 -60 -26 -40" stroke="${clL}" stroke-width="2" fill="none" opacity=".6"/>`;
-  const folkWear=!folk||opt.noFolkWear?"":lf==="Sapien"?`<path d="M-8 -76 L-6 -36 M8 -76 L6 -36" stroke="#5a3a1e" stroke-width="3.5"/><rect x="-10" y="-58" width="20" height="22" rx="3" fill="#4a6a8a" ${sw}/><circle cx="-6" cy="-56" r="1.6" fill="#d8b04a"/><circle cx="6" cy="-56" r="1.6" fill="#d8b04a"/>`:lf==="Lizerus"?`<path d="M-10 -66 L12 -66 L14 -22 Q0 -18 -12 -22Z" fill="#e6d8b8" ${sw}/><path d="M-10 -66 Q0 -78 12 -66" stroke="#e6d8b8" stroke-width="2" fill="none"/><rect x="-4" y="-48" width="10" height="8" rx="2" fill="#c9b48a" ${sw}/>`:lf==="Leyf"?`<path d="M-12 -76 L14 -40" stroke="#4f7a2a" stroke-width="6" stroke-linecap="round"/>${[0,1,2].map(k=>`<path d="M${-8+k*8} ${-70+k*10} q6 -6 10 0 q-4 6 -10 0Z" fill="#7aaa3a" ${sw}/>`).join("")}`:lf==="Melkin"?`<path d="M-11 -64 L13 -64 L14 -30 Q0 -26 -12 -30Z" fill="#d88a5a" ${sw}/>${["#e84a4a","#4a8ae8","#e8c24a"].map((c,k)=>`<circle cx="${-6+k*6}" cy="${-50+k%2*4}" r="2" fill="${c}"/>`).join("")}`:`<path d="M-8 -76 L-2 -8 M10 -76 L6 -8" stroke="#d8b04a" stroke-width="3"/>`;
+  const folkWear=!folk||opt.noFolkWear||!FOLK_WEAR[lf]?"":FOLK_WEAR[lf](cl);
   const capeOut=folk?"":cape;
   const torso=robe?`<path d="M-12 -76 L14 -76 Q18 -40 20 -6 Q2 0 -16 -6 Q-16 -40 -12 -76Z" fill="${cl}" ${sw}/><path d="M2 -74 L4 -6" stroke="${clL}" stroke-width="2.5"/><path d="M-6 -60 Q-8 -30 -10 -8" stroke="${clD}" stroke-width="2" fill="none"/>`
     :`<path d="M-12 -76 L13 -76 Q16 -56 14 -32 L15 -26 Q0 -22 -14 -26 L-13 -32 Q-15 -56 -12 -76Z" fill="${tun}" ${sw}/>
@@ -548,7 +548,20 @@ const WEAR = {
   satchel: (c = "#8a5a2a") => `<path d="M12 -78 L-12 -42" stroke="#1d140c" stroke-width="4"/><path d="M12 -78 L-12 -42" stroke="${shade(c, 1.15)}" stroke-width="2.4"/><rect x="-21" y="-46" width="13" height="12" rx="2" fill="${c}" ${WS}/><path d="M-21 -42 h13" stroke="${shade(c, .7)}" stroke-width="1.4"/>`,
   smock: (c, p = "#c9a36b") => `<path d="M-13 -74 L14 -74 Q17 -50 17 -22 Q0 -18 -15 -22 Q-15 -50 -13 -74Z" fill="${c}" ${WS}/><path d="M-10 -32 Q1 -29 15 -32" stroke="${shade(c, .7)}" stroke-width="1.6" fill="none"/><rect x="4" y="-50" width="7" height="7" fill="${p}" ${WS} transform="rotate(8 7 -46)"/><rect x="-9" y="-30" width="7" height="6" fill="${shade(p, .8)}" ${WS} transform="rotate(-6 -6 -27)"/>`,
   tools: () => `<rect x="-14" y="-39" width="30" height="7" fill="#5a3a1e" ${WS}/><rect x="-2" y="-40" width="7" height="9" rx="1" fill="#d8b04a" ${WS}/><path d="M12 -33 L13 -18" stroke="#1d140c" stroke-width="4"/><path d="M12 -33 L13 -18" stroke="#8a5a2a" stroke-width="2.2"/><rect x="9" y="-21" width="9" height="5" rx="1" fill="#9aa0aa" ${WS}/><path d="M-10 -32 l-2 9 h5 z" fill="#7a5a3a" ${WS}/>`,
-  tabard: (c, e = "#e8c260") => `<path d="M-8 -77 h18 v52 l-9 5 l-9 -5z" fill="${c}" ${WS}/><path d="M-6 -75 v48 M8 -75 v48" stroke="${e}" stroke-width="1.2" opacity=".8"/><circle cx="3" cy="-57" r="4.2" fill="${e}" ${WS}/><path d="M0 -54 L-5 -45 M2 -53 L-1 -44" stroke="${e}" stroke-width="2" stroke-linecap="round"/>`
+  tabard: (c, e = "#e8c260") => `<path d="M-8 -77 h18 v52 l-9 5 l-9 -5z" fill="${c}" ${WS}/><path d="M-6 -75 v48 M8 -75 v48" stroke="${e}" stroke-width="1.2" opacity=".8"/><circle cx="3" cy="-57" r="4.2" fill="${e}" ${WS}/><path d="M0 -54 L-5 -45 M2 -53 L-1 -44" stroke="${e}" stroke-width="2" stroke-linecap="round"/>`,
+  vest: c => `<path d="M-13 -77 L11 -77 Q14 -60 13 -40 L-14 -40 Q-15 -58 -13 -77Z" fill="${c}" ${WS}/><path d="M10 -76 Q13 -60 12 -41" stroke="${shade(c, 1.4)}" stroke-width="1.5" fill="none"/>${[-69, -61, -53, -45].map(y => `<circle cx="11.4" cy="${y}" r="1.3" fill="#d8b04a"/>`).join("")}<path d="M-10 -50 h6" stroke="${shade(c, .7)}" stroke-width="1.4"/>`,
+  apron: (c = "#efe0b8", t = "#8a5a2a") => `<path d="M8 -70 Q4 -78 -2 -78" stroke="${c}" stroke-width="2.2" fill="none"/><path d="M7 -70 Q14 -72 16 -66 Q19 -40 19 -12 L9 -12 Q10 -40 7 -70Z" fill="${c}" ${WS}/><path d="M10 -40 h7" stroke="${shade(c, .8)}" stroke-width="1.4"/><path d="M-14 -37 L16 -37" stroke="#1d140c" stroke-width="3.6"/><path d="M-14 -37 L16 -37" stroke="${t}" stroke-width="2"/><path d="M-14 -37 l-6 -4 l0 7z M-14 -37 l-5 7 l3 1z" fill="${t}" ${WS}/>`,
+  scarf: c => `<path d="M-11 -76 Q-20 -70 -24 -58 L-19 -56 Q-16 -66 -9 -72Z" fill="${c}" ${WS}/><path d="M-12 -80 Q0 -72 14 -80 L14 -73 Q0 -65 -12 -73Z" fill="${c}" ${WS}/><path d="M-22 -60 l4 1" stroke="${shade(c, .7)}" stroke-width="1.2"/>`,
+  pouch: (c = "#8a5a2a") => `<rect x="-20" y="-38" width="9" height="11" rx="2" fill="${c}" ${WS}/><path d="M-20 -34 h9" stroke="${shade(c, .7)}" stroke-width="1.4"/><circle cx="-15.5" cy="-31" r="1.1" fill="#d8b04a"/>`,
+  longCoat: c => `<path d="M-13 -78 L13 -78 Q17 -56 15 -38 L17 -16 Q8 -13 2 -14 L-4 -12 Q-14 -10 -22 -12 Q-17 -40 -13 -78Z" fill="${c}" ${WS}/><path d="M13 -77 Q16 -56 14 -38 L16 -17" stroke="${shade(c, 1.35)}" stroke-width="1.5" fill="none"/>${[-66, -56, -46].map(y => `<circle cx="13.6" cy="${y}" r="1.4" fill="#d8b04a"/>`).join("")}<path d="M-14 -38 L15 -38" stroke="${shade(c, .6)}" stroke-width="2"/><path d="M-6 -36 L-9 -13" stroke="${shade(c, .7)}" stroke-width="1.6"/>`
+};
+/* What townsfolk wear over their tunic, by Lifeform (N8's picks from the outfit lab, Nov 17). c is the tunic color (FOLK_CLOTH). */
+const FOLK_WEAR = {
+  Leyf: c => WEAR.scarf("#e8c260") + WEAR.pouch(),
+  Sapien: c => WEAR.apron(),
+  Lizerus: c => WEAR.robe(c) + WEAR.rope(),
+  Melkin: c => WEAR.smock(shade(c, 1.1)) + WEAR.tools(),
+  Dimoneesh: c => WEAR.longCoat(shade(c, .75))
 };
 const specs = `<circle cx="11" cy="-93" r="5" fill="none" stroke="#c99a3c" stroke-width="1.6"/><path d="M5 -93 h-8" stroke="#c99a3c" stroke-width="1.4"/>`;
 /* The castle folk. Lifeforms from the book where it says (Bruxanna is a Melkin, Wexler a Dimoneesh); the rest are my placeholders. */
@@ -559,7 +572,7 @@ const CAST = {
   faux:     { lf: "Lizerus", role: "Folk", cloak: "#4f6b3a", body: WEAR.smock("#4f6b3a", "#c9a36b") + WEAR.satchel("#a8763a"), noFolkWear: true, noProp: true },
   treywind: { lf: "Sapien", role: "Folk", cloak: "#7a3a22", body: WEAR.sash("#e8c260"), noFolkWear: true, noProp: true },
   georgia:  { lf: "Lizerus", role: "Folk", cloak: "#8a4a2a", body: WEAR.smock("#5a4a3a", "#8a6a3a") + WEAR.tools(), noFolkWear: true, noProp: true },
-  tata:     { lf: "Sapien", role: "Maverick", cloak: "#b24a5a", noProp: true },
+  tata:     { lf: "Sapien", role: "Folk", cloak: "#b24a5a", body: WEAR.vest("#5a2a3a") + WEAR.sash("#e8c260"), noFolkWear: true, noProp: true },
   meya:     { lf: "Dimoneesh", role: "Folk", cloak: "#4a3a7a", body: WEAR.robe("#4a3a7a") + WEAR.tabard("#2a1a4a", "#bfe4ff"), noFolkWear: true, noProp: true },
   sloan:    { lf: "Leyf", role: "Folk", cloak: "#3f6f8f", body: WEAR.robe("#3f6f8f") + WEAR.rope(), noFolkWear: true, noProp: true }
 };

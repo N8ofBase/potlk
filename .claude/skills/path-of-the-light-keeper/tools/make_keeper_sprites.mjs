@@ -23,6 +23,10 @@ const castBits = ['const specs', 'const WS'].map(k => html.split('\n').find(l =>
 const wearAt = html.indexOf('const WEAR = {');
 if (wearAt < 0) throw new Error('WEAR not found');
 castBits.push(html.slice(wearAt, html.indexOf('\n};', wearAt) + 3));
+// What townsfolk wear, by Lifeform: charSVG draws it for every townsfolk figure.
+const folkWearAt = html.indexOf('const FOLK_WEAR = {');
+if (folkWearAt < 0) throw new Error('FOLK_WEAR not found');
+castBits.push(html.slice(folkWearAt, html.indexOf('\n};', folkWearAt) + 3));
 const castAt = html.indexOf('const CAST = {'), castCode = castAt < 0 ? null : html.slice(castAt, html.indexOf('};', castAt) + 2);
 if (castBits.some(l => !l) || !castCode) throw new Error('CAST not found');
 const castOnly = process.argv.includes('--cast-only');

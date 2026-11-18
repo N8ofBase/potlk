@@ -15,6 +15,7 @@ const looks = ['const SKIN =', 'const ROLE_LOOK =', 'const LF_COLORS=', 'const F
   .map(k => html.split('\n').find(l => l.startsWith(k)));
 if (looks.some(l => !l)) throw new Error('look tables not found');
 const wearAt = html.indexOf('const WEAR = {'), wear = html.slice(wearAt, html.indexOf('\n};', wearAt) + 3);
+const folkWearAt = html.indexOf('const FOLK_WEAR = {'), folkWear = html.slice(folkWearAt, html.indexOf('\n};', folkWearAt) + 3);
 const castAt = html.indexOf('const CAST = {'), castCode = html.slice(castAt, html.indexOf('};', castAt) + 2);
 if (wearAt < 0 || castAt < 0) throw new Error('WEAR or CAST not found');
 
@@ -31,12 +32,13 @@ h2{font-size:1.15rem;margin:22px 0 4px;color:#e8c260}.who{color:#cbb98f;font-siz
 .tag{font-size:.82rem;color:#f1e6cc}.tag b{color:#e8c260;margin-right:4px}
 </style></head><body>
 <h1>Outfit options, round 2</h1>
-<p class="sub">Side-on clothes to match the figures, who face right: aprons hang along the front and tie at the back, vests open at the front edge, coats flare behind, scarves trail behind. The Sapien wrist squiggles are gone everywhere. Your castle picks are at the top, as they now look in the game.</p>
+<p class="sub">Side-on clothes to match the figures, who face right: aprons hang along the front and tie at the back, vests open at the front edge, coats flare behind, scarves trail behind. The Sapien wrist squiggles are gone everywhere. Your castle picks are at the top, as they now look in the game. Each townsfolk "Now" is your pick for that Lifeform.
 <div id="picks"></div><div id="tata"></div><div id="folk"></div>
 <script>
 ${draw}
 ${looks.join('\n')}
 ${wear}
+${folkWear}
 ${castCode}
 const dark = (c, f = .7) => shade(c, f);
 // ---------------------------------------------------------------- side-on garments (torso x -13 back to 15 front)
@@ -54,10 +56,10 @@ const S = {
 const cell = (L, opt, tag, cls = '') => '<div class="cell ' + cls + '"><svg viewBox="-55 -128 110 138">' + charSVG(L, opt) + '</svg><div class="tag">' + tag + '</div></div>';
 const base = id => { const c = CAST[id]; return { lf: c.lf, role: c.role, skin: SKIN[c.lf], cloak: c.cloak, size: SIZE(c.lf) }; };
 const castOpt = c => ({ extra: c.extra, noProp: c.noProp, body: c.body, noFolkWear: c.noFolkWear, noCrest: c.noCrest });
-const names = { bruxanna: "Bruxanna F", wexler: "Wexler B", shnee: "Shnee C", faux: "Faux F", treywind: "Treywind C", georgia: "Georgia C", tata: "Tata (now)", meya: "Meya E", sloan: "Sloan A" };
+const names = { bruxanna: "Bruxanna F", wexler: "Wexler B", shnee: "Shnee C", faux: "Faux F", treywind: "Treywind C", georgia: "Georgia C", tata: "Tata B", meya: "Meya E", sloan: "Sloan A" };
 
 let h = '<h2 style="font-size:1.3rem">Your castle picks</h2><div class="row">';
-for (const id of Object.keys(CAST)) h += cell(base(id), castOpt(CAST[id]), '<b>' + names[id] + '</b>', id === 'tata' ? 'now' : 'pick');
+for (const id of Object.keys(CAST)) h += cell(base(id), castOpt(CAST[id]), '<b>' + names[id] + '</b>', "pick");
 document.getElementById('picks').innerHTML = h + '</div>';
 
 // Tata: Sapien, brews and the stage
