@@ -71,6 +71,8 @@ version of its game with better rewards. Level 1 of the Scrap Yard and the Kitch
 | 4 | 4 | 12 | cracked patches, the Dowsing Rod and the Lantern |
 | 5+ | deeper | +2 a level | opened by the story |
 
+**Built (Nov 17).** In castle-comet.html `digDown` and Unity `DigDown`. Level 2 costs 4 Stone and 3 Wood. Level 3 costs 6 Stone, 4 Wood and 2 Tar Oil, and needs Hinon found (the old vault keys). Level 4 costs 8 Stone, 5 Wood and 3 Tar Oil, and needs Umatu found (my guess for the vault key; change it if you like). Each star gives back 2 digs and the Cache 1. Salvage sets: Old Gear (5 Icosa Coins), Old Lantern (2 Crit Shards), Old Map (3 Tar Oil, 3 Stone, 3 Wood), as placeholder rewards.
+
 The digs are a starting guess; each find gives back 2 digs. A beginner never meets the descent until the first upgrade.
 
 ## Kitchen (Bruxanna): harder dishes

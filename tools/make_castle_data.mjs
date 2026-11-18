@@ -20,7 +20,7 @@ const tables = [
   line('const d20 ='), line('const pick ='), line('const COLORS ='),
   upTo('const CROP = {', '\n};'), line('const MATS ='), line('COLORS.forEach(c => { MATS['),
   upTo('const TIERS = [', '\n];'), line('const tierOf ='), line('const known ='), line('const itemName ='),
-  upTo('const START = {', 'levels: {} };'), line('const lvl ='),
+  upTo('const START = {', 'salvage: {}, levels: {} };'), line('const lvl ='),
   line('const M = k =>'), line('const C = k =>'),
   upTo('const PERKS = {', '\n};'),
   upTo('const ROOMS = [', '\n];'), line('const room = id =>'), line('const canAfford ='),
@@ -84,7 +84,7 @@ const harness = new Function(...Object.keys(env), `
   function showHub() {} function showRoom() {}
   ${fnAt('rest')}
   ${games}
-  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, COOK_SECONDS, FARM_LAYOUT, FARM_UPGRADES, known, dig, farm, kitchen, rest };
+  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, COOK_SECONDS, FARM_LAYOUT, FARM_UPGRADES, SCRAP_UPGRADES, DIG_POOL, DIG_LAYERS, DIG_TOOLS, SALVAGE_SETS, get digNow() { return digNow; }, known, dig, farm, kitchen, rest };
 `)(...Object.values(env));
 
 // ---------------------------------------------------------------- 1. the data
@@ -101,6 +101,7 @@ const data = {
   sections: H.SECTIONS,
   recipes: H.RECIPES,
   cookSeconds: H.COOK_SECONDS,
+  scrap: { upgrades: H.SCRAP_UPGRADES, pool: H.DIG_POOL, layers: H.DIG_LAYERS, tools: H.DIG_TOOLS, salvage: H.SALVAGE_SETS },
   hallOrder: H.HALL_ORDER,
   gameNames: H.GAME_NAME,
   forge: H.FORGE,
@@ -115,7 +116,7 @@ console.log(`${outData}: ${Object.keys(data.crops).length} crops, ${Object.keys(
 // ---------------------------------------------------------------- 2. seeded walks
 const nz = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 const snap = () => { const S = H.S; return { day: S.day, buckets: S.buckets, coins: S.coins, shards: S.shards, mats: nz(S.mats), seeds: nz(S.seeds), crops: nz(S.crops), dishes: [...S.dishes], firstMeal: !!S.met.firstMeal,
-  levels: { ...S.levels },
+  levels: { ...S.levels }, salvage: nz(S.salvage || {}),
   plots: S.plots.map(p => ({ plowed: p.plowed, crop: p.crop, nights: p.nights, dry: p.dry, watered: !!p.watered, stream: !!p.stream, ready: !!p.ready, age: p.age, wilted: !!p.wilted })) }; };
 const text = el => el.innerHTML.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 const said = () => [text($('#res')), text($('#out'))].filter(Boolean).join(' / ');
@@ -142,6 +143,31 @@ function digOnce(pr, smart) {
   }
   return { game: 'dig', picks, heard, out: said(), after: snap() };
 }
+
+// From Scrap Yard level 2 a dig goes down through layers. The walker picks a tool, uses the rod and the lantern now and
+// then, finishes cracked boulders, and digs a star it peeks at (digNow) about 22% of the time, otherwise a random patch.
+function digDownOnce(pr) {
+  H.dig();
+  const acts = [], outs = [], rec = a => { acts.push(a); outs.push(said()); };
+  const tools = $('#view').querySelectorAll('[data-tool]');
+  if (tools.length && pr() < .8) { const t = tools[Math.floor(pr() * tools.length)]; click(t); rec({ tool: t.dataset.tool }); }
+  const tapAt = (c, r) => { const g = $('#yard').querySelectorAll('g[data-c]').find(x => +x.dataset.c === c && +x.dataset.r === r); click(g); rec({ c, r }); };
+  for (let k = 0; k < 80 && !H.digNow.over; k++) {
+    const st = H.digNow, b = st.board, L = b.L;
+    if (st.started && st.tool === 'rod' && !b.rodUsed && pr() < .3) { click($('#rod')); rec({ rod: true }); continue; }
+    const undug = []; for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) if (!b.dug[c + ',' + r]) undug.push([c, r]);
+    if (st.started && st.tool === 'lantern' && !b.lanternUsed && pr() < .3) { click($('#lantern')); rec({ lantern: true }); const [c, r] = undug[Math.floor(pr() * undug.length)]; tapAt(c, r); continue; }
+    const stars = b.stars.filter(p => !b.found.some(q => q[0] === p[0] && q[1] === p[1]));
+    let at;
+    if (b.cracked.length && pr() < .7) at = b.cracked.find(p => !b.dug[p[0] + ',' + p[1]]);
+    if (!at && stars.length && pr() < .22) at = stars[Math.floor(pr() * stars.length)];
+    if (!at) at = undug[Math.floor(pr() * undug.length)];
+    tapAt(at[0], at[1]);
+  }
+  return { game: 'digDown', acts, outs, after: snap() };
+}
+// The upgrade button on the dig screen (any level).
+function scrapUpOnce() { H.dig(); const b = $('#upBtn'); click(b); return { game: 'scrapUp', out: said(), after: snap() }; }
 
 function farmSession(pr) {
   const steps = [];
@@ -210,18 +236,19 @@ for (let w = 0; w < 80; w++) {
   S.crops = { gorgrain: w % 4 + 1, charbean: w % 5 }; if (S.tier >= 1) { S.crops.jeewa = 2; S.crops.pinclover = 1; } if (S.tier >= 2) S.crops.meloon = 1 + w % 2;
   S.recipes = w % 2 ? ['soup'] : [];
   if (w % 7 === 3) S.met.firstMeal = true;
-  S.levels = { farm: 1 + w % 3 }; S.farluckDone = w % 2 === 0; if (w % 4 === 1) S.mats = { stone: 6, wood: 5, taroil: 2 };
+  S.levels = { farm: 1 + w % 3, scrap: 1 + (w >> 1) % 4 }; if (w % 9 === 4) S.salvage = { gear: 2, map: 1 }; S.farluckDone = w % 2 === 0; if (w % 4 === 1) S.mats = { stone: 14, wood: 10, taroil: 5 };
   H.S = S;
-  const setup = { tier: S.tier, day: S.day, warm: Object.keys(S.warm), seeds: { ...S.seeds }, crops: { ...S.crops }, recipes: [...S.recipes], firstMeal: !!S.met.firstMeal, levels: { ...S.levels }, farluckDone: S.farluckDone, mats: { ...S.mats }, buckets: S.buckets };
+  const setup = { tier: S.tier, day: S.day, warm: Object.keys(S.warm), seeds: { ...S.seeds }, crops: { ...S.crops }, recipes: [...S.recipes], firstMeal: !!S.met.firstMeal, levels: { ...S.levels }, salvage: { ...S.salvage }, farluckDone: S.farluckDone, mats: { ...S.mats }, buckets: S.buckets };
   const games = [];
   const plays = 2 + Math.floor(pr() * 3);
   for (let p = 0; p < plays; p++) {
     const k = pr();
-    if (k < .4) games.push(digOnce(pr, pr() < .7));
+    if (k < .1 && H.SCRAP_UPGRADES.some(u => u.level === (H.S.levels.scrap || 1) + 1)) games.push(scrapUpOnce());
+    else if (k < .4) games.push((H.S.levels.scrap || 1) >= 2 ? digDownOnce(pr) : digOnce(pr, pr() < .7));
     else if (k < .75) games.push(farmSession(pr));
     else {
       const can = H.RECIPES.filter(r => (!r.cecil || (H.S.recipes || []).includes(r.id)) && Object.keys(r.needs).every(H.known) && Object.entries(r.needs).every(([c, v]) => (H.S.crops[c] || 0) >= v));
-      if (can.length) games.push(cookOnce(pr, can[Math.floor(pr() * can.length)].id)); else games.push(digOnce(pr, true));
+      if (can.length) games.push(cookOnce(pr, can[Math.floor(pr() * can.length)].id)); else games.push((H.S.levels.scrap || 1) >= 2 ? digDownOnce(pr) : digOnce(pr, true));
     }
   }
   walks.push({ seed: w + 1, setup, games });
@@ -229,4 +256,4 @@ for (let w = 0; w < 80; w++) {
 mkdirSync(outFix, { recursive: true });
 writeFileSync(join(outFix, 'castle.json'), JSON.stringify({ source: 'castle-comet.html dig/farm/kitchen/cook/rest', walks }));
 const count = g => walks.flatMap(w => w.games).filter(x => x.game === g).length;
-console.log(`${join(outFix, 'castle.json')}: ${walks.length} walks, ${count('dig')} digs, ${count('farm')} farm sessions, ${count('cook')} cooks`);
+console.log(`${join(outFix, 'castle.json')}: ${walks.length} walks, ${count("dig")} digs, ${count("digDown")} dig-downs, ${count("scrapUp")} Scrap Yard upgrades, ${count('farm')} farm sessions, ${count('cook')} cooks`);

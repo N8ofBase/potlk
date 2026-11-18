@@ -274,6 +274,9 @@ img.mini { width: 20px; height: 20px; vertical-align: -5px; margin-right: 4px; o
 .hex.rough { fill: #8a7a54; }
 .hex.wilted { fill: #5a4a3a; stroke: #8a6a4a; stroke-dasharray: 4 3; }
 .hex.locked { fill: #3d5a2f; opacity: .55; cursor: default; }
+.hex.boulder { fill: #6c6f8f; stroke-width: 3; }
+.hex.boulder.cracked { fill: #8d8aa0; stroke-dasharray: 6 3; }
+.hex.crack { fill: #7a6a4a; stroke: #3a2a1a; stroke-dasharray: 2 3; }
 .hex.creek { fill: #5e4a36; stroke: #1d140c; cursor: default; }
 .hexT { font-family: var(--display); font-size: 20px; text-anchor: middle; dominant-baseline: central; pointer-events: none; fill: #fff4d8; stroke: #1d140c; stroke-width: 3px; paint-order: stroke; }
 .hexT.small { font-family: var(--body); font-size: 13px; }
@@ -435,7 +438,7 @@ const iconOf = k => ICON[itemName(k)] || "";
 const START = { day: 1, tier: 0, shards: 0, mats: {},
   seeds: {}, crops: {}, dishes: [],
   built: { barracks: true, scrap: true, training: true }, plots: [], buckets: 3, met: {}, style: null, warm: {}, clues: [],
-  phase: "past", hero: {}, coins: 0, dice: { body: "gold", num: "dark", finish: "plain", own: [] }, sections: {}, trained: false, gear: [], levels: {} };
+  phase: "past", hero: {}, coins: 0, dice: { body: "gold", num: "dark", finish: "plain", own: [] }, sections: {}, trained: false, gear: [], salvage: {}, levels: {} };
 let S;
 try { S = Object.assign(structuredClone(START), JSON.parse(localStorage.getItem("cq-comet-v6") || "{}")); } catch (e) { S = structuredClone(START); }
 // Farm plots from before the Farmville-style farm (they had "wet"): give back the seeds and start over on rough ground.
@@ -1902,8 +1905,9 @@ function rollAnim(el, final, done) {
 }
 function hexPts(x, y, size) { return [...Array(6)].map((_, i) => { const a = Math.PI / 180 * (60 * i - 30); return `${(x + size * Math.cos(a)).toFixed(1)},${(y + size * Math.sin(a)).toFixed(1)}`; }).join(" "); }
 
-/* Scrap Yard: hot and cold digging in the rubble, then a D20 for the find */
+/* Scrap Yard: hot and cold digging in the rubble, then a D20 for the find (Scrap Yard level 1; from level 2, digDown) */
 function dig() {
+  if (lvl("scrap") >= 2) return digDown();
   const COLS = 7, ROWS = 5, DIGS = S.warm.shnee ? 7 : 6, size = 34, w = Math.sqrt(3) * size;
   const target = [Math.floor(Math.random() * COLS), Math.floor(Math.random() * ROWS)];
   const cube = (c, r) => { const q = c - (r - (r & 1)) / 2; return [q, r, -q - r]; };
@@ -1918,7 +1922,9 @@ function dig() {
     <p class="note">Tap a patch to dig. Shnee calls out how close you are: <b>...</b> is cold, <b>?</b> is warmer, <b>!!!</b> is right next to it. You have ${DIGS} digs. Find the cache to roll for loot: every dig you have left adds to your D20, and coins turn up on 18 to 20. No cache, no loot.</p>
     <div class="stat">Digs left: <b id="left">${left}</b></div>
     <div class="hexWrap"><svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" id="yard" aria-label="Rubble patch">${cells}</svg></div>
+    ${scrapUpHTML()}
     <div class="result" id="res"></div>`);
+  wireScrapUp();
   const finish = found => {
     over = true;
     if (!found) { // no star, no loot (N8 2026-11-14)
@@ -1958,6 +1964,161 @@ function dig() {
     g.addEventListener("click", () => tryDig(g));
     g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tryDig(g); } });
   });
+}
+
+/* Scrap Yard levels (N8 2026-11-17, docs/minigame-plan.md). Level 1 is the beginner dig above. From level 2 a dig goes
+   down through layers: find every star on a layer (each gives 2 digs back) to climb down to the next, where the finds are
+   rarer. Each layer also hides a Cache that the hints never point to (+1 dig). Boulders take 2 digs; cracked patches cave
+   in and cost a dig. Tools, chosen before the first dig: the Pick (level 3) breaks a boulder in 1 dig; the Dowsing Rod and
+   the Lantern (level 4) help once a layer. The run ends when the digs run out or at the bottom, and you keep it all. */
+const SCRAP_UPGRADES = [
+  { level: 2, cost: { stone: 4, wood: 3 }, text: "Shore up the stairs to the old cellars" },
+  { level: 3, cost: { stone: 6, wood: 4, taroil: 2 }, needs: "tier2", text: "Open the fallen halls with the old vault keys" },
+  { level: 4, cost: { stone: 8, wood: 5, taroil: 3 }, needs: "tier3", text: "Break into the old vaults" }
+];
+const DIG_POOL = [0, 6, 8, 10, 12]; // digs for a run, by Scrap Yard level (+1 if Shnee is warm)
+const DIG_LAYERS = [
+  { name: "Rubble", cols: 7, rows: 5, stars: 2, boulders: 0, cracks: 0 },
+  { name: "Old cellars", cols: 7, rows: 5, stars: 2, boulders: 0, cracks: 0 },
+  { name: "Fallen halls", cols: 8, rows: 6, stars: 3, boulders: 5, cracks: 0 },
+  { name: "Old vaults", cols: 9, rows: 7, stars: 3, boulders: 6, cracks: 4 }
+];
+const DIG_TOOLS = [
+  { id: "pick", name: "Pick", level: 3, text: "Breaks a boulder in 1 dig." },
+  { id: "rod", name: "Dowsing Rod", level: 4, text: "Once a layer, shows the row of the nearest star." },
+  { id: "lantern", name: "Lantern", level: 4, text: "Once a layer, shows hot and cold around one patch, and the Cache." }
+];
+/* Salvage sets: find all 3 pieces of an old thing (layers 3 and 4) to restore it. */
+const SALVAGE_SETS = [
+  { id: "gear", name: "Old Gear", reward: { coins: 5 } },
+  { id: "lamp", name: "Old Lantern", reward: { shards: 2 } },
+  { id: "map", name: "Old Map", reward: { mats: { taroil: 3, stone: 3, wood: 3 } } }
+];
+const UPGRADE_NEEDS = { farluck: () => S.farluckDone, tier2: () => S.tier >= 2, tier3: () => S.tier >= 3 };
+const UPGRADE_LOCKED = {
+  farluck: "Cecil of Farluck Farm knows how to bring water to a field. Help him first, and he'll show you.",
+  tier2: "The fallen halls are locked tight. The old vault keys are somewhere in Hinon.",
+  tier3: "The vault doors need a key from Umatu."
+};
+const costList = c => Object.entries(c).map(([k, v]) => `${v} ${MATS[k]}`).join(", ");
+const nextScrapUp = () => SCRAP_UPGRADES.find(u => u.level === lvl("scrap") + 1);
+const scrapUpHTML = () => { const up = nextScrapUp(); return up ? `<div class="btns"><button class="btn" type="button" id="upBtn">Scrap Yard level ${up.level}: ${up.text} (${costList(up.cost)})</button></div>` : ""; };
+function wireScrapUp() {
+  const up = nextScrapUp(); if (!up) return;
+  $("#upBtn").onclick = () => {
+    if (up.needs && !UPGRADE_NEEDS[up.needs]()) { $("#res").innerHTML = `<p>${UPGRADE_LOCKED[up.needs]}</p>`; return; }
+    if (!canAfford(up.cost)) { $("#res").innerHTML = `<p>You need ${costList(up.cost)}. Salvage a little more first.</p>`; return; }
+    Object.entries(up.cost).forEach(([k, v]) => addM(k, -v)); S.levels = { ...(S.levels || {}), scrap: up.level }; save();
+    dig(); $("#res").innerHTML = `<p>Shnee grins. "Scrap Yard level ${up.level}! Each dig goes deeper now."</p>`;
+  };
+}
+const digCube = (c, r) => { const q = c - (r - (r & 1)) / 2; return [q, r, -q - r]; };
+const digDist = (a, b) => { const A = digCube(...a), B = digCube(...b); return Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), Math.abs(A[2] - B[2])); };
+function salvagePiece() {
+  const set = pick(SALVAGE_SETS); S.salvage = S.salvage || {};
+  const n = (S.salvage[set.id] || 0) + 1;
+  if (n < 3) { S.salvage[set.id] = n; return `a piece of an <b>${set.name}</b> (${n} of 3)`; }
+  S.salvage[set.id] = 0; const r = set.reward, got = [];
+  if (r.coins) { S.coins += r.coins; got.push(`<b>${r.coins} Icosa Coins</b>`); }
+  if (r.shards) { S.shards += r.shards; got.push(`<b>${r.shards} Crit Shards</b>`); }
+  if (r.mats) Object.entries(r.mats).forEach(([k, v]) => { addM(k, v); got.push(`<b>${v} ${MATS[k]}</b>`); });
+  return `the last piece of an <b>${set.name}</b>. You restore it and get ${got.join(", ")}`;
+}
+/** What a star turns up on layer L (0 to 3): a D20 on that layer's table. */
+function layerFind(L) {
+  const roll = d20(), ores = COLORS.map(c => "ore" + c).filter(known), add = (k, n) => { addM(k, n); return `<b>${n} ${MATS[k]}</b>`; }, and = (a, b) => a + " and " + b;
+  if (roll === 20) { const n = L >= 2 ? 2 : 1; S.shards += n; const s = `<b>${n} Crit ${n === 1 ? "Shard" : "Shards"}</b>`; return L === 3 ? and(s, salvagePiece()) : L === 1 ? and(s, add("taroil", 1)) : s; }
+  if (L === 0) return roll >= 15 ? and(add("wood", 2), add("taroil", 1)) : roll >= 8 ? and(add("stone", 2), add("wood", 1)) : add("stone", 2);
+  if (L === 1) {
+    if (roll >= 15) return ores.length ? and(add(pick(ores), 1), add("stone", 1)) : add("taroil", 2);
+    if (roll >= 8) { const sd = pick(Object.keys(CROP).filter(known)); S.seeds[sd] = SD(sd) + 2; const tg = ["bone", "skin"].filter(known); return and(`<b>2 ${CROP[sd].name} seeds</b>`, tg.length ? add(pick(tg), 1) : add("wood", 1)); }
+    return and(add("stone", 2), add("wood", 1));
+  }
+  if (L === 2) { if (roll >= 15) return ores.length ? add(pick(ores), 2) : add("taroil", 3); if (roll >= 8) return salvagePiece(); return and(add("stone", 2), add("taroil", 1)); }
+  if (roll >= 15) return and(salvagePiece(), ores.length ? add(pick(ores), 2) : add("taroil", 2));
+  if (roll >= 8) return salvagePiece();
+  return ores.length ? add(pick(ores), 1) : add("taroil", 2);
+}
+function cacheFind() { if (d20() >= 11) { S.coins += 2; addM("taroil", 1); return "<b>2 Icosa Coins</b> and <b>1 Tar Oil</b>"; } addM("stone", 2); addM("wood", 2); return "<b>2 Stone</b> and <b>2 Wood</b>"; }
+let digNow = null; // the dig in progress (the parity walker peeks at it)
+function digDown() {
+  const level = Math.min(4, lvl("scrap")), tools = DIG_TOOLS.filter(t => t.level <= level), size = 30, w = Math.sqrt(3) * size;
+  const st = digNow = { level, layer: 0, left: DIG_POOL[level] + (S.warm.shnee ? 1 : 0), tool: null, started: false, finds: [], over: false, board: null };
+  const has = (list, c, r) => list.some(p => p[0] === c && p[1] === r);
+  const newLayer = () => {
+    const L = DIG_LAYERS[st.layer], free = [];
+    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) free.push([c, r]);
+    const take = () => free.splice(Math.floor(Math.random() * free.length), 1)[0];
+    const stars = [...Array(L.stars)].map(take), cache = take(), boulders = [...Array(L.boulders)].map(take), cracks = [...Array(L.cracks)].map(take);
+    st.board = { L, stars, found: [], cache, boulders, cracked: [], cracks, dug: {}, lit: {}, rodUsed: false, lanternUsed: false, lanternArmed: false };
+  };
+  const nearest = (c, r) => Math.min(...st.board.stars.filter(s => !has(st.board.found, s[0], s[1])).map(s => digDist([c, r], s)));
+  const hint = (c, r) => { const d = nearest(c, r); return d === 1 ? "!!!" : d === 2 ? "?" : "..."; };
+  const render = msg => {
+    const b = st.board, L = b.L;
+    let cells = "";
+    for (let r = 0; r < L.rows; r++) for (let c = 0; c < L.cols; c++) {
+      const x = w * (c + 0.5 * (r & 1)) + w / 2 + 6, y = size * 1.5 * r + size + 6, key = c + "," + r, d = b.dug[key];
+      const cls = d ? (d === "★" || d === "◆" ? "found" : "dug") : has(b.boulders, c, r) ? (has(b.cracked, c, r) ? "boulder cracked" : "boulder") : has(b.cracks, c, r) ? "crack" : b.lit[key] ? "lit" : "";
+      cells += `<g data-c="${c}" data-r="${r}"><polygon class="hex ${cls}" points="${hexPts(x, y, size)}" tabindex="0" role="button" aria-label="Dig here"/><text class="hexT" x="${x}" y="${y}">${d || b.lit[key] || ""}</text></g>`;
+    }
+    const W = w * (L.cols + 0.5) + 12, H = size * 1.5 * (L.rows - 1) + size * 2 + 12;
+    const toolBar = !st.started && tools.length ? `<div class="btns">${tools.map(t => `<button class="btn ${st.tool === t.id ? "primary" : ""}" type="button" data-tool="${t.id}" title="${t.text}">${t.name}</button>`).join("")}</div>`
+      : st.tool === "rod" && !b.rodUsed ? `<div class="btns"><button class="btn" type="button" id="rod">Use the Dowsing Rod</button></div>`
+      : st.tool === "lantern" && !b.lanternUsed ? `<div class="btns"><button class="btn ${b.lanternArmed ? "primary" : ""}" type="button" id="lantern">${b.lanternArmed ? "Tap a patch to light it" : "Light the Lantern"}</button></div>` : "";
+    gameShell("scrap", "Dig down", `
+      <p class="note">Find every star on a layer to climb down to the next, where the finds are rarer. Each star gives back 2 digs. Shnee's calls point to the nearest star; a hidden Cache sits somewhere too.${L.boulders ? " Boulders take 2 digs." : ""}${L.cracks ? " Cracked patches cave in and cost a dig." : ""} You keep everything you find.</p>
+      <div class="stat">Layer <b>${st.layer + 1}</b>: ${L.name} &nbsp; Stars <b>${b.found.length} of ${L.stars}</b> &nbsp; Digs left: <b id="left">${st.left}</b>${st.tool ? ` &nbsp; Tool: <b>${DIG_TOOLS.find(t => t.id === st.tool).name}</b>` : ""}</div>
+      ${toolBar}
+      <div class="hexWrap"><svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" id="yard" aria-label="${L.name}">${cells}</svg></div>
+      ${st.layer === 0 && !st.started ? scrapUpHTML() : ""}
+      <div class="result" id="res"></div>`);
+    if (msg) $("#res").innerHTML = `<p>${msg}</p>`;
+    if (st.layer === 0 && !st.started) wireScrapUp();
+    $("#view").querySelectorAll("[data-tool]").forEach(bt => bt.onclick = () => { st.tool = st.tool === bt.dataset.tool ? null : bt.dataset.tool; render(st.tool ? `You take the ${DIG_TOOLS.find(t => t.id === st.tool).name}.` : ""); });
+    if (st.tool === "rod" && !b.rodUsed && st.started) $("#rod").onclick = () => { const s = b.stars.find(s => !has(b.found, s[0], s[1])); b.rodUsed = true; render(`The Dowsing Rod dips toward row ${s[1] + 1}.`); };
+    if (st.tool === "lantern" && !b.lanternUsed && st.started) $("#lantern").onclick = () => { b.lanternArmed = !b.lanternArmed; render(b.lanternArmed ? "Tap a patch, and the Lantern shows the ground around it." : ""); };
+    $("#yard").querySelectorAll("g[data-c]").forEach(g => {
+      g.addEventListener("click", () => tryDig(+g.dataset.c, +g.dataset.r));
+      g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tryDig(+g.dataset.c, +g.dataset.r); } });
+    });
+  };
+  const end = (msg, why) => {
+    st.over = true; render("");
+    $("#res").innerHTML = `<p id="out">${msg ? msg + " " : ""}${why} You haul home ${st.finds.length ? st.finds.join("; ") : "nothing this time"}.<br><span class="btns" style="margin-top:8px"><button class="btn" type="button" id="again">Dig again</button><button class="btn" type="button" id="home">Back to the castle</button></span></p>`;
+    $("#again").onclick = dig; $("#home").onclick = showHub; save();
+  };
+  const tryDig = (c, r) => {
+    const b = st.board, key = c + "," + r;
+    if (st.over || b.dug[key]) return;
+    if (b.lanternArmed) { // light the patch and its neighbors without digging
+      b.lanternArmed = false; b.lanternUsed = true;
+      for (let rr = 0; rr < b.L.rows; rr++) for (let cc = 0; cc < b.L.cols; cc++) if (digDist([c, r], [cc, rr]) <= 1 && !b.dug[cc + "," + rr])
+        b.lit[cc + "," + rr] = has(b.stars, cc, rr) ? "★" : b.cache[0] === cc && b.cache[1] === rr ? "◆" : hint(cc, rr);
+      return render("The Lantern lights the ground around it.");
+    }
+    st.started = true;
+    let msg = "";
+    if (has(b.boulders, c, r) && !has(b.cracked, c, r) && st.tool !== "pick") {
+      b.cracked.push([c, r]); st.left--; msg = "Your shovel cracks the boulder. Dig it again to break through.";
+    } else {
+      st.left--;
+      if (has(b.cracks, c, r)) { st.left = Math.max(0, st.left - 1); msg = "The cracked ground caves in, and you lose a dig. "; }
+      if (has(b.stars, c, r)) {
+        b.dug[key] = "★"; b.found.push([c, r]); const get = layerFind(st.layer); st.finds.push(get); st.left += 2;
+        msg += `A star! You get ${get}. (+2 digs)`;
+        if (b.found.length === b.L.stars) {
+          if (st.layer + 1 >= st.level) { save(); return end(msg, `You reach the bottom of the ${b.L.name}, as deep as the Scrap Yard goes for now.`); }
+          st.layer++; newLayer(); msg += ` That's every star here. Shnee lights a lantern and you climb down to the ${DIG_LAYERS[st.layer].name}.`;
+        }
+      } else if (b.cache[0] === c && b.cache[1] === r) { b.dug[key] = "◆"; const get = cacheFind(); st.finds.push(get); st.left += 1; msg += `A hidden Cache! You get ${get}. (+1 dig)`; }
+      else b.dug[key] = hint(c, r);
+    }
+    save();
+    if (st.left <= 0) return end(msg.trim(), `Out of digs in the ${st.board.L.name}.`);
+    render(msg.trim());
+  };
+  newLayer(); render("");
 }
 
 /* Farm (N8 2026-11-17, Farmville-style): plow rough ground, plant, water from the well each day, rest, harvest with a D20

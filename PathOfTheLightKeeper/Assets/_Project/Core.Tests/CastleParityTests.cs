@@ -59,14 +59,14 @@ namespace LightKeeper.Core.Tests
         static string Snap(CastleState s) =>
             $"day {s.day} buckets {s.buckets} coins {s.coins} shards {s.shards} firstMeal {s.firstMeal}\n" +
             $"mats {Counts(s.mats.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\nseeds {Counts(s.seeds.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\ncrops {Counts(s.crops.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\n" +
-            $"dishes {string.Join(",", s.dishes)}\nlevels {Counts(s.levels.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\n" +
+            $"dishes {string.Join(",", s.dishes)}\nlevels {Counts(s.levels.Select(c => new KeyValuePair<string, int>(c.k, c.n)))} salvage {Counts(s.salvage.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\n" +
             $"plots {string.Join(" ", s.plots.Select(p => $"{(p.plowed ? "P" : "r")}{p.crop}:{p.nights}:{p.dry}:{p.age}:{(p.watered ? 1 : 0)}{(p.stream ? 1 : 0)}{(p.ready ? 1 : 0)}{(p.wilted ? 1 : 0)}"))}";
         static string Snap(Dictionary<string, object> a)
         {
             IEnumerable<KeyValuePair<string, int>> C(string k) => D(a[k]).Select(kv => new KeyValuePair<string, int>(kv.Key, I(kv.Value)));
             return $"day {I(a["day"])} buckets {I(a["buckets"])} coins {I(a["coins"])} shards {I(a["shards"])} firstMeal {(bool)a["firstMeal"]}\n" +
                 $"mats {Counts(C("mats"))}\nseeds {Counts(C("seeds"))}\ncrops {Counts(C("crops"))}\n" +
-                $"dishes {string.Join(",", L(a["dishes"]).Cast<string>())}\nlevels {Counts(C("levels"))}\n" +
+                $"dishes {string.Join(",", L(a["dishes"]).Cast<string>())}\nlevels {Counts(C("levels"))} salvage {Counts(C("salvage"))}\n" +
                 $"plots {string.Join(" ", L(a["plots"]).Select(o => PlotSnap(D(o))))}";
         }
         static string PlotSnap(Dictionary<string, object> p) =>
@@ -75,7 +75,7 @@ namespace LightKeeper.Core.Tests
         [Test]
         public void WalksMatchThePrototype()
         {
-            int digs = 0, steps = 0, cooks = 0;
+            int digs = 0, steps = 0, cooks = 0, downs = 0, downActs = 0;
             foreach (var wo in walks)
             {
                 var w = D(wo); var setup = D(w["setup"]);
@@ -86,6 +86,7 @@ namespace LightKeeper.Core.Tests
                 foreach (var kv in D(setup["crops"])) s.SetCrop(kv.Key, I(kv.Value));
                 s.recipes = L(setup["recipes"]).Cast<string>().ToList();
                 foreach (var kv in D(setup["levels"])) s.SetLevel(kv.Key, I(kv.Value));
+                foreach (var kv in D(setup["salvage"])) s.SetSalvage(kv.Key, I(kv.Value));
                 foreach (var kv in D(setup["mats"])) s.AddM(kv.Key, I(kv.Value));
                 s.farluckDone = (bool)setup["farluckDone"]; s.buckets = I(setup["buckets"]);
                 var warm = L(setup["warm"]).Cast<string>().ToList();
@@ -109,6 +110,32 @@ namespace LightKeeper.Core.Tests
                             Assert.IsTrue(dig.Over, where + " over");
                             Assert.AreEqual(Expected(g["out"]), Said(dig.Result, null), where);
                             digs++;
+                            break;
+                        }
+                        case "digDown":
+                        {
+                            var dd = new DigDown(rules, dice, warm.Contains("shnee"));
+                            var outs = L(g["outs"]);
+                            int k = 0;
+                            foreach (var ao in L(g["acts"]))
+                            {
+                                var a = D(ao);
+                                if (a.ContainsKey("tool")) dd.ChooseTool((string)a["tool"]);
+                                else if (a.ContainsKey("rod")) dd.UseRod();
+                                else if (a.ContainsKey("lantern")) dd.ArmLantern();
+                                else Assert.IsTrue(dd.Dig(I(a["c"]), I(a["r"])), where + " act " + k);
+                                Assert.AreEqual(Expected(outs[k]), Said(null, dd.Message), where + " act " + k);
+                                k++; downActs++;
+                            }
+                            Assert.IsTrue(dd.Over, where + " over");
+                            downs++;
+                            break;
+                        }
+                        case "scrapUp":
+                        {
+                            if (s.Level("scrap") >= 2) new DigDown(rules, dice, warm.Contains("shnee")); else new DigGame(rules, dice, warm.Contains("shnee"));
+                            if (rules.UpgradeScrap(out var said)) new DigDown(rules, dice, warm.Contains("shnee"));
+                            Assert.AreEqual(Expected(g["out"]), Said(null, said), where);
                             break;
                         }
                         case "farm":
@@ -156,8 +183,8 @@ namespace LightKeeper.Core.Tests
                     Assert.AreEqual(Snap(D(g.ContainsKey("after") ? g["after"] : D(L(g["steps"]).Last())["after"])), Snap(s), where + " castle after");
                 }
             }
-            UnityEngine.Debug.Log($"[CastleParity] {walks.Count} walks: {digs} digs, {steps} farm steps, {cooks} cooks match");
-            Assert.Greater(digs, 50); Assert.Greater(steps, 200); Assert.Greater(cooks, 30);
+            UnityEngine.Debug.Log($"[CastleParity] {walks.Count} walks: {digs} digs, {downs} dig-downs ({downActs} moves), {steps} farm steps, {cooks} cooks match");
+            Assert.Greater(digs, 20); Assert.Greater(downs, 50); Assert.Greater(steps, 200); Assert.Greater(cooks, 30);
         }
 
         // ---------------------------------------------------------------- the rules around the games

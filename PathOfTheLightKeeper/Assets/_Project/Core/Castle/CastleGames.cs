@@ -97,6 +97,204 @@ namespace LightKeeper.Core.Castle
     }
 
     /// <summary>
+    /// The Scrap Yard from level 2 (castle-comet.html digDown(), N8 Nov 17): a dig goes down through layers. Find every
+    /// star on a layer (each gives 2 digs back) to climb down to the next, where the finds are rarer (layerFind). Each
+    /// layer hides a Cache the hints never point to (+1 dig). Boulders take 2 digs; cracked patches cave in and cost a dig.
+    /// Tools, chosen before the first dig: the Pick (level 3) breaks boulders in 1 dig; the Dowsing Rod and the Lantern
+    /// (level 4) help once a layer. The run ends when the digs run out or at the bottom, and you keep everything.
+    /// </summary>
+    public sealed class DigDown
+    {
+        public const string StarMark = "★", CacheMark = "◆";
+
+        /// <summary>One layer's board. Cells are (column, row) in the odd-r hex layout the beginner dig uses.</summary>
+        public sealed class Board
+        {
+            public DigLayer L;
+            public List<(int c, int r)> Stars = new List<(int, int)>(), Found = new List<(int, int)>(), Boulders = new List<(int, int)>(),
+                Cracked = new List<(int, int)>(), Cracks = new List<(int, int)>();
+            public (int c, int r) Cache;
+            /// <summary>What each dug patch shows: ★, ◆, !!!, ? or ...</summary>
+            public readonly Dictionary<(int c, int r), string> Dug = new Dictionary<(int, int), string>();
+            /// <summary>Patches the Lantern lit (not dug).</summary>
+            public readonly Dictionary<(int c, int r), string> Lit = new Dictionary<(int, int), string>();
+            public bool RodUsed, LanternUsed, LanternArmed;
+        }
+
+        readonly CastleRules rules; readonly IDice dice;
+        public readonly int Level;
+        public readonly List<DigTool> Tools;
+        public int Layer { get; private set; }
+        public int Left { get; private set; }
+        public string Tool { get; private set; }
+        public bool Started { get; private set; }
+        public bool Over { get; private set; }
+        public Board B { get; private set; }
+        public readonly List<string> Finds = new List<string>();
+        /// <summary>What Shnee (or the game) just said; at the end, the whole haul.</summary>
+        public string Message { get; private set; }
+        /// <summary>True when the run ended at the bottom rather than out of digs.</summary>
+        public bool Bottom { get; private set; }
+
+        public DigDown(CastleRules rules, IDice dice, bool shneeWarm)
+        {
+            this.rules = rules; this.dice = dice;
+            Level = Math.Min(4, rules.S.Level("scrap"));
+            Tools = rules.Data.DigTools.Where(t => t.Level <= Level).ToList();
+            Left = rules.Data.DigPool[Level] + (shneeWarm ? 1 : 0);
+            NewLayer();
+        }
+
+        void NewLayer()
+        {
+            var L = rules.Data.DigLayers[Layer]; var free = new List<(int, int)>();
+            for (int r = 0; r < L.Rows; r++) for (int c = 0; c < L.Cols; c++) free.Add((c, r));
+            (int, int) Take() { int i = (int)Math.Floor(dice.Next() * free.Count); var p = free[i]; free.RemoveAt(i); return p; }
+            var b = new Board { L = L };
+            for (int i = 0; i < L.Stars; i++) b.Stars.Add(Take());
+            b.Cache = Take();
+            for (int i = 0; i < L.Boulders; i++) b.Boulders.Add(Take());
+            for (int i = 0; i < L.Cracks; i++) b.Cracks.Add(Take());
+            B = b;
+        }
+
+        public string ToolName(string id) => rules.Data.DigTools.First(t => t.Id == id).Name;
+        public bool CanChooseTool => !Started && Tools.Count > 0;
+        public bool CanUseRod => Started && Tool == "rod" && !B.RodUsed;
+        public bool CanUseLantern => Started && Tool == "lantern" && !B.LanternUsed;
+
+        /// <summary>Pick a tool before the first dig (tap it again to put it back).</summary>
+        public void ChooseTool(string id)
+        {
+            if (!CanChooseTool) return;
+            Tool = Tool == id ? null : id;
+            Message = Tool != null ? $"You take the {ToolName(Tool)}." : "";
+        }
+
+        public void UseRod()
+        {
+            if (!CanUseRod) return;
+            var s = B.Stars.First(p => !B.Found.Contains(p)); B.RodUsed = true;
+            Message = $"The Dowsing Rod dips toward row {s.r + 1}.";
+        }
+
+        public void ArmLantern()
+        {
+            if (!CanUseLantern) return;
+            B.LanternArmed = !B.LanternArmed;
+            Message = B.LanternArmed ? "Tap a patch, and the Lantern shows the ground around it." : "";
+        }
+
+        int Nearest((int c, int r) at) => B.Stars.Where(p => !B.Found.Contains(p)).Min(p => DigGame.Distance(at, p));
+        string Hint((int c, int r) at) { int d = Nearest(at); return d == 1 ? "!!!" : d == 2 ? "?" : "..."; }
+
+        /// <summary>Digs (or, with the Lantern lit, lights) one patch. False if the run is over or it was dug already.</summary>
+        public bool Dig(int c, int r)
+        {
+            var b = B; var at = (c, r);
+            if (Over || b.Dug.ContainsKey(at)) return false;
+            if (b.LanternArmed)
+            {
+                b.LanternArmed = false; b.LanternUsed = true;
+                for (int rr = 0; rr < b.L.Rows; rr++) for (int cc = 0; cc < b.L.Cols; cc++)
+                    if (DigGame.Distance(at, (cc, rr)) <= 1 && !b.Dug.ContainsKey((cc, rr)))
+                        b.Lit[(cc, rr)] = b.Stars.Contains((cc, rr)) ? StarMark : b.Cache == (cc, rr) ? CacheMark : Hint((cc, rr));
+                Message = "The Lantern lights the ground around it.";
+                return true;
+            }
+            Started = true;
+            string msg = "";
+            if (b.Boulders.Contains(at) && !b.Cracked.Contains(at) && Tool != "pick")
+            {
+                b.Cracked.Add(at); Left--; msg = "Your shovel cracks the boulder. Dig it again to break through.";
+            }
+            else
+            {
+                Left--;
+                if (b.Cracks.Contains(at)) { Left = Math.Max(0, Left - 1); msg = "The cracked ground caves in, and you lose a dig. "; }
+                if (b.Stars.Contains(at))
+                {
+                    b.Dug[at] = StarMark; b.Found.Add(at); var get = LayerFind(Layer); Finds.Add(get); Left += 2;
+                    msg += $"A star! You get {get}. (+2 digs)";
+                    if (b.Found.Count == b.L.Stars)
+                    {
+                        if (Layer + 1 >= Level) { End(msg, $"You reach the bottom of the {b.L.Name}, as deep as the Scrap Yard goes for now."); Bottom = true; return true; }
+                        Layer++; NewLayer(); msg += $" That's every star here. Shnee lights a lantern and you climb down to the {B.L.Name}.";
+                    }
+                }
+                else if (b.Cache == at) { b.Dug[at] = CacheMark; var get = CacheFind(); Finds.Add(get); Left += 1; msg += $"A hidden Cache! You get {get}. (+1 dig)"; }
+                else b.Dug[at] = Hint(at);
+            }
+            if (Left <= 0) { End(msg.Trim(), $"Out of digs in the {B.L.Name}."); return true; }
+            Message = msg.Trim();
+            return true;
+        }
+
+        void End(string msg, string why)
+        {
+            Over = true;
+            Message = $"{(msg.Length > 0 ? msg + " " : "")}{why} You haul home {(Finds.Count > 0 ? string.Join("; ", Finds) : "nothing this time")}.";
+        }
+
+        string Add(string k, int n) { rules.S.AddM(k, n); return $"<b>{n} {rules.Data.MatName(k)}</b>"; }
+        static string And(string a, string b) => a + " and " + b;
+
+        /// <summary>layerFind(L): a D20 on layer L's table (0 to 3).</summary>
+        string LayerFind(int L)
+        {
+            var S = rules.S; var D = rules.Data;
+            int roll = dice.Roll(20);
+            var ores = D.Colors.Select(c => "ore" + c).Where(rules.Known).ToList();
+            if (roll == 20)
+            {
+                int n = L >= 2 ? 2 : 1; S.shards += n; var s = $"<b>{n} Crit {(n == 1 ? "Shard" : "Shards")}</b>";
+                return L == 3 ? And(s, Piece()) : L == 1 ? And(s, Add("taroil", 1)) : s;
+            }
+            if (L == 0) return roll >= 15 ? And(Add("wood", 2), Add("taroil", 1)) : roll >= 8 ? And(Add("stone", 2), Add("wood", 1)) : Add("stone", 2);
+            if (L == 1)
+            {
+                if (roll >= 15) return ores.Count > 0 ? And(Add(Pick.One(dice, ores), 1), Add("stone", 1)) : Add("taroil", 2);
+                if (roll >= 8)
+                {
+                    var sd = Pick.One(dice, D.Crops.Select(c => c.Key).Where(rules.Known).ToList()); S.SetSeeds(sd, S.Seeds(sd) + 2);
+                    var tg = new[] { "bone", "skin" }.Where(rules.Known).ToList();
+                    return And($"<b>2 {D.Crop(sd).Name} seeds</b>", tg.Count > 0 ? Add(Pick.One(dice, tg), 1) : Add("wood", 1));
+                }
+                return And(Add("stone", 2), Add("wood", 1));
+            }
+            if (L == 2)
+            {
+                if (roll >= 15) return ores.Count > 0 ? Add(Pick.One(dice, ores), 2) : Add("taroil", 3);
+                if (roll >= 8) return Piece();
+                return And(Add("stone", 2), Add("taroil", 1));
+            }
+            if (roll >= 15) { var p = Piece(); return And(p, ores.Count > 0 ? Add(Pick.One(dice, ores), 2) : Add("taroil", 2)); }
+            if (roll >= 8) return Piece();
+            return ores.Count > 0 ? Add(Pick.One(dice, ores), 1) : Add("taroil", 2);
+        }
+
+        /// <summary>salvagePiece(): a piece of a random set; the third restores it for its reward.</summary>
+        string Piece()
+        {
+            var S = rules.S; var set = Pick.One(dice, rules.Data.SalvageSets);
+            int n = S.Salvage(set.Id) + 1;
+            if (n < 3) { S.SetSalvage(set.Id, n); return $"a piece of an <b>{set.Name}</b> ({n} of 3)"; }
+            S.SetSalvage(set.Id, 0); var got = new List<string>();
+            if (set.Coins > 0) { S.coins += set.Coins; got.Add($"<b>{set.Coins} Icosa Coins</b>"); }
+            if (set.Shards > 0) { S.shards += set.Shards; got.Add($"<b>{set.Shards} Crit Shards</b>"); }
+            foreach (var m in set.Mats) { S.AddM(m.Key, m.Value); got.Add($"<b>{m.Value} {rules.Data.MatName(m.Key)}</b>"); }
+            return $"the last piece of an <b>{set.Name}</b>. You restore it and get {string.Join(", ", got)}";
+        }
+
+        string CacheFind()
+        {
+            var S = rules.S;
+            if (dice.Roll(20) >= 11) { S.coins += 2; S.AddM("taroil", 1); return "<b>2 Icosa Coins</b> and <b>1 Tar Oil</b>"; }
+            S.AddM("stone", 2); S.AddM("wood", 2); return "<b>2 Stone</b> and <b>2 Wood</b>";
+        }
+    }
+
+    /// <summary>
     /// The Farm (castle-comet.html farm(), N8 Nov 17: Farmville-style). Tap rough ground to plow it (a D20 of 15+ turns
     /// up a Stone), tap a plowed plot to plant, tap a growing plot to water it from the well (3 buckets a day). Rest:
     /// watered plots grow, dry ones wait. A gold plot is harvested with a D20 (+4 if it was watered every day); left 2

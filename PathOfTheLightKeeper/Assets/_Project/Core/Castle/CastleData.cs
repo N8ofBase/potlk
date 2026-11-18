@@ -19,6 +19,12 @@ namespace LightKeeper.Core.Castle
     public sealed class RecipeInfo { public string Id, Name, Effect; public bool Cecil; public List<KeyValuePair<string, int>> Needs = new List<KeyValuePair<string, int>>(); }
     public sealed class CorridorInfo { public string Name, Who, Text; }
     /// <summary>A room upgrade (FARM_UPGRADES): the level it reaches, its cost, what it needs first ("farluck") and what it does.</summary>
+    /// <summary>A layer of the Scrap Yard dig-down (DIG_LAYERS).</summary>
+    public sealed class DigLayer { public string Name; public int Cols, Rows, Stars, Boulders, Cracks; }
+    /// <summary>A dig tool (DIG_TOOLS): unlocked at a Scrap Yard level.</summary>
+    public sealed class DigTool { public string Id, Name, Text; public int Level; }
+    /// <summary>A salvage set (SALVAGE_SETS): 3 pieces restore it for its reward.</summary>
+    public sealed class SalvageSet { public string Id, Name; public int Coins, Shards; public List<KeyValuePair<string, int>> Mats = new List<KeyValuePair<string, int>>(); }
     public sealed class UpgradeInfo { public int Level; public string Needs, Text; public List<KeyValuePair<string, int>> Cost = new List<KeyValuePair<string, int>>(); }
     public sealed class GearInfo
     {
@@ -53,6 +59,12 @@ namespace LightKeeper.Core.Castle
         /// <summary>The Farm level each cell opens at (water and stream cells at 3).</summary>
         public List<int> FarmCellLevels = new List<int>();
         public List<UpgradeInfo> FarmUpgrades = new List<UpgradeInfo>();
+        public List<UpgradeInfo> ScrapUpgrades = new List<UpgradeInfo>();
+        /// <summary>DIG_POOL: digs for a dig-down run, by Scrap Yard level.</summary>
+        public List<int> DigPool = new List<int>();
+        public List<DigLayer> DigLayers = new List<DigLayer>();
+        public List<DigTool> DigTools = new List<DigTool>();
+        public List<SalvageSet> SalvageSets = new List<SalvageSet>();
         /// <summary>Where each farm hex sits in the prototype's drawing (FARM_LAYOUT), and the drawing's size.</summary>
         public List<float> FarmX = new List<float>(), FarmY = new List<float>();
         public float FarmSize = 38, FarmW, FarmH;
@@ -112,6 +124,15 @@ namespace LightKeeper.Core.Castle
                         DiceCount = dice != null ? (int)(double)dice[0] : 0, DiceSides = dice != null ? (int)(double)dice[1] : 0, Range = I(g, "range"), Def = I(g, "def"), Spd = I(g, "spd"),
                     };
                 }).ToList();
+            if (root.TryGetValue("scrap", out var so))
+            {
+                var sc = D(so);
+                d.ScrapUpgrades = L(sc["upgrades"]).Select(D).Select(u => new UpgradeInfo { Level = I(u, "level"), Needs = S(u, "needs"), Text = S(u, "text"), Cost = Counts(u, "cost") }).ToList();
+                d.DigPool = L(sc["pool"]).Select(o => (int)(double)o).ToList();
+                d.DigLayers = L(sc["layers"]).Select(D).Select(l => new DigLayer { Name = S(l, "name"), Cols = I(l, "cols"), Rows = I(l, "rows"), Stars = I(l, "stars"), Boulders = I(l, "boulders"), Cracks = I(l, "cracks") }).ToList();
+                d.DigTools = L(sc["tools"]).Select(D).Select(t => new DigTool { Id = S(t, "id"), Name = S(t, "name"), Text = S(t, "text"), Level = I(t, "level") }).ToList();
+                d.SalvageSets = L(sc["salvage"]).Select(D).Select(x => { var rw = D(x["reward"]); return new SalvageSet { Id = S(x, "id"), Name = S(x, "name"), Coins = I(rw, "coins"), Shards = I(rw, "shards"), Mats = Counts(rw, "mats") }; }).ToList();
+            }
             var farm = D(root["farm"]);
             d.FarmCells = L(farm["cells"]).Cast<string>().ToList();
             d.FarmCellLevels = L(farm["levels"]).Select(o => (int)(double)o).ToList();

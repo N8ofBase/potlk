@@ -146,7 +146,79 @@ namespace LightKeeper.Game.Castle
         }
 
         // ================================================================ the Scrap Yard
-        public void StartDig() { Dig = new DigGame(Rules, Dice, Save.warm.Contains("shnee")); ShowDig(); }
+        /// <summary>The dig in progress from Scrap Yard level 2 (null at level 1, which plays Dig).</summary>
+        public DigDown Down { get; private set; }
+        string digNote;
+
+        public void StartDig()
+        {
+            digNote = null;
+            if (S.Level("scrap") >= 2) { Dig = null; Down = new DigDown(Rules, Dice, Save.warm.Contains("shnee")); ShowDigDown(); }
+            else { Down = null; Dig = new DigGame(Rules, Dice, Save.warm.Contains("shnee")); ShowDig(); }
+        }
+
+        /// <summary>The Scrap Yard's upgrade button, on the dig screen before the first dig.</summary>
+        void ScrapUpButton()
+        {
+            var label = Rules.ScrapUpLabel; if (label == null) return;
+            Btn(Row(main), label, () =>
+            {
+                bool bought = Rules.UpgradeScrap(out var said); Keep();
+                if (bought) { StartDig(); RefreshSide(); }   // the prototype starts a new dig at the new level
+                digNote = said; if (Down != null) ShowDigDown(); else ShowDig();
+            });
+        }
+
+        public void ShowDigDown()
+        {
+            Clear("dig"); RoomId = "scrap";
+            var d = Down; var b = d.B; var L = b.L;
+            GameShell("scrap", "Dig down");
+            Words(main, "Find every star on a layer to climb down to the next, where the finds are rarer. Each star gives back 2 digs. Shnee's calls point to the nearest star; a hidden Cache sits somewhere too." +
+                (L.Boulders > 0 ? " Boulders take 2 digs." : "") + (L.Cracks > 0 ? " Cracked patches cave in and cost a dig." : "") + " You keep everything you find.", 15, Soft);
+            Words(main, $"Layer <b>{d.Layer + 1}</b>: {L.Name}     Stars <b>{b.Found.Count} of {L.Stars}</b>     Digs left: <b>{d.Left}</b>" + (d.Tool != null ? $"     Tool: <b>{d.ToolName(d.Tool)}</b>" : ""), 16, Soft);
+            if (d.CanChooseTool)
+            {
+                var row = Row(main);
+                foreach (var t in d.Tools) { var id = t.Id; Btn(row, t.Name + " · " + t.Text, () => { d.ChooseTool(id); digNote = d.Message; ShowDigDown(); }, d.Tool == id); }
+            }
+            else if (d.CanUseRod) Btn(Row(main), "Use the Dowsing Rod", () => { d.UseRod(); digNote = d.Message; ShowDigDown(); });
+            else if (d.CanUseLantern) Btn(Row(main), b.LanternArmed ? "Tap a patch to light it" : "Light the Lantern", () => { d.ArmLantern(); digNote = d.Message; ShowDigDown(); }, b.LanternArmed);
+
+            float size = 30, w = Mathf.Sqrt(3) * size;
+            var board = Board(w * (L.Cols + .5f) + 12, size * 1.5f * (L.Rows - 1) + size * 2 + 12);
+            for (int r = 0; r < L.Rows; r++)
+                for (int c = 0; c < L.Cols; c++)
+                {
+                    float x = w * (c + .5f * (r & 1)) + w / 2 + 6, y = size * 1.5f * r + size + 6;
+                    int cc = c, rr = r;
+                    bool dug = b.Dug.TryGetValue((c, r), out var mark);
+                    bool lit = !dug && b.Lit.TryGetValue((c, r), out mark);
+                    bool boulder = !dug && b.Boulders.Contains((c, r)), cracked = b.Cracked.Contains((c, r)), crack = !dug && b.Cracks.Contains((c, r));
+                    var fill = dug ? (mark == DigDown.StarMark || mark == DigDown.CacheMark ? HexFound : HexDug)
+                        : boulder ? (cracked ? Ui.Hex("#8d8aa0") : Ui.Hex("#6c6f8f")) : crack ? Ui.Hex("#7a6a4a") : lit ? Ui.Hex("#2f4a3a") : HexSand;
+                    var cell = HexCell(board, x, y, size, fill, dug || d.Over ? null : (Action)(() => { d.Dig(cc, rr); Keep(); digNote = d.Message; ShowDigDown(); }));
+                    if (crack) cell.sub.text = "crack"; else if (boulder) cell.sub.text = cracked ? "cracked" : "boulder";
+                    if (mark == null) continue;
+                    if (mark == DigDown.StarMark)
+                    {   // Unity's built-in font has no ★ or ◆
+                        var star = Ui.Raw(cell.img.rectTransform, "Star", StarTexture()); star.color = lit ? Comet : Ui.Hex("#fff4d8");
+                        Ui.Pin(star.rectTransform, new Vector2(.5f, .5f), Vector2.zero, new Vector2(size * .9f, size * .9f));
+                    }
+                    else if (mark == DigDown.CacheMark)
+                    {
+                        var gem = Ui.Box(cell.img.rectTransform, "Cache", Ui.Hex("#82cbd9")); Ui.Pin(gem, new Vector2(.5f, .5f), Vector2.zero, new Vector2(size * .55f, size * .55f));
+                        gem.localRotation = Quaternion.Euler(0, 0, 45); Ui.Outline(gem, 2, HexLine, 0);
+                    }
+                    else { cell.label.text = mark; cell.label.color = mark == "!!!" ? Ui.Hex("#ff8a5a") : mark == "?" ? Comet : Ui.Hex("#c9b38a"); }
+                }
+            if (d.Over) ResultLine(new GameResult { Text = d.Message }, StartDig, "Dig again");
+            else
+            {
+                if (!d.Started && d.Layer == 0) ScrapUpButton();
+                if (!string.IsNullOrEmpty(digNote)) Words(main, digNote, 16, Ink);
+            }
+        }
 
         public void ShowDig()
         {
@@ -173,6 +245,11 @@ namespace LightKeeper.Game.Castle
                     }
                 }
             if (Dig.Over) ResultLine(Dig.Result, StartDig, "Dig again");
+            else
+            {
+                ScrapUpButton();
+                if (!string.IsNullOrEmpty(digNote)) Words(main, digNote, 16, Ink);
+            }
         }
 
         // ================================================================ the Farm

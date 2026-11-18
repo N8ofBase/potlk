@@ -46,6 +46,16 @@ namespace LightKeeper.PlayModeTests
                 hub.ShowDig(); yield return null;
                 Assert.IsTrue(hub.Dig.Over); Assert.IsNotNull(hub.Dig.Result.Text);
 
+                // buy Scrap Yard level 2: the next dig goes down through layers
+                hub.S.AddM("stone", 4); hub.S.AddM("wood", 3);
+                Assert.IsTrue(hub.Rules.UpgradeScrap(out _));
+                hub.StartDig(); yield return null;
+                Assert.IsNotNull(hub.Down, "level 2 digs down");
+                for (int k = 0; k < 60 && !hub.Down.Over; k++) { var b = hub.Down.B; var at = Enumerable.Range(0, b.L.Rows * b.L.Cols).Select(i => (c: i % b.L.Cols, r: i / b.L.Cols)).First(p => !b.Dug.ContainsKey(p)); hub.Down.Dig(at.c, at.r); }
+                hub.ShowDigDown(); yield return null;
+                Assert.IsTrue(hub.Down.Over); StringAssert.Contains("You haul home", hub.Down.Message);
+                hub.S.SetLevel("scrap", 1);
+
                 // the makings for the Farm and Kitchen
                 hub.S.AddM("stone", 7); hub.S.AddM("wood", 5); hub.S.AddM("taroil", 1);
                 Assert.IsTrue(hub.Rules.Build("farm"));
@@ -76,7 +86,7 @@ namespace LightKeeper.PlayModeTests
                 var saved = GameSave.Load();
                 Assert.AreEqual(2, saved.castle.day);
                 CollectionAssert.IsSubsetOf(new[] { "farm", "kitchen" }, saved.castle.built);
-                Debug.Log($"[CastleTest] dig: {hub.Dig.Result.Text} | cook: {hub.Cook.Result.Text} | dishes {string.Join(", ", saved.castle.dishes)}");
+                Debug.Log($"[CastleTest] dig down: {hub.Down.Message} | cook: {hub.Cook.Result.Text} | dishes {string.Join(", ", saved.castle.dishes)}");
 
                 hub.ShowCourtyard(); yield return null;
                 hub.ShowRoom("barracks"); yield return null;

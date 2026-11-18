@@ -38,6 +38,8 @@ namespace LightKeeper.Core.Castle
         public List<ReadySlot> ready = new List<ReadySlot> { new ReadySlot(), new ReadySlot() };
         /// <summary>Room levels (S.levels): a room not listed is level 1.</summary>
         public List<Count> levels = new List<Count>();
+        /// <summary>Salvage set pieces found so far (S.salvage): set id → pieces (0 to 2).</summary>
+        public List<Count> salvage = new List<Count>();
         public bool farluckDone, trained, trainWon, firstMeal, started;
 
         static int Get(List<Count> l, string k) { foreach (var c in l) if (c.k == k) return c.n; return 0; }
@@ -53,6 +55,8 @@ namespace LightKeeper.Core.Castle
         /// <summary>lvl(id): a room's level, 1 until upgraded.</summary>
         public int Level(string id) => Math.Max(1, Get(levels, id));
         public void SetLevel(string id, int n) => Set(levels, id, n);
+        public int Salvage(string id) => Get(salvage, id);
+        public void SetSalvage(string id, int n) => Set(salvage, id, n);
         public string SectionOn(string plot) => sections.FirstOrDefault(p => p.k == plot)?.v;
 
         /// <summary>A new castle: the prototype's START (Barracks, Scrap Yard and Training Ground built, 3 buckets, day 1).</summary>
@@ -139,6 +143,29 @@ namespace LightKeeper.Core.Castle
         public static string RestMessage(int day, int grown, int wilted = 0) =>
             $"You rest a night and wake on day {day}.{(grown > 0 ? $" {grown} {(grown == 1 ? "plot is" : "plots are")} ready to harvest." : "")}" +
             (wilted > 0 ? $" {wilted} {(wilted == 1 ? "plot has" : "plots have")} wilted." : "");
+
+        /// <summary>UPGRADE_NEEDS: what a room upgrade waits for (Farluck Farm done, or a region of Talus found).</summary>
+        public bool NeedsMet(string needs) => needs == "farluck" ? S.farluckDone : needs == "tier2" ? S.tier >= 2 : needs == "tier3" ? S.tier >= 3 : true;
+        public static string LockedText(string needs) => needs == "farluck" ? "Cecil of Farluck Farm knows how to bring water to a field. Help him first, and he'll show you."
+            : needs == "tier2" ? "The fallen halls are locked tight. The old vault keys are somewhere in Hinon." : needs == "tier3" ? "The vault doors need a key from Umatu." : "";
+        public string CostList(IEnumerable<KeyValuePair<string, int>> cost) => string.Join(", ", cost.Select(c => $"{c.Value} {Data.MatName(c.Key)}"));
+
+        /// <summary>The Scrap Yard's next level, or null at the top.</summary>
+        public UpgradeInfo NextScrapUp => Data.ScrapUpgrades.FirstOrDefault(u => u.Level == S.Level("scrap") + 1);
+        public string ScrapUpLabel => NextScrapUp is UpgradeInfo up ? $"Scrap Yard level {up.Level}: {up.Text} ({CostList(up.Cost)})" : null;
+
+        /// <summary>The upgrade button on the dig screen (wireScrapUp). Start a new dig afterwards, as the prototype does.</summary>
+        public bool UpgradeScrap(out string message)
+        {
+            var up = NextScrapUp; message = null;
+            if (up == null) return false;
+            if (up.Needs != null && !NeedsMet(up.Needs)) { message = LockedText(up.Needs); return false; }
+            if (!CanAfford(up.Cost)) { message = $"You need {CostList(up.Cost)}. Salvage a little more first."; return false; }
+            foreach (var c in up.Cost) S.AddM(c.Key, -c.Value);
+            S.SetLevel("scrap", up.Level);
+            message = $"Shnee grins. \"Scrap Yard level {up.Level}! Each dig goes deeper now.\"";
+            return true;
+        }
 
         /// <summary>discover(t): a new region of Talus, with two of each new thing to start (seeds for crops).</summary>
         public void Discover(int t)

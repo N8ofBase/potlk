@@ -222,6 +222,7 @@
   "sections": {},
   "trained": false,
   "gear": [],
+  "salvage": {},
   "levels": {}
  },
  "perks": {
@@ -398,6 +399,126 @@
   }
  ],
  "cookSeconds": 30,
+ "scrap": {
+  "upgrades": [
+   {
+    "level": 2,
+    "cost": {
+     "stone": 4,
+     "wood": 3
+    },
+    "text": "Shore up the stairs to the old cellars"
+   },
+   {
+    "level": 3,
+    "cost": {
+     "stone": 6,
+     "wood": 4,
+     "taroil": 2
+    },
+    "needs": "tier2",
+    "text": "Open the fallen halls with the old vault keys"
+   },
+   {
+    "level": 4,
+    "cost": {
+     "stone": 8,
+     "wood": 5,
+     "taroil": 3
+    },
+    "needs": "tier3",
+    "text": "Break into the old vaults"
+   }
+  ],
+  "pool": [
+   0,
+   6,
+   8,
+   10,
+   12
+  ],
+  "layers": [
+   {
+    "name": "Rubble",
+    "cols": 7,
+    "rows": 5,
+    "stars": 2,
+    "boulders": 0,
+    "cracks": 0
+   },
+   {
+    "name": "Old cellars",
+    "cols": 7,
+    "rows": 5,
+    "stars": 2,
+    "boulders": 0,
+    "cracks": 0
+   },
+   {
+    "name": "Fallen halls",
+    "cols": 8,
+    "rows": 6,
+    "stars": 3,
+    "boulders": 5,
+    "cracks": 0
+   },
+   {
+    "name": "Old vaults",
+    "cols": 9,
+    "rows": 7,
+    "stars": 3,
+    "boulders": 6,
+    "cracks": 4
+   }
+  ],
+  "tools": [
+   {
+    "id": "pick",
+    "name": "Pick",
+    "level": 3,
+    "text": "Breaks a boulder in 1 dig."
+   },
+   {
+    "id": "rod",
+    "name": "Dowsing Rod",
+    "level": 4,
+    "text": "Once a layer, shows the row of the nearest star."
+   },
+   {
+    "id": "lantern",
+    "name": "Lantern",
+    "level": 4,
+    "text": "Once a layer, shows hot and cold around one patch, and the Cache."
+   }
+  ],
+  "salvage": [
+   {
+    "id": "gear",
+    "name": "Old Gear",
+    "reward": {
+     "coins": 5
+    }
+   },
+   {
+    "id": "lamp",
+    "name": "Old Lantern",
+    "reward": {
+     "shards": 2
+    }
+   },
+   {
+    "id": "map",
+    "name": "Old Map",
+    "reward": {
+     "mats": {
+      "taroil": 3,
+      "stone": 3,
+      "wood": 3
+     }
+    }
+   }
+  ]
+ },
  "hallOrder": [
   "training",
   "barracks",

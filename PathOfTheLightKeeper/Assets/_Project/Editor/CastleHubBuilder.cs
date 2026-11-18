@@ -93,6 +93,15 @@ namespace LightKeeper.EditorTools
                 hub.StartDig();
                 var t = hub.Dig.Target; hub.Dig.Dig((t.c + 3) % 7, t.r); hub.Dig.Dig(t.c, (t.r + 2) % 5); hub.ShowDig(); Shot("05-dig");
                 hub.Dig.Dig(t.c, t.r); hub.ShowDig(); Shot("06-dig-found");
+                // Scrap Yard level 4: dig straight down to the old vaults, then crack a boulder and light the Lantern
+                S.SetLevel("scrap", 4); S.tier = 3; hub.StartDig(); var dd = hub.Down;
+                dd.ChooseTool("lantern"); hub.ShowDigDown(); Shot("06a-dig-down-start");
+                for (int k = 0; k < 40 && dd.Layer < 3 && !dd.Over; k++) { var s = dd.B.Stars.First(p => !dd.B.Found.Contains(p)); dd.Dig(s.c, s.r); }
+                var vault = dd.B; dd.Dig(vault.Boulders[0].c, vault.Boulders[0].r);
+                dd.ArmLantern(); dd.Dig(vault.Stars[0].c, vault.Stars[0].r);
+                for (int r = 0; r < vault.L.Rows && dd.Left > 3; r += 2) { var at = (c: (r * 3) % vault.L.Cols, r); if (!vault.Stars.Contains(at) && vault.Cache != at && !vault.Boulders.Contains(at)) dd.Dig(at.c, at.r); }
+                hub.ShowDigDown(); Shot("06b-dig-down-vaults");
+                S.SetLevel("scrap", 1); S.tier = 0;
                 S.AddM("stone", 10); S.AddM("wood", 8); S.AddM("taroil", 3);
                 hub.Rules.Build("farm"); hub.Rules.Build("kitchen");
                 S.SetSeeds("gorgrain", 4); S.SetSeeds("charbean", 3); S.tier = 1; S.SetSeeds("jeewa", 2);
