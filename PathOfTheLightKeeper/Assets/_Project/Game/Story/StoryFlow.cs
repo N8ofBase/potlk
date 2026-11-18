@@ -515,7 +515,13 @@ namespace LightKeeper.Game.Story
             Head(form, "CRIT DICE", "More styles at the Barracks Boutique, once it's built");
             foreach (var part in new[] { "body", "num", "finish" })
             {
-                var row = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
+                RectTransform row;
+                if (part == "body")
+                {   // 12 colors: a grid of 4 across, so the names have room (one row squeezed them together)
+                    row = Ui.Box(form, "Dice colors"); var g = row.gameObject.AddComponent<GridLayoutGroup>();
+                    g.cellSize = new Vector2(228, 36); g.spacing = new Vector2(6, 6); g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 4;
+                }
+                else row = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
                 foreach (var o in Story.Dice[part])
                 {
                     string key = o.Key; bool on = part == "body" ? Draft.DiceBody == key : part == "num" ? Draft.DiceNumbers == key : Draft.DiceFinish == key;
@@ -527,7 +533,7 @@ namespace LightKeeper.Game.Story
                         ShowMirror(first);
                     }, on, 12);
                     if (locked) b.gameObject.AddComponent<CanvasGroup>().alpha = .55f;
-                    if (part == "body" && o.Color != null) { var sw2 = Ui.Box(b.GetChild(b.childCount - 1), "Swatch", Ui.Hex(o.Color)); Ui.Size(sw2, 14, 14); sw2.SetAsFirstSibling(); }
+                    if (part == "body" && o.Color != null) { var sw2 = Ui.Box(t.transform.parent, "Swatch", Ui.Hex(o.Color)); Ui.Size(sw2, 14, 14); sw2.SetAsFirstSibling(); }
                 }
             }
 
