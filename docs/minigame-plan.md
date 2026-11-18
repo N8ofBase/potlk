@@ -49,14 +49,29 @@ version of its game with better rewards. Level 1 of the Scrap Yard and the Kitch
 | 4 The old vaults | 9×7, boulders and cracked patches that cave in and cost a dig | 3 | Set pieces, Blueprints, Recipe pages, Crit Shards |
 | 5+ Deeper | bigger and rockier | 3 | The rarest things, unlocked as the story goes on |
 
-- **Level 1 of the Scrap Yard** is today's game: layer 1 only, 6 digs (7 if Shnee is warm), and one star. A beginner never meets the descent until the first upgrade.
-- **Hints:** they point to the nearest find on the layer.
-- **Tools:** you unlock these at higher levels and choose one before digging:
+**On every layer:**
+- **Stars and hints:** the finds that take you down are buried stars. The hot and cold hints point to the nearest star.
+- **The Cache:** each layer also hides one Cache (bonus materials) that the hints never point to. You find it by luck, or with the Lantern. It doesn't count toward going down.
+- **Boulders** (layer 3 and down) take 2 digs. **Cracked patches** (layer 4 and down) can cave in and cost a dig. You can see the cracks, so you can avoid them.
+
+**Tools:** you choose one before each dig:
 - **Pick:** breaks a boulder in 1 dig.
-- **Dowsing Rod:** once a game, says which row the star is in.
-- **Lantern:** once a game, shows hot and cold for a 3×3 area.
+- **Dowsing Rod:** once a layer, says which row the nearest star is in.
+- **Lantern:** once a layer, shows hot and cold for a 3×3 area, and the Cache too.
 
 **Salvage sets:** find all 3 pieces of a broken old thing to restore it, for example an old Gear, a Blueprint, or a Recipe page. Each set is a real reward, such as a plan for a new room upgrade.
+
+**Scrap Yard levels:**
+
+| Level | Deepest layer | Digs | New |
+|---|---|---|---|
+| 1 | 1 | 6 (7 if Shnee is warm) | today's game: one star, then done |
+| 2 | 2 | 8 | the descent, and the Cache |
+| 3 | 3 | 10 | boulders, the Pick, salvage sets |
+| 4 | 4 | 12 | cracked patches, the Dowsing Rod and the Lantern |
+| 5+ | deeper | +2 a level | opened by the story |
+
+The digs are a starting guess; each find gives back 2 digs. A beginner never meets the descent until the first upgrade.
 
 ## Kitchen (Bruxanna): harder dishes
 
