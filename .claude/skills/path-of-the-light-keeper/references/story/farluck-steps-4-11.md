@@ -192,6 +192,31 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
   - Slick ice where the creek froze: a Speed check, or slide back to the last fork.
   - Gremlin nests: small fights with plague gremlins (Rotfang's kin), who flee deeper when inspired.
   - A Fear sigil painted on the stone that chills you: -1 to hit in the next fight unless you rub it out with Cecil's Charm.
+- **The Fear meter (N8, Nov 18).** It's dark in the caves, and the Legion's Fear soaks the stone. A Fear meter from 0 to 10 shows while you're inside, and the screen grows darker as it rises. The numbers are a starting guess.
+  - **How it rises:**
+    - +1 every 3 things you do in the dark (each move, Look, Use and so on).
+    - +1 for each wrong turn, each Fear sigil you touch, and each trap you spring.
+    - In a cave fight, +1 every 3 rounds, and +1 when a "Fear Whisper" Calamity is rolled (as in the Calamity table).
+  - **What it does** (to every D20 roll: checks, to-hit, Charm):
+    | Fear | State | Effect |
+    | --- | --- | --- |
+    | 0 to 2 | Calm | nothing |
+    | 3 to 5 | Uneasy | -1 to all your rolls |
+    | 6 to 8 | Afraid | -2 to all your rolls, and foes get +1 to hit (the design's "boosts enemies") |
+    | 9 | Panicked | -3 to all your rolls; you can't see the warning signs of traps |
+    | 10 | Overwhelmed | everything goes bright, and the Comet pulls you back to Cecil's hearth with your Pack. Fear resets to 0 |
+  - **How Love pushes back:**
+    - **Treywind's lantern:** Cecil gives you Trey's old lantern before you go ("They'd want you to have it"). While it's lit, Fear rises every 5 things instead of every 3.
+    - **Glow crystals:** rest by a patch of glowing crystal, -3 Fear, once per patch.
+    - **Cecil's Charm:** -2 Fear, once per trip. It can also rub out a Fear sigil.
+    - **Soup:** a bowl of Char Bean Soup is -1 Fear as well as its heal.
+    - **Inspiring a foe:** -1 Fear each time a gremlin's fear melts in a fight.
+    - **Brave thoughts:** when Fear is 6 or more, an idle thought in your Style steadies you, -1 Fear, once per patch of dark. Examples:
+      - *(Serious)* "One step, then the next."
+      - *(Silly)* "If I sing, the dark has to listen."
+      - *(Shy)* "(Breathe. I'm braver than I was.)"
+      - *(Smug)* "The dark should be scared of me."
+  - **Sense Fear:** a Keeper with the Mystical Feature sees the meter's next rise coming, and the traps.
 - **Treywind's fate:** deep in, the Keepers find Treywind's remains tangled in a mass of Glowvine. They were caught in the vines and couldn't get free. Beside them are a worn stringbow, their pack and a note to Cecil. It's told gently: Treywind passed on while doing good.
 - **The block:** past Treywind, the creek's source is choked by Glowvine and ice. It's the Legion's work: red cloak threads, the cold Fear sigil, and the steady hammering. The Keepers clear what they can, but they can't open the seal.
 - **The medallion:** behind the seal lies the Universe Medallion, sealed by the Legion. Only the Lightbringer opens it, later in the book. The Keepers see the sealed door and leave it (canon: they never take the medallion and never meet the Lightbringer).
@@ -211,6 +236,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
 | Garden fight (protect 4 plots) | a new objective in the battle | Core Bout: objective hexes |
 | Rotfang (boss with Screech and a summon) | a new unit type | Core: a boss unit with scripted moves |
 | Level 2 after Rotfang, level 3 after the Creek Caves | the battle's level-1 override grows | HeroBuild + the Farluck mode |
+| The cave Fear meter (0 to 10, rises over time, penalties on all rolls, battle effects, ways to lower it) | a meter and darkening in the adventure; the penalty passed into the cave fights | FarluckAdventure state, Bout: a roll modifier and +1 to hit for foes |
 | Treywind and the Training Ground wait until after the Creek Caves | castle-comet.html: Training Ground not built at the start; Treywind out of the wake-up | CastleState, the dialog data, the hall |
 | Cecil's Charm as a Ready item | a battle item | Core item effect |
 
@@ -227,6 +253,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
 9. **No Brontu yet:** Cecil just gives directions: follow the dry creek bed, the way Rotfang went. Brontu and Wooly come later.
 10. **The cave:** a red-cloaked figure slips in through a hidden gap in the boulders that block the cave mouth. Wrong turns bring Power or Speed checks, or a fall down a chasm that sends you back to Cecil's hearth. There are other traps too.
 11. **Cecil is a Lizerus farmer** (as in Project Lightbringer). His drawing changes to match.
+12. **The cave Fear meter:** it's dark in the caves, so Fear rises over time and affects every roll and the battles. See the mission 2 outline for the starting numbers.
 
 **A note from Project Lightbringer to settle later:**
 - **The medallion:** the book's prologue says Umatu holds the Universe Medallion, while Mission 1 has it in the caves.
