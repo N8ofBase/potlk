@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace LightKeeper.Core.Castle
+{
+    /// <summary>A key and a count (JsonUtility can't save dictionaries).</summary>
+    [Serializable] public sealed class Count { public string k; public int n; }
+    [Serializable] public sealed class Pair { public string k, v; }
+
+    /// <summary>A farm plot. An empty plot has no crop.</summary>
+    [Serializable]
+    public sealed class Plot
+    {
+        public string crop; public int nights, wet; public bool watered, stream, ready;
+        public bool Empty => string.IsNullOrEmpty(crop);
+    }
+
+    /// <summary>A Ready slot in your loadout: a stack of up to 3 dishes.</summary>
+    [Serializable] public sealed class ReadySlot { public string name; public int n; public bool Empty => string.IsNullOrEmpty(name) || n <= 0; }
+
+    /// <summary>
+    /// The castle part of the prototype's save (S in castle-comet.html): the day, what you've found, grown, cooked
+    /// and built. Saved inside GameSave.
+    /// </summary>
+    [Serializable]
+    public sealed class CastleState
+    {
+        public int day = 1, tier, shards, coins, buckets = 3, tavernDay;
+        public List<Count> mats = new List<Count>(), seeds = new List<Count>(), crops = new List<Count>();
+        public List<string> dishes = new List<string>(), built = new List<string>(), recipes = new List<string>();
+        public List<Plot> plots = new List<Plot>();
+        /// <summary>Open plot → the section built on it.</summary>
+        public List<Pair> sections = new List<Pair>();
+        public List<ReadySlot> ready = new List<ReadySlot> { new ReadySlot(), new ReadySlot() };
+        public bool farluckDone, trained, trainWon, firstMeal, started;
+
+        static int Get(List<Count> l, string k) { foreach (var c in l) if (c.k == k) return c.n; return 0; }
+        static void Set(List<Count> l, string k, int n) { foreach (var c in l) if (c.k == k) { c.n = n; return; } l.Add(new Count { k = k, n = n }); }
+
+        public int M(string k) => Get(mats, k);
+        public void AddM(string k, int n) => Set(mats, k, M(k) + n);
+        public int Seeds(string k) => Get(seeds, k);
+        public void SetSeeds(string k, int n) => Set(seeds, k, n);
+        public int Crop(string k) => Get(crops, k);
+        public void SetCrop(string k, int n) => Set(crops, k, n);
+        public bool IsBuilt(string id) => built.Contains(id);
+        public string SectionOn(string plot) => sections.FirstOrDefault(p => p.k == plot)?.v;
+
+        /// <summary>A new castle: the prototype's START (Barracks, Scrap Yard and Training Ground built, 3 buckets, day 1).</summary>
+        public static CastleState New(CastleData d) => new CastleState { built = d.StartBuilt.ToList(), started = true };
+    }
+
+    /// <summary>
+    /// The castle's rules from castle-comet.html, over a CastleState: which plots can be built, building, resting a
+    /// night, discovering a region, what to do next, the Forge, the Kitchen's recipes, the loadout.
+    /// </summary>
+    public sealed class CastleRules
+    {
+        public readonly CastleData Data;
+        public readonly CastleState S;
+        public CastleRules(CastleData data, CastleState state) { Data = data; S = state; }
+
+        public bool Known(string k) => Data.TierOf(k).Tier <= S.tier;
+
+        /// <summary>room(id): a room, or for an open plot with a section on it, that section in the plot's place.</summary>
+        public RoomInfo Room(string id)
+        {
+            var r = Data.RoomInfo(id);
+            if (r == null || !r.Section) return r;
+            var k = S.SectionOn(id); if (k == null) return r;
+            var s = Data.Section(k);
+            return new RoomInfo { Id = id, Name = s.Name, Who = s.Who, Talk = s.Talk, Text = s.Text, Section = true, Cost = s.Cost };
+        }
+
+        public const string Built = "built", Buildable = "buildable", Open = "open";
+        /// <summary>plotState: built, buildable (it has a cost and what it needs is up; open plots once the Kitchen is), or open.</summary>
+        public string PlotState(RoomInfo r)
+        {
+            if (S.IsBuilt(r.Id)) return Built;
+            if (r.Section) return S.IsBuilt("kitchen") ? Buildable : Open;
+            if (r.HasCost && (r.Needs == null || S.IsBuilt(r.Needs))) return Buildable;
+            return Open;
+        }
+        public string PlotState(string id) => PlotState(Room(id));
+
+        public bool CanAfford(IEnumerable<KeyValuePair<string, int>> cost) => cost.All(c => S.M(c.Key) >= c.Value);
+
+        /// <summary>Opens the doors: pays the cost and the room forms.</summary>
+        public bool Build(string id)
+        {
+            var r = Room(id);
+            if (r == null || PlotState(r) != Buildable || r.Section || !CanAfford(r.Cost)) return false;
+            foreach (var c in r.Cost) S.AddM(c.Key, -c.Value);
+            S.built.Add(id);
+            return true;
+        }
+
+        /// <summary>The sections not built yet, for an open plot.</summary>
+        public List<SectionInfo> SectionsLeft() { var taken = S.sections.Select(p => p.v).ToList(); return Data.Sections.Where(s => !taken.Contains(s.Key)).ToList(); }
+
+        public bool BuildSection(string plot, string key)
+        {
+            var r = Data.RoomInfo(plot); var s = Data.Section(key);
+            if (r == null || !r.Section || s == null || S.IsBuilt(plot) || !S.IsBuilt("kitchen") || !SectionsLeft().Contains(s) || !CanAfford(s.Cost)) return false;
+            foreach (var c in s.Cost) S.AddM(c.Key, -c.Value);
+            S.sections.Add(new Pair { k = plot, v = key }); S.built.Add(plot);
+            return true;
+        }
+
+        /// <summary>rest(): the day turns, crops grow, buckets refill. Returns how many plots became ready.</summary>
+        public int Rest()
+        {
+            S.day++; S.buckets = 3;
+            int grown = 0;
+            foreach (var p in S.plots)
+            {
+                if (p == null || p.Empty) continue;
+                p.nights++; if (p.watered || p.stream) p.wet++; p.watered = false;
+                if (p.nights >= Data.Crop(p.crop).Nights && !p.ready) { p.ready = true; grown++; }
+            }
+            return grown;
+        }
+
+        public static string RestMessage(int day, int grown) =>
+            $"You rest a night and wake on day {day}.{(grown > 0 ? $" {grown} {(grown == 1 ? "plot is" : "plots are")} ready to harvest." : "")}";
+
+        /// <summary>discover(t): a new region of Talus, with two of each new thing to start (seeds for crops).</summary>
+        public void Discover(int t)
+        {
+            var info = Data.Tiers[t]; S.tier = Math.Max(S.tier, t);
+            foreach (var k in info.Items) { if (Data.IsCrop(k)) S.SetSeeds(k, S.Seeds(k) + 2); else S.AddM(k, 2); }
+        }
+
+        /// <summary>nextStep(): the one-line nudge in the castle's side panel.</summary>
+        public string NextStep(bool onTrip = false)
+        {
+            if (!S.farluckDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : "Farluck Farm needs help. Talk to Wexler in the Courtyard. Treywind's Training Ground is open if you want practice first.";
+            if (!S.IsBuilt("farm")) return CanAfford(Room("farm").Cost) ? "You have enough to build the Farm. Walk to its plot and open the doors." : "Salvage in the Scrap Yard with Shnee, then build the Farm (4 Stone, 2 Wood).";
+            if (!S.IsBuilt("kitchen")) return CanAfford(Room("kitchen").Cost) ? "Build the Kitchen next to the Farm." : "Keep salvaging and farming, then build the Kitchen (3 Stone, 3 Wood, 1 Tar Oil).";
+            return "Choose which sections to build on the open plots. Cook Cecil's Char Bean Soup in the Kitchen, and practice with Treywind any time.";
+        }
+
+        /// <summary>The plans on the Barracks table: each corridor's status (secState and the CORRIDORS lambdas).</summary>
+        public string CorridorStatus(CorridorInfo c)
+        {
+            string Sec(string k) => S.sections.Any(p => p.v == k) ? "Built" : S.IsBuilt("kitchen") ? "You choose" : "After the Kitchen";
+            switch (c.Name)
+            {
+                case "Teleportation Station": case "Barracks": case "Scrap Yard": return "Built";
+                case "Barracks Boutique": return Sec("boutique");
+                case "Farm": return S.IsBuilt("farm") ? "Built" : "Salvage first";
+                case "Kitchen": return S.IsBuilt("kitchen") ? "Built" : "After the Farm";
+                case "Tavern": return Sec("tavern");
+                case "Forge": return Sec("forge");
+                case "Training Ground": return S.IsBuilt("training") ? "Built" : "After the Kitchen";
+                case "Mystic": return Sec("mystic");
+                case "Spiritual": return Sec("spiritual");
+                case "Mission Map": return "With missions";
+                default: return "With online play";
+            }
+        }
+
+        // ---------------------------------------------------------------- the Kitchen's recipe list
+        public bool RecipeLearned(RecipeInfo r) => !r.Cecil || S.recipes.Contains(r.Id);
+        public bool RecipeKnown(RecipeInfo r) => r.Needs.All(n => Known(n.Key));
+        public bool CanCook(RecipeInfo r) => RecipeLearned(r) && r.Needs.All(n => S.Crop(n.Key) >= n.Value);
+        /// <summary>Where a recipe's ingredients come from, for one you can't make yet.</summary>
+        public string RecipeRegion(RecipeInfo r) => Data.Tiers[r.Needs.Max(n => Data.TierOf(n.Key).Tier)].Region;
+
+        // ---------------------------------------------------------------- the Forge
+        public int OreTotal => Data.Colors.Sum(c => S.M("ore" + c));
+        public int CostHave(string k) => k == "ore" ? OreTotal : S.M(k);
+        public string CostName(string k) => k == "ore" ? "Ore (any color)" : Data.MatName(k);
+        public bool CanMake(GearInfo g) => g.Cost.All(c => CostHave(c.Key) >= c.Value);
+        public bool Make(GearInfo g, List<string> gear)
+        {
+            if (!CanMake(g) || gear.Contains(g.Id)) return false;
+            foreach (var c in g.Cost)
+            {
+                if (c.Key != "ore") { S.AddM(c.Key, -c.Value); continue; }
+                int need = c.Value;
+                foreach (var col in Data.Colors) { int t = Math.Min(need, S.M("ore" + col)); S.AddM("ore" + col, -t); need -= t; }
+            }
+            gear.Add(g.Id);
+            return true;
+        }
+        public static string GearLine(GearInfo g, Func<string, string> statName) => g.Slot == "weapon"
+            ? $"{g.DiceCount}d{g.DiceSides} + {statName(g.Stat)}, range {g.Range}{(g.Def != 0 ? $", +{g.Def} Defense" : "")}"
+            : $"+{g.Def} Defense{(g.Spd != 0 ? $", {(g.Spd > 0 ? "+" : "")}{g.Spd} Speed" : "")}";
+
+        // ---------------------------------------------------------------- loadout (Ready slots hold up to 3 dishes)
+        public const int ReadyStack = 3;
+        public int DishCount(string name) => S.dishes.Count(d => d == name);
+        /// <summary>Puts a slot's dishes back in the chest.</summary>
+        public void Unready(int slot) { var r = S.ready[slot]; if (!r.Empty) for (int i = 0; i < r.n; i++) S.dishes.Add(r.name); S.ready[slot] = new ReadySlot(); }
+        /// <summary>Fills a Ready slot from the chest (what was in it goes back first). Returns how many it took.</summary>
+        public int SetReady(int slot, string name, int n)
+        {
+            Unready(slot);
+            if (string.IsNullOrEmpty(name)) return 0;
+            int take = Math.Min(Math.Min(n, ReadyStack), DishCount(name)); if (take <= 0) return 0;
+            for (int i = 0; i < take; i++) S.dishes.Remove(name);
+            S.ready[slot] = new ReadySlot { name = name, n = take };
+            return take;
+        }
+        public static string ReadyText(ReadySlot r) => r == null || r.Empty ? "Empty" : $"{r.name} x{r.n}";
+    }
+}

@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using LightKeeper.Core.Dice;
+
+namespace LightKeeper.Core.Castle
+{
+    /// <summary>What a minigame says when it ends: the lead line before the roll ("D20 + 2..."), then what happened.
+    /// Both keep the prototype's &lt;b&gt; tags.</summary>
+    public sealed class GameResult { public string Lead, Text; public int Roll, Total; }
+
+    static class Pick
+    {
+        /// <summary>pick(a): one at random, the prototype's way.</summary>
+        public static T One<T>(IDice dice, IList<T> a) => a[(int)Math.Floor(dice.Next() * a.Count)];
+        public static int Round(double x) => (int)Math.Floor(x + .5);   // JS Math.round
+    }
+
+    /// <summary>
+    /// The Scrap Yard (castle-comet.html dig()): hot and cold on a 7 x 5 patch of rubble. Shnee calls how close each
+    /// dig is (... cold, ? warmer, !!! next to it). Find the cache to roll a D20 plus the digs you have left; no cache, no loot.
+    /// </summary>
+    public sealed class DigGame
+    {
+        public const int Cols = 7, Rows = 5;
+        public enum Feel { Cold, Warm, Hot, Found }
+
+        readonly CastleRules rules; readonly IDice dice;
+        public readonly int Digs;
+        public readonly (int c, int r) Target;
+        public int Left { get; private set; }
+        public bool Over { get; private set; }
+        public bool Found { get; private set; }
+        public readonly Dictionary<(int c, int r), Feel> Dug = new Dictionary<(int, int), Feel>();
+        public GameResult Result { get; private set; }
+
+        public DigGame(CastleRules rules, IDice dice, bool shneeWarm)
+        {
+            this.rules = rules; this.dice = dice;
+            Digs = shneeWarm ? 7 : 6; Left = Digs;
+            int c = (int)Math.Floor(dice.Next() * Cols), r = (int)Math.Floor(dice.Next() * Rows);
+            Target = (c, r);
+        }
+
+        static (int q, int r, int s) Cube(int c, int r) { int q = c - (r - (r & 1)) / 2; return (q, r, -q - r); }
+        public static int Distance((int c, int r) a, (int c, int r) b)
+        {
+            var A = Cube(a.c, a.r); var B = Cube(b.c, b.r);
+            return Math.Max(Math.Abs(A.q - B.q), Math.Max(Math.Abs(A.r - B.r), Math.Abs(A.s - B.s)));
+        }
+
+        public static string Mark(Feel f) => f == Feel.Found ? "â˜…" : f == Feel.Hot ? "!!!" : f == Feel.Warm ? "?" : "...";
+
+        /// <summary>Digs one patch. Null if the game is over or it was dug already.</summary>
+        public Feel? Dig(int c, int r)
+        {
+            if (Over || Dug.ContainsKey((c, r))) return null;
+            int d = Distance((c, r), Target);
+            Left--;
+            var f = d == 0 ? Feel.Found : d == 1 ? Feel.Hot : d == 2 ? Feel.Warm : Feel.Cold;
+            Dug[(c, r)] = f;
+            if (f == Feel.Found) { Finish(true); return f; }
+            if (Left == 0) Finish(false);
+            return f;
+        }
+
+        void Finish(bool found)
+        {
+            Over = true; Found = found;
+            var S = rules.S; var D = rules.Data;
+            if (!found) { Result = new GameResult { Text = "Out of digs, and no cache. Shnee points: \"It was right there!\" Nothing to haul home this time." }; return; }
+            int bonus = Left, roll = dice.Roll(20), total = Math.Min(20, roll + bonus);
+            var lead = $"You found the cache with {Left} dig{(Left == 1 ? "" : "s")} left! D20 + {Left}...";
+            var ores = D.Colors.Select(c => "ore" + c).Where(rules.Known).ToList();
+            string ore = ores.Count > 0 ? Pick.One(dice, ores) : null;
+            var knownCrops = D.Crops.Select(c => c.Key).Where(rules.Known).ToList();
+            string sd = Pick.One(dice, knownCrops);
+            string get;
+            if (roll == 20) { S.shards++; S.AddM("taroil", 1); get = "a <b>Crit Shard</b> and <b>1 Tar Oil</b>"; }
+            else if (total >= 18)
+            {
+                if (ore != null) { S.AddM(ore, 1); S.AddM("stone", 1); get = $"<b>1 {D.MatName(ore)}</b> and <b>1 Stone</b>"; }
+                else { S.AddM("taroil", 2); S.AddM("stone", 1); get = "<b>2 Tar Oil</b> and <b>1 Stone</b>"; }
+            }
+            else if (total >= 15) { S.SetSeeds(sd, S.Seeds(sd) + 2); S.AddM("taroil", 1); S.AddM("wood", 1); get = $"<b>1 Tar Oil</b>, <b>1 Wood</b> and an old pouch of <b>2 {D.Crop(sd).Name} seeds</b>"; }
+            else if (total >= 11) { S.AddM("wood", 2); S.AddM("stone", 1); get = "<b>2 Wood</b> and <b>1 Stone</b>"; }
+            else if (total >= 6) { S.AddM("stone", 2); S.AddM("wood", 1); get = "<b>2 Stone</b> and <b>1 Wood</b>"; }
+            else { S.AddM("stone", 2); get = "<b>2 Stone</b>"; }
+            if (total >= 18) { S.coins += 1; get += ", and <b>1 Icosa Coin</b>"; }
+            if (roll == 20 || total < 15 || total >= 18)
+            {
+                var sp = Pick.One(dice, knownCrops); S.SetSeeds(sp, S.Seeds(sp) + 2);
+                get += $", plus an old seed pouch with <b>2 {D.Crop(sp).Name} seeds</b>";
+            }
+            Result = new GameResult { Lead = lead, Roll = roll, Total = total, Text = $"You rolled {roll}{(bonus > 0 ? $" + {bonus} = {total}" : "")}. You get {get}." };
+        }
+    }
+
+    /// <summary>
+    /// The Farm (castle-comet.html farm()): a stream row on top, plots that water themselves beside it, and a dry row
+    /// that needs a bucket each day. Plant, water, rest, then tap a gold plot to harvest with a D20.
+    /// </summary>
+    public sealed class FarmGame
+    {
+        public enum Tapped { Planted, OutOfSeed, Growing, NoBuckets, Watered, Harvested }
+
+        readonly CastleRules rules; readonly IDice dice; readonly bool fauxWarm;
+        /// <summary>For each plot, whether it sits by the stream.</summary>
+        public readonly List<bool> Stream;
+        /// <summary>The seed you plant with (the first one you own, until you pick another).</summary>
+        public string Seed { get; private set; }
+        public string Message { get; private set; }
+        public GameResult Result { get; private set; }
+
+        public FarmGame(CastleRules rules, IDice dice, bool fauxWarm)
+        {
+            this.rules = rules; this.dice = dice; this.fauxWarm = fauxWarm;
+            Stream = rules.Data.FarmCells.Where(c => c != "water").Select(c => c == "stream").ToList();
+            while (rules.S.plots.Count < Stream.Count) rules.S.plots.Add(new Plot());
+            Seed = FirstSeed();
+        }
+
+        string FirstSeed() => rules.Data.Crops.Select(c => c.Key).FirstOrDefault(k => rules.S.Seeds(k) > 0);
+        public List<string> OwnedSeeds() => rules.Data.Crops.Select(c => c.Key).Where(k => rules.S.Seeds(k) > 0).ToList();
+        public void PickSeed(string k) => Seed = k;
+
+        /// <summary>The little line under a plot: stream, dry, harvest, growing or thirsty.</summary>
+        public string Sub(int i)
+        {
+            var p = rules.S.plots[i];
+            return p.Empty ? (Stream[i] ? "stream" : "dry") : p.ready ? "harvest" : (Stream[i] || p.watered) ? "growing" : "thirsty";
+        }
+
+        public Tapped Tap(int i)
+        {
+            var S = rules.S; var p = S.plots[i]; bool stream = Stream[i];
+            Message = null; Result = null;
+            if (p.Empty)
+            {
+                if (Seed == null || S.Seeds(Seed) == 0) { Message = "You're out of that seed. The Scrap Yard's old supply crates sometimes have more."; return Tapped.OutOfSeed; }
+                S.SetSeeds(Seed, S.Seeds(Seed) - 1);
+                S.plots[i] = new Plot { crop = Seed, stream = stream };
+                if (S.Seeds(Seed) == 0) Seed = FirstSeed();
+                return Tapped.Planted;
+            }
+            if (p.ready) { Harvest(i); return Tapped.Harvested; }
+            var name = rules.Data.Crop(p.crop).Name;
+            if (stream || p.watered) { Message = $"The {name} is growing. Rest a night to help it along."; return Tapped.Growing; }
+            if (S.buckets < 1) { Message = "No buckets left today. Rest a night and the well refills."; return Tapped.NoBuckets; }
+            S.buckets--; p.watered = true;
+            return Tapped.Watered;
+        }
+
+        void Harvest(int i)
+        {
+            var S = rules.S; var p = S.plots[i]; var crop = rules.Data.Crop(p.crop);
+            bool wellFed = p.wet >= crop.Nights;
+            int bonus = (wellFed ? 4 : 0) + (fauxWarm ? 2 : 0), roll = dice.Roll(20), total = roll + bonus;
+            var lead = $"Harvest roll: D20{(bonus > 0 ? $" + {bonus}" : "")}{(wellFed ? " (well watered)" : " (it went thirsty)")}...";
+            int n = roll == 1 ? 0 : total >= 20 ? 4 : total >= 15 ? 3 : total >= 9 ? 2 : 1;
+            int back = total >= 10 ? 1 : 0;
+            S.SetCrop(p.crop, S.Crop(p.crop) + n); if (n > 0) S.coins += 1; S.SetSeeds(p.crop, S.Seeds(p.crop) + back); S.plots[i] = new Plot();
+            var text = roll == 1 ? "A natural 1. A plague gremlin got there first and the plot is bare. Faux sighs and hands you a sympathetic leaf."
+                : $"You rolled {roll}{(bonus > 0 ? $", total {total}" : "")}. You pick <b>{n} {crop.Name}</b>{(back > 0 ? " and save <b>1 seed</b>" : "")}.{(roll == 20 ? " A natural 20, a golden harvest!" : "")}";
+            Result = new GameResult { Lead = lead, Text = text, Roll = roll, Total = total };
+        }
+    }
+
+    /// <summary>
+    /// The Kitchen (castle-comet.html cook()): 15 seconds at the hearth. Hold the bellows to raise the heat and keep the
+    /// marker in the green band (it drifts); stir when Bruxanna calls. Then a D20 taste check plus how well you did.
+    /// Step it with the time in milliseconds (the prototype's requestAnimationFrame time).
+    /// </summary>
+    public sealed class CookGame
+    {
+        public const double ZoneWidth = 22, Seconds = 15;
+        readonly CastleRules rules; readonly IDice dice;
+        public readonly RecipeInfo Recipe;
+        public double Heat { get; private set; } = 20;
+        public double ZoneCenter { get; private set; } = 50;
+        int zDir = 1;
+        public int InZone { get; private set; }
+        public int Ticks { get; private set; }
+        public int Stirs { get; private set; }
+        public int StirMiss { get; private set; }
+        public bool CueOn { get; private set; }
+        /// <summary>What Bruxanna just said: "Stir!", "Nice stir!", "Missed the stir." or nothing.</summary>
+        public string Cue { get; private set; } = "";
+        public bool Holding { get; set; }
+        public bool Done { get; private set; }
+        public GameResult Result { get; private set; }
+        public string Quality { get; private set; }
+        public double SecondsLeft { get; private set; } = Seconds;
+        public int Pct => Ticks == 0 ? 0 : Pick.Round((double)InZone / Ticks * 100);
+        double cueAt, endAt, nextCue, last;
+
+        /// <summary>Starts cooking at time now (ms): the ingredients go in the pot.</summary>
+        public CookGame(CastleRules rules, IDice dice, RecipeInfo recipe, double now)
+        {
+            this.rules = rules; this.dice = dice; Recipe = recipe;
+            foreach (var n in recipe.Needs) rules.S.SetCrop(n.Key, rules.S.Crop(n.Key) - n.Value);
+            endAt = now + Seconds * 1000; nextCue = now + 2500; last = now;
+        }
+
+        /// <summary>Tap Stir: counts only while Bruxanna is calling for it.</summary>
+        public void Stir(double now)
+        {
+            if (Done || !CueOn) return;
+            Stirs++; CueOn = false; Cue = "Nice stir!";
+            nextCue = now + 1800 + dice.Next() * 1800;
+        }
+
+        /// <summary>One frame at time t (ms). True when the time is up (then Result is set).</summary>
+        public bool Step(double t)
+        {
+            if (Done) return true;
+            double dt = Math.Min(40, t - last) / 1000; last = t;
+            Heat += (Holding ? 55 : -38) * dt; Heat = Math.Max(0, Math.Min(100, Heat));
+            ZoneCenter += zDir * 7 * dt; if (ZoneCenter > 70) zDir = -1; if (ZoneCenter < 32) zDir = 1;
+            Ticks++; if (Math.Abs(Heat - ZoneCenter) <= ZoneWidth / 2) InZone++;
+            if (!CueOn && t > nextCue) { CueOn = true; cueAt = t; Cue = "Stir!"; }
+            if (CueOn && t - cueAt > 1300) { CueOn = false; StirMiss++; Cue = "Missed the stir."; nextCue = t + 1800 + dice.Next() * 1800; }
+            double left = Math.Max(0, endAt - t); SecondsLeft = left / 1000;
+            if (left <= 0) { Finish(); return true; }
+            return false;
+        }
+
+        void Finish()
+        {
+            Done = true; Cue = ""; CueOn = false;
+            var S = rules.S;
+            int pct = Pct, bonus = Pick.Round(pct / 10.0) + Stirs * 2 - StirMiss, roll = dice.Roll(20), total = roll + bonus;
+            var lead = $"Taste check: D20 + {bonus} ({pct}% in the green, {Stirs} stirs{(StirMiss > 0 ? $", {StirMiss} missed" : "")})...";
+            var q = roll == 20 ? "Legendary" : roll == 1 || total < 8 ? "Burnt" : total >= 22 ? "Delicious" : total >= 15 ? "Tasty" : "Plain";
+            Quality = q;
+            var msg = $"You rolled {roll}, total {total}. ";
+            if (q == "Burnt") msg += $"The {Recipe.Name} is burnt. Bruxanna eats it anyway. \"Still better than paste!\"";
+            else
+            {
+                S.dishes.Add($"{q} {Recipe.Name}");
+                S.coins += q == "Plain" ? 1 : q == "Tasty" ? 2 : q == "Delicious" ? 3 : 5;
+                msg += $"You made a <b>{q} {Recipe.Name}</b> ({Recipe.Effect}{(q == "Delicious" || q == "Legendary" ? ", plus a little extra" : "")}). It is in your Barracks chest.";
+                if (!S.firstMeal) { S.firstMeal = true; msg += " Bruxanna takes one bite and has to sit down. \"FLAVOR!\""; }
+            }
+            Result = new GameResult { Lead = lead, Text = msg, Roll = roll, Total = total };
+        }
+    }
+}

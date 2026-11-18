@@ -1,0 +1,937 @@
+{
+ "source": "prototypes/html/castle-comet.html",
+ "colors": [
+  "Abluza",
+  "Anildigo",
+  "Grerde",
+  "Norangia",
+  "Rojed",
+  "Verado",
+  "Yemillow"
+ ],
+ "mats": {
+  "stone": "Stone",
+  "wood": "Wood",
+  "taroil": "Tar Oil",
+  "skin": "Skin",
+  "bone": "Bone",
+  "lyr": "Lyr Dust",
+  "oreAbluza": "Abluza Ore",
+  "plasmaAbluza": "Abluza Plasma",
+  "oreAnildigo": "Anildigo Ore",
+  "plasmaAnildigo": "Anildigo Plasma",
+  "oreGrerde": "Grerde Ore",
+  "plasmaGrerde": "Grerde Plasma",
+  "oreNorangia": "Norangia Ore",
+  "plasmaNorangia": "Norangia Plasma",
+  "oreRojed": "Rojed Ore",
+  "plasmaRojed": "Rojed Plasma",
+  "oreVerado": "Verado Ore",
+  "plasmaVerado": "Verado Plasma",
+  "oreYemillow": "Yemillow Ore",
+  "plasmaYemillow": "Yemillow Plasma"
+ },
+ "crops": {
+  "anwarroot": {
+   "name": "Anwar Root",
+   "nights": 2
+  },
+  "bildgeweed": {
+   "name": "Bildgeweed",
+   "nights": 1
+  },
+  "charbean": {
+   "name": "Char Bean",
+   "nights": 1
+  },
+  "clingleaf": {
+   "name": "Cling Leaf",
+   "nights": 1
+  },
+  "drogon": {
+   "name": "Drogon",
+   "nights": 2
+  },
+  "eetherbranch": {
+   "name": "Eether Branch",
+   "nights": 3
+  },
+  "flailflower": {
+   "name": "Flail Flower",
+   "nights": 2
+  },
+  "gorgrain": {
+   "name": "Gorgrain",
+   "nights": 1
+  },
+  "halowart": {
+   "name": "Halowart",
+   "nights": 1
+  },
+  "jeewa": {
+   "name": "Jeewa",
+   "nights": 2
+  },
+  "lacklace": {
+   "name": "Lacklace",
+   "nights": 1
+  },
+  "lavaleaf": {
+   "name": "Lava Leaf",
+   "nights": 2
+  },
+  "mapleweed": {
+   "name": "Mapleweed",
+   "nights": 1
+  },
+  "meloon": {
+   "name": "Meloon",
+   "nights": 3
+  },
+  "pinclover": {
+   "name": "Pin Clover",
+   "nights": 1
+  },
+  "quobulb": {
+   "name": "Quo Bulb",
+   "nights": 2
+  },
+  "rojedvine": {
+   "name": "Rojed Vine",
+   "nights": 2
+  },
+  "shalilly": {
+   "name": "Shalilly",
+   "nights": 2
+  },
+  "snarproot": {
+   "name": "Snarp Root",
+   "nights": 2
+  },
+  "veinvine": {
+   "name": "Vein Vine",
+   "nights": 2
+  }
+ },
+ "tiers": [
+  {
+   "tier": 0,
+   "region": "Castle Comet",
+   "items": [
+    "stone",
+    "wood",
+    "taroil",
+    "gorgrain",
+    "charbean"
+   ]
+  },
+  {
+   "tier": 1,
+   "region": "Farluck Farm",
+   "items": [
+    "jeewa",
+    "halowart",
+    "pinclover",
+    "bone",
+    "skin",
+    "oreGrerde",
+    "plasmaGrerde"
+   ]
+  },
+  {
+   "tier": 2,
+   "region": "Hinon and the Mickelwoods",
+   "items": [
+    "meloon",
+    "quobulb",
+    "snarproot",
+    "mapleweed",
+    "clingleaf",
+    "oreAbluza",
+    "plasmaAbluza"
+   ]
+  },
+  {
+   "tier": 3,
+   "region": "Umatu and the coast",
+   "items": [
+    "lacklace",
+    "shalilly",
+    "veinvine",
+    "bildgeweed",
+    "oreYemillow",
+    "plasmaYemillow"
+   ]
+  },
+  {
+   "tier": 4,
+   "region": "The Scorched Valley",
+   "items": [
+    "lavaleaf",
+    "rojedvine",
+    "flailflower",
+    "drogon",
+    "oreRojed",
+    "plasmaRojed",
+    "oreNorangia",
+    "plasmaNorangia"
+   ]
+  },
+  {
+   "tier": 5,
+   "region": "The ruins of Turantia",
+   "items": [
+    "eetherbranch",
+    "anwarroot",
+    "lyr",
+    "oreAnildigo",
+    "plasmaAnildigo",
+    "oreVerado",
+    "plasmaVerado"
+   ]
+  }
+ ],
+ "start": {
+  "day": 1,
+  "tier": 0,
+  "shards": 0,
+  "mats": {},
+  "seeds": {},
+  "crops": {},
+  "dishes": [],
+  "built": {
+   "barracks": true,
+   "scrap": true,
+   "training": true
+  },
+  "plots": [],
+  "buckets": 3,
+  "met": {},
+  "style": null,
+  "warm": {},
+  "clues": [],
+  "phase": "past",
+  "hero": {},
+  "coins": 0,
+  "dice": {
+   "body": "gold",
+   "num": "dark",
+   "finish": "plain",
+   "own": []
+  },
+  "sections": {},
+  "trained": false,
+  "gear": []
+ },
+ "perks": {
+  "bruxanna": "Bruxanna gives you a jar of Tar Oil she was saving.",
+  "wexler": "Wexler shares his notes with you.",
+  "shnee": "Shnee gives you 1 extra dig in the Scrap Yard.",
+  "faux": "Faux adds +2 to every harvest roll."
+ },
+ "rooms": [
+  {
+   "id": "barracks",
+   "name": "Barracks",
+   "who": "you",
+   "text": "The common room with the long wooden table. Your own room opens off it, and it formed itself from your memories the first time you opened the doors.",
+   "game": null
+  },
+  {
+   "id": "scrap",
+   "name": "Scrap Yard",
+   "who": "shnee",
+   "text": "The crumbling outer wall of the castle. Shnee digs through the fallen stone for anything still useful.",
+   "game": "dig"
+  },
+  {
+   "id": "farm",
+   "name": "Farm",
+   "who": "faux",
+   "text": "Soil plots beside a little stream, open to the sky. Grow real food, so nobody has to eat nutrient paste again.",
+   "game": "farm",
+   "cost": {
+    "stone": 4,
+    "wood": 2
+   }
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "who": "bruxanna",
+   "talk": "kitchen",
+   "text": "A warm hearth and a big pot. Cook what you grow into dishes that heal and help you on Talus.",
+   "game": "kitchen",
+   "cost": {
+    "stone": 3,
+    "wood": 3,
+    "taroil": 1
+   },
+   "needs": "farm"
+  },
+  {
+   "id": "training",
+   "name": "Training Ground",
+   "who": "treywind",
+   "text": "A sandy yard ringed with practice dummies and straw bales. Treywind teaches every new Light Keeper how to battle, and you can come back to practice any time."
+  },
+  {
+   "id": "open2",
+   "name": "Open plot",
+   "section": true,
+   "text": "An empty stretch of comet rock. Once the Kitchen is built, you choose which section of the castle to build here."
+  },
+  {
+   "id": "open3",
+   "name": "Open plot",
+   "section": true,
+   "text": "An empty stretch of comet rock. Once the Kitchen is built, you choose which section of the castle to build here."
+  },
+  {
+   "id": "open4",
+   "name": "Open plot",
+   "section": true,
+   "text": "An empty stretch of comet rock. Once the Kitchen is built, you choose which section of the castle to build here."
+  }
+ ],
+ "sections": {
+  "boutique": {
+   "name": "Barracks Boutique",
+   "who": "bruxanna",
+   "talk": "boutique",
+   "cost": {
+    "stone": 3,
+    "wood": 2,
+    "taroil": 1
+   },
+   "text": "Bruxanna's shop. Pick new Crit Dice styles and, later, decorate the Comet. Paid in Icosa Coins."
+  },
+  "forge": {
+   "name": "Forge",
+   "who": "georgia",
+   "cost": {
+    "stone": 5,
+    "wood": 2,
+    "taroil": 2
+   },
+   "text": "Georgia's Forge. Smash materials into weapons and armor."
+  },
+  "tavern": {
+   "name": "Tavern",
+   "who": "tata",
+   "cost": {
+    "wood": 4,
+    "stone": 2,
+    "taroil": 1
+   },
+   "text": "Tata's Tavern. Brew drinks and perform for the castle, for Icosa Coins."
+  },
+  "mystic": {
+   "name": "Mystic",
+   "who": "meya",
+   "cost": {
+    "stone": 3,
+    "wood": 3,
+    "taroil": 2
+   },
+   "text": "Meya enchants weapons and armor and brews potions."
+  },
+  "spiritual": {
+   "name": "Spiritual Room",
+   "who": "sloan",
+   "cost": {
+    "wood": 3,
+    "stone": 2,
+    "taroil": 1
+   },
+   "text": "Sloan's quiet room. Meditate and burn incense for bonuses."
+  }
+ },
+ "recipes": [
+  {
+   "id": "porridge",
+   "name": "Gorgrain Porridge",
+   "needs": {
+    "gorgrain": 2
+   },
+   "effect": "restores 1D6 Life on Talus"
+  },
+  {
+   "id": "soup",
+   "name": "Char Bean Soup",
+   "cecil": true,
+   "needs": {
+    "charbean": 2,
+    "gorgrain": 1
+   },
+   "effect": "restores 2D6 Life on Talus"
+  },
+  {
+   "id": "tart",
+   "name": "Jeewa Tart",
+   "needs": {
+    "jeewa": 2,
+    "gorgrain": 1
+   },
+   "effect": "+1 Speed for your next battle"
+  },
+  {
+   "id": "cooler",
+   "name": "Meloon Cooler",
+   "needs": {
+    "meloon": 1,
+    "pinclover": 1
+   },
+   "effect": "+1 Defense for your next battle"
+  },
+  {
+   "id": "stew",
+   "name": "Hearty Comet Stew",
+   "needs": {
+    "quobulb": 1,
+    "snarproot": 1,
+    "charbean": 2,
+    "halowart": 1
+   },
+   "effect": "+3 Max Life for your next quest"
+  }
+ ],
+ "hallOrder": [
+  "training",
+  "barracks",
+  "scrap",
+  "yard",
+  "farm",
+  "kitchen",
+  "open2",
+  "open3",
+  "open4"
+ ],
+ "gameNames": {
+  "dig": "Dig the rubble",
+  "farm": "Tend the plots",
+  "kitchen": "Cook a dish"
+ },
+ "forge": [
+  {
+   "id": "axe",
+   "name": "Axe",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick",
+    "Whisper"
+   ],
+   "cost": {
+    "ore": 3,
+    "wood": 1,
+    "skin": 1
+   },
+   "dice": [
+    1,
+    4
+   ],
+   "stat": "P",
+   "range": 1
+  },
+  {
+   "id": "axe2",
+   "name": "Two-Handed Axe",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick"
+   ],
+   "cost": {
+    "ore": 4,
+    "wood": 1,
+    "skin": 1
+   },
+   "dice": [
+    2,
+    4
+   ],
+   "stat": "P",
+   "range": 1
+  },
+  {
+   "id": "bonedagger",
+   "name": "Bone Dagger",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Soul Seer",
+    "Whisper"
+   ],
+   "cost": {
+    "bone": 1,
+    "wood": 1
+   },
+   "dice": [
+    1,
+    4
+   ],
+   "stat": "C",
+   "range": 1
+  },
+  {
+   "id": "boneblade",
+   "name": "Bone Blade",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Whisper"
+   ],
+   "cost": {
+    "bone": 2,
+    "wood": 1,
+    "skin": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "C",
+   "range": 1
+  },
+  {
+   "id": "bow",
+   "name": "Stringbow",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick",
+    "Whisper",
+    "Soul Seer"
+   ],
+   "cost": {
+    "wood": 2,
+    "skin": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "S",
+   "range": 8
+  },
+  {
+   "id": "dagger",
+   "name": "Dagger",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Soul Seer",
+    "Whisper"
+   ],
+   "cost": {
+    "ore": 1,
+    "wood": 1
+   },
+   "dice": [
+    1,
+    4
+   ],
+   "stat": "S",
+   "range": 1
+  },
+  {
+   "id": "gauntlets",
+   "name": "Gauntlets",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Brawler"
+   ],
+   "cost": {
+    "skin": 2,
+    "ore": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "P",
+   "range": 1
+  },
+  {
+   "id": "hammer",
+   "name": "Hammer",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick"
+   ],
+   "cost": {
+    "stone": 2,
+    "skin": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "E",
+   "range": 1
+  },
+  {
+   "id": "hammer2",
+   "name": "Two-Handed Hammer",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick"
+   ],
+   "cost": {
+    "stone": 3,
+    "ore": 1,
+    "skin": 1
+   },
+   "dice": [
+    2,
+    4
+   ],
+   "stat": "P",
+   "range": 1
+  },
+  {
+   "id": "sling",
+   "name": "Sling",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick"
+   ],
+   "cost": {
+    "skin": 2,
+    "stone": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "S",
+   "range": 4
+  },
+  {
+   "id": "knives",
+   "name": "Throwing Knives",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick",
+    "Whisper"
+   ],
+   "cost": {
+    "ore": 1,
+    "skin": 1
+   },
+   "dice": [
+    1,
+    4
+   ],
+   "stat": "S",
+   "range": 4
+  },
+  {
+   "id": "staff",
+   "name": "Staff",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Soul Seer",
+    "Whisper"
+   ],
+   "cost": {
+    "wood": 3,
+    "stone": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "E",
+   "range": 4
+  },
+  {
+   "id": "sword",
+   "name": "Sword",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Whisper"
+   ],
+   "cost": {
+    "ore": 1,
+    "wood": 1,
+    "skin": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "P",
+   "range": 1
+  },
+  {
+   "id": "sword2",
+   "name": "Two-Handed Sword",
+   "slot": "weapon",
+   "roles": [
+    "Champion",
+    "Maverick"
+   ],
+   "cost": {
+    "ore": 2,
+    "wood": 1,
+    "skin": 1
+   },
+   "dice": [
+    2,
+    4
+   ],
+   "stat": "P",
+   "range": 1
+  },
+  {
+   "id": "flute",
+   "name": "Flute",
+   "slot": "weapon",
+   "roles": [
+    "Soul Seer"
+   ],
+   "cost": {
+    "wood": 2,
+    "bone": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "C",
+   "range": 4
+  },
+  {
+   "id": "lute",
+   "name": "Lute",
+   "slot": "weapon",
+   "roles": [
+    "Soul Seer"
+   ],
+   "cost": {
+    "wood": 3,
+    "ore": 1
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "C",
+   "range": 4
+  },
+  {
+   "id": "ocarina",
+   "name": "Ocarina",
+   "slot": "weapon",
+   "roles": [
+    "Soul Seer"
+   ],
+   "cost": {
+    "stone": 1,
+    "bone": 1
+   },
+   "dice": [
+    1,
+    4
+   ],
+   "stat": "C",
+   "range": 4,
+   "def": 1
+  },
+  {
+   "id": "violin",
+   "name": "Violin",
+   "slot": "weapon",
+   "roles": [
+    "Soul Seer"
+   ],
+   "cost": {
+    "wood": 2,
+    "bone": 1,
+    "skin": 1
+   },
+   "dice": [
+    1,
+    4
+   ],
+   "stat": "C",
+   "range": 4,
+   "def": 1
+  },
+  {
+   "id": "bonearmor",
+   "name": "Bone Armor",
+   "slot": "armor",
+   "roles": [
+    "Champion",
+    "Brawler",
+    "Maverick",
+    "Whisper"
+   ],
+   "cost": {
+    "bone": 4,
+    "skin": 3
+   },
+   "def": 2
+  },
+  {
+   "id": "clotharmor",
+   "name": "Cloth Armor",
+   "slot": "armor",
+   "roles": [
+    "Brawler",
+    "Champion",
+    "Maverick",
+    "Soul Seer",
+    "Whisper"
+   ],
+   "cost": {
+    "skin": 4
+   },
+   "def": 1,
+   "spd": 1
+  },
+  {
+   "id": "metalarmor",
+   "name": "Metal Armor",
+   "slot": "armor",
+   "roles": [
+    "Champion",
+    "Whisper"
+   ],
+   "cost": {
+    "ore": 4,
+    "skin": 4
+   },
+   "def": 3,
+   "spd": -1
+  },
+  {
+   "id": "woodarmor",
+   "name": "Wood Armor",
+   "slot": "armor",
+   "roles": [
+    "Champion",
+    "Brawler",
+    "Maverick",
+    "Whisper"
+   ],
+   "cost": {
+    "wood": 4,
+    "skin": 3
+   },
+   "def": 2
+  },
+  {
+   "id": "shield",
+   "name": "Shield",
+   "slot": "armor",
+   "roles": [
+    "Champion"
+   ],
+   "cost": {
+    "ore": 2,
+    "wood": 2,
+    "skin": 1
+   },
+   "def": 1
+  }
+ ],
+ "corridors": [
+  {
+   "name": "Teleportation Station",
+   "who": "Wexler",
+   "text": "Go down to Talus on missions. Wexler stays in touch while you're there."
+  },
+  {
+   "name": "Barracks",
+   "who": "You",
+   "text": "Home: rest, storage, change your look, set your loadout."
+  },
+  {
+   "name": "Barracks Boutique",
+   "who": "Bruxanna",
+   "text": "Crit Dice styles and castle decorations, for Icosa Coins."
+  },
+  {
+   "name": "Farm",
+   "who": "Faux",
+   "text": "Plant seeds on hex plots by the stream; a D20 for each harvest."
+  },
+  {
+   "name": "Kitchen",
+   "who": "Bruxanna",
+   "text": "Cook food that heals and helps on Talus."
+  },
+  {
+   "name": "Tavern",
+   "who": "Tata",
+   "text": "Mix brews in under 20 seconds, or perform a show, for Icosa Coins."
+  },
+  {
+   "name": "Scrap Yard",
+   "who": "Shnee",
+   "text": "Hot-and-cold digging, then a D20 for what you find."
+  },
+  {
+   "name": "Forge",
+   "who": "Georgia",
+   "text": "Craft weapons and armor: Metal Melting, Bone Bender, Stone Shaper, Wood Weaving."
+  },
+  {
+   "name": "Training Ground",
+   "who": "Treywind",
+   "text": "Learn to battle; later, upgrade your abilities."
+  },
+  {
+   "name": "Mystic",
+   "who": "Meya",
+   "text": "Enchant weapons and armor, and brew potions."
+  },
+  {
+   "name": "Spiritual",
+   "who": "Sloan",
+   "text": "Meditate and burn incense for bonuses."
+  },
+  {
+   "name": "Mission Map",
+   "who": "Wexler",
+   "text": "Choose Story, Recon, Forage or Battle missions."
+  },
+  {
+   "name": "Commons, party halls, Colosseum, Crit Crafter",
+   "who": "",
+   "text": "Meet other players, group quests, sparring, make your own stories."
+  }
+ ],
+ "farm": {
+  "cells": [
+   "water",
+   "water",
+   "water",
+   "water",
+   "water",
+   "water",
+   "stream",
+   "stream",
+   "stream",
+   "stream",
+   "stream",
+   "dry",
+   "dry",
+   "dry",
+   "dry",
+   "dry",
+   "dry"
+  ]
+ }
+}
