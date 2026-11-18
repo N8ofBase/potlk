@@ -195,7 +195,7 @@ let READY=(HERO&&HERO.ready)||[null,null];
 pack["Return Shard"]=(HERO&&HERO.returnShards!=null)?HERO.returnShards:1;
 const PACK_KEYS={"Gorgrain seeds":"gorgrain","Char Bean seeds":"charbean"}; // gifts are reported separately
 function post(msg){ if(EMBED) parent.postMessage(msg,"*"); }
-function packOut(){ return Object.entries(pack).filter(([k])=>PACK_KEYS[k]===undefined&&!k.startsWith("Recipe")&&k!=="Char Bean Soup"&&k!=="Red cloak thread"&&k!=="Return Shard").map(([k,n])=>({k,n})); }
+function packOut(){ return Object.entries(pack).filter(([k])=>PACK_KEYS[k]===undefined&&!k.startsWith("Recipe")&&!["Char Bean Soup","Red cloak thread","Return Shard","Bucket","Cecil's Charm","Jeewa seeds","Snarp Root Salve"].includes(k)).map(([k,n])=>({k,n})); }
 
 /* ---------- hero ---------- */
 const hero={x:150,y:430,tx:150,ty:430,face:1,step:0,el:null,cb:null};
@@ -544,7 +544,7 @@ function act(h){
 let STYLE="Serious";
 function talkCecil(){
   if(flags.cleared && !flags.gifts) return giveGifts();
-  if(flags.cleared) return say("\"Plant those seeds somewhere they'll be loved,\" Cecil says. \"And come back. I've a feeling about that well.\"");
+  if(flags.cleared) return cecilLater();
   if(flags.met) return say("\"The shed,\" Cecil says, nodding at it. \"They're in there chewing my last seeds.\"");
   flags.met=1;
   ask("Cecil","\"Well now, a stranger who came down from the old stones on the hill! I'm Cecil, and this is Farluck Farm, what's left of it. Gremlins got into my seed shed, and the well's gone dry besides.\"",[
@@ -556,10 +556,15 @@ function talkCecil(){
     ["\"Lucky you. You got the best Light Keeper on the Comet.\"","Smug"]],
     ()=>say("\"Three of the little biters, I reckon,\" Cecil says. \"Drive them off and I'll make it worth your while. Shed's over there.\""));
 }
-function startBattle(){
-  busy=true;
-  say("You pull the door open, and three plague gremlins burst out!");
-  const cfg=HERO&&HERO.role?HERO:{lf:$("selLf").value,role:$("selRole").value};
+let fightKind="shed";
+const FIGHT_SAY={shed:"You pull the door open, and three plague gremlins burst out!",
+  well:"You lower the bucket. Squeak. Squeak. Squeak! Gremlins pour out from under the oak roots!",
+  garden:"You step between the rows. Red eyes blink in the dusk. Here they come!",
+  rotfang:"Rotfang wakes, huge and sour, and lumbers out of its nest!"};
+function startBattle(kind){
+  busy=true; fightKind=kind||"shed";
+  say(FIGHT_SAY[fightKind]);
+  const cfg={...(HERO&&HERO.role?HERO:{lf:$("selLf").value,role:$("selRole").value}),fight:fightKind};
   setTimeout(()=>{ $("ovf").src="farluck-battle.html#"+encodeURIComponent(JSON.stringify(cfg)); $("ov").classList.add("on"); },900);
 }
 window.addEventListener("message",e=>{
@@ -569,8 +574,18 @@ window.addEventListener("message",e=>{
     if(EMBED) return post({type:"cq-mission-ko",pack:packOut()});
     load("clearing"); return say("Everything goes bright, and the Comet pulls you home... (In this mockup you land back at the stones instead. In the full game, your Pack stays by the seed shed for one trip back to get it.)");
   }
-  if(e.data.won){ flags.cleared=1; load("yard"); hero.x=hero.tx=700; hero.y=hero.ty=460; placeHero();
-    say("The gremlins scurry off into the fields, squeaking. Cecil waves you over."); }
+  if(!e.data.won) return;
+  if(fightKind==="well"){ flags.wellWon=1; load("spring"); hero.x=hero.tx=470; hero.y=hero.ty=470; placeHero();
+    return say("The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming."); }
+  if(fightKind==="garden"){ flags.garden=1; const p=e.data.plots||[3,3,3,3], beans=p[0]+p[1], jeewa=p[2]+p[3];
+    if(beans) addPack("Char Bean",beans); if(jeewa) addPack("Jeewa",jeewa); addPack("Char Bean seeds",1);
+    note("The gremlins aren't just hungry. They're sick, and something upstream keeps them that way.");
+    load("garden"); return say(`The last gremlin flees into the dark. The plots are scruffy, but alive. You gather <b>${beans} Char Bean</b> and <b>${jeewa} Jeewa</b>.`); }
+  if(fightKind==="rotfang"){ flags.rotfang=1; flags.level=2; load("creek"); hero.x=hero.tx=640; hero.y=hero.ty=480; placeHero();
+    toast("Level 2!","A little more Life, and +1 to a stat. Level 3 comes after the Creek Caves.");
+    return say("Rotfang's fear melts. It isn't a monster after all, only a very old, very sick gremlin. It curls up, then limps away upstream, toward the caves."); }
+  flags.cleared=1; load("yard"); hero.x=hero.tx=700; hero.y=hero.ty=460; placeHero();
+  say("The gremlins scurry off into the fields, squeaking. Cecil waves you over.");
 });
 function giveGifts(){
   flags.gifts=1;
@@ -585,7 +600,7 @@ function giveGifts(){
   });
 }
 function missionDone(how){
-  return {type:"cq-mission-done",mission:"farluck",via:how,pack:packOut(),gifts:{seeds:{gorgrain:pack["Gorgrain seeds"]||0,charbean:pack["Char Bean seeds"]||0},dishes:Array(pack["Char Bean Soup"]||0).fill("Cecil's Char Bean Soup"),recipes:pack["Recipe: Char Bean Soup"]?["soup"]:[]},ready:READY,returnShards:pack["Return Shard"]||0,anchors:flags.hearth?["farluck-hearth"]:[],clues:journal};
+  return {type:"cq-mission-done",mission:"farluck",via:how,pack:packOut(),gifts:{seeds:{gorgrain:pack["Gorgrain seeds"]||0,charbean:pack["Char Bean seeds"]||0,jeewa:pack["Jeewa seeds"]||0},dishes:Array(pack["Char Bean Soup"]||0).fill("Cecil's Char Bean Soup"),recipes:[...(pack["Recipe: Char Bean Soup"]?["soup"]:[]),...(pack["Recipe: Snarp Root Salve"]?["salve"]:[])],charm:!!pack["Cecil's Charm"]},flags:{...flags},level:flags.level||1,ready:READY,returnShards:pack["Return Shard"]||0,anchors:flags.hearth?["farluck-hearth"]:[],clues:journal};
 }
 function goHome(how){
   const by=how==="hearth"?"Cecil's hearth":"the Return Shard";
@@ -597,7 +612,7 @@ function goHome(how){
   }
 }
 function finishHome(how){
-  if(EMBED) return post(flags.gifts?missionDone(how):{type:"cq-mission-close",via:how,pack:packOut(),returnShards:pack["Return Shard"]||0,ready:READY});
+  if(EMBED) return post(flags.gifts?missionDone(how):{type:"cq-mission-close",via:how,pack:packOut(),returnShards:pack["Return Shard"]||0,ready:READY,flags:{...flags}});
   $("fade").classList.add("on");
   say((how==="hearth"?"The hearth glows, the farmhouse fades, and":"The shard cracks with a chime, light folds around you, and")+" you're home on the Comet. (In the full game, the castle takes your Pack and gifts from here.)");
 }
@@ -607,6 +622,215 @@ let tt; function toast(t,s){ $("toastT").textContent=t; $("toastS").textContent=
 
 
 
+
+/* ---------- Farluck Farm, steps 4 to 11 (N8 2026-11-18, references/story/farluck-steps-4-11.md) ----------
+   After Cecil's gifts: his bitten ankle and the lost buckets (the orchard path), the spring well and its gremlins, the
+   carry home (a Speed check), soup and a salve in his kitchen, his story (Machiventa, the sphere, Treywind) and his
+   grandmother's charm, the garden at dusk, Rotfang in the creek bed (level 2 after), and the creek still dry. */
+function check(k,dc){ const S=heroStats(), r=1+Math.floor(Math.random()*20), t=r+S.st[k]; return {pass:t>=dc, text:`${STATN[k]} check: D20 ${r} + ${S.st[k]} = ${t} vs ${dc}.`}; }
+function bucketArt(x,y){ return `<g transform="translate(${x} ${y})"><path d="M-14 -24 h28 l-4 24 h-20z" fill="#9a6a3a" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/><path d="M-13 -16 h26 M-12 -8 h24" stroke="#5a3a1e" stroke-width="2"/><path d="M-14 -24 Q0 -40 14 -24" stroke="#5a5a62" stroke-width="2" fill="none"/></g>`; }
+function brambles(x,y){ const r=rnd(x); let g=`<ellipse cx="${x}" cy="${y+18}" rx="90" ry="14" fill="#000" opacity=".2"/>`; for(let i=0;i<9;i++){ const a=x-70+i*17, h=40+r()*36; g+=`<path d="M${a} ${y+18} Q${a-14} ${y-h/2} ${a+6} ${y-h}" stroke="#3f4a24" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${a-6} ${y-h/2} l-6 -4 M${a+2} ${y-h*.7} l6 -3" stroke="#2a3018" stroke-width="2"/>`; }
+  for(let i=0;i<14;i++) g+=`<circle cx="${x-80+r()*160}" cy="${y-40+r()*50}" r="${7+r()*7}" fill="${["#4f6a2c","#5a7a34","#3f5a24"][i%3]}" opacity=".95"/>`; return g; }
+function nestArt(x,y){ return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="0" rx="70" ry="18" fill="#3a2a1a" stroke="${OL}" stroke-width="2"/><path d="M-60 -6 Q-30 -26 0 -12 Q30 -26 60 -6" stroke="#6a5030" stroke-width="5" fill="none"/>
+  <path d="M-40 -8 l12 -4 M10 -10 l14 2 M30 -6 l10 -6" stroke="#e8dcc0" stroke-width="3" stroke-linecap="round"/>${bucketArt(-20,-4).replace('#9a6a3a','#6a4a2a')}${flags.thread2?'':'<path d="M38 -14 q8 6 4 14 l4 -2 l1 6 l4 -7" fill="#a8241c" stroke="#3a0c08" stroke-width="1.2"/>'}</g>`; }
+function rotfangArt(x,y,s){ return `<g transform="translate(${x} ${y}) scale(${s})">${gremlinArt(0,0).replace(/fill="#231719"/g,'fill="#3a2226"').replace('<g transform="translate(0 0)">','<g>')}<path d="M-8 -26 q8 -6 16 0" stroke="#7a5a2a" stroke-width="2" fill="none"/></g>`; }
+Object.assign(SCENES,{
+  orchard:{ name:"The orchard path", bounds:[40,390,920,515], start:[70,460],
+    art:()=>`${defs("orch","#f0c27a","#fbe6b8")}<rect width="960" height="540" fill="url(#sky_orch)"/>${clouds(51)}${hills(250,"#b89a68",.55,53)}
+      <path d="M0 300 Q480 285 960 305 V540 H0Z" fill="url(#gA_orch)"/>
+      ${[[150,372],[300,360],[620,372],[790,360]].map(([x,y],i)=>tree(x,y,"#4f7a34",i%2===1,.72)).join("")}
+      ${[[160,300],[310,292],[640,296]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#c8402a" stroke="${OL}" stroke-width="1.5"/>`).join("")}
+      <path d="M0 400 Q480 388 960 402 V540 H0Z" fill="url(#gB_orch)"/>
+      ${brambles(475,425)}${flags.bucketA?"":bucketArt(468,428)}
+      <path d="M720 420 h180 M720 440 h180" stroke="#5a3a1e" stroke-width="4"/>${[730,790,850].map(x=>`<rect x="${x-3}" y="408" width="6" height="40" fill="#4a2e18"/>`).join("")}
+      ${flags.maple?"":[750,780,812,846].map(x=>`<path d="M${x} 470 q-10 -16 0 -26 q10 10 0 26z" fill="#8fc274" stroke="#2a3a1a" stroke-width="1.4"/>`).join("")}
+      <path d="M600 540 Q760 470 960 450 L960 480 Q800 500 680 540Z" fill="#b8a46a" opacity=".6"/>
+      ${tufts(57,0,960,405,530,40,"#6e6036","#a8935a")}${light("orch",800,100,"#ffe6b0",.4)}`,
+    hot:[
+      {id:"west",name:"Back to the farmyard",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,460],exit:"yard"},
+      {id:"trees",name:"Apple trees",shape:`<rect x="100" y="200" width="260" height="190" fill="transparent"/>`,stand:[230,450],
+        Look:()=>say("Little apple trees, most of them chewed bare. A few stubborn apples hang on near the top."),
+        Take:()=>say("Too high to reach. Maybe later, with a ladder.")},
+      {id:"brambles",name:"Bramble patch",shape:`<rect x="390" y="370" width="170" height="90" fill="transparent"/>`,stand:[470,480],
+        Look:()=>say(flags.bucketA?"Just brambles now, and a few scratches on your hands to remember them by.":"Something round and wooden is stuck deep in the brambles."),
+        Take:()=>{ if(flags.bucketA) return say("Nothing else in there but thorns."); flags.bucketA=1; addPack("Bucket",1); load("orchard",true); say("You work the bucket free. Your hands get scratched, and the bucket gets free."); }},
+      {id:"maple",name:"Soft leaves by the fence",show:()=>!flags.maple,shape:`<rect x="730" y="430" width="140" height="50" fill="transparent"/>`,stand:[790,490],
+        Look:()=>say("Mapleweed, the soft leaves that are good on a cut."),
+        Take:()=>{ flags.maple=1; addPack("Mapleweed",1); load("orchard",true); say("You pick a handful of Mapleweed."); }},
+      {id:"east",name:"On to the spring well",shape:`<rect x="880" y="300" width="80" height="230" fill="transparent"/>`,stand:[930,460],exit:"spring"}
+    ]},
+  spring:{ name:"The spring well", bounds:[40,400,900,515], start:[70,465],
+    art:()=>`${defs("spr","#e8b878","#f8dcb0")}<rect width="960" height="540" fill="url(#sky_spr)"/>${clouds(61)}${hills(255,"#a8906a",.55,63)}
+      <path d="M0 305 Q480 290 960 310 V540 H0Z" fill="url(#gA_spr)"/>
+      ${tree(250,410,"#3f6a2c",false,1.5)}
+      ${flags.bucketB?"":`<path d="M330 205 v26" stroke="#5a5a62" stroke-width="2"/>${bucketArt(330,256)}`}
+      <path d="M0 405 Q480 392 960 405 V540 H0Z" fill="url(#gB_spr)"/>
+      <path d="M720 540 Q780 440 960 410 L960 445 Q830 462 800 540Z" fill="#9a8a6a" stroke="#5e5040" stroke-width="2"/>
+      ${[[790,500],[850,470],[910,440],[820,520]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="14" ry="6" fill="#b4b0a0" stroke="#5e5a4e" stroke-width="1.5"/>`).join("")}
+      ${well(480,425)}${flags.rotfang?'<ellipse cx="480" cy="395" rx="30" ry="7" fill="#7fc8ff" opacity=".7"/>':'<ellipse cx="480" cy="395" rx="30" ry="7" fill="#4a5a2a" opacity=".6"/>'}
+      ${tufts(67,0,960,410,530,40,"#6e6036","#a8935a")}${light("spr",300,80,"#ffe6b0",.4)}`,
+    hot:[
+      {id:"west",name:"Back along the orchard path",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,465],exit:"orchard"},
+      {id:"well",clue:true,name:"Spring well",shape:`<rect x="430" y="300" width="100" height="130" fill="transparent"/>`,stand:[470,470],
+        Look:()=>{ if(flags.rotfang) return say("The sour smell is gone. The spring water is clear and cold again."); say("Water! Low and dark, but there. It smells a little sour."); note("The spring well still has water, but it smells sour."); },
+        Use:()=>{ if(!pack.Bucket) return say("You'll need a bucket to draw water. Cecil's are around here somewhere.");
+          if(!flags.wellWon) return startBattle("well");
+          if(flags.hauled) return say("You've got all the water you can carry. Take it home to Cecil.");
+          flags.hauled=1; say("You swing the bucket down on its rope and haul it up, full and heavy."); }},
+      {id:"oakbucket",name:"Bucket on a branch",show:()=>!flags.bucketB,shape:`<rect x="300" y="200" width="70" height="80" fill="transparent"/>`,stand:[330,470],
+        Look:()=>say("A gremlin hung your second bucket on a branch, like a prize."),
+        Take:()=>{ flags.bucketB=1; addPack("Bucket",1); load("spring",true); say("A gremlin hung your second bucket on a branch, like a prize. You take it back."); }},
+      {id:"creekbed",name:"The dry creek bed",shape:`<rect x="760" y="390" width="200" height="150" fill="transparent"/>`,stand:[860,480],
+        any:()=>{ if(!flags.garden) return say("The creek bed is dry and stony. Something big has been dragging itself along it."); load("creek"); }}
+    ]},
+  kitchen:{ name:"Cecil's kitchen", bounds:[90,420,900,515], start:[130,470],
+    art:()=>`<defs><linearGradient id="kWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a46"/><stop offset="1" stop-color="#6a4e32"/></linearGradient><radialGradient id="kFire"><stop offset="0" stop-color="#ffd27a" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient></defs>
+      <rect width="960" height="540" fill="url(#kWall)"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>`<line x1="${k*80+40}" y1="0" x2="${k*80+40}" y2="400" stroke="#5a3e26" stroke-width="2" opacity=".4"/>`).join("")}
+      <rect y="400" width="960" height="140" fill="#5a3e26"/><path d="M0 400 H960" stroke="#3a2614" stroke-width="4"/>${[0,1,2,3].map(k=>`<line x1="0" y1="${430+k*28}" x2="960" y2="${430+k*28}" stroke="#3a2614" stroke-width="2" opacity=".4"/>`).join("")}
+      <rect x="20" y="250" width="70" height="160" fill="#3b2a1a" stroke="#22160c" stroke-width="3"/><circle cx="78" cy="330" r="3" fill="#c99a3c"/>
+      <rect x="420" y="110" width="130" height="110" fill="${flags.dusk?"#c07a5a":"#9ac8e8"}" stroke="#4a2e16" stroke-width="4"/><path d="M485 110 V220 M420 165 H550" stroke="#4a2e16" stroke-width="3"/>
+      <rect x="120" y="180" width="150" height="10" fill="#5a3a1e"/>${[135,165,195,230].map((x,i)=>`<rect x="${x}" y="${150-i%2*8}" width="22" height="${30+i%2*8}" rx="4" fill="${["#c96b3a","#8fc274","#e8c260","#9a5ad0"][i]}" stroke="${OL}" stroke-width="1.5"/>`).join("")}
+      <rect x="300" y="370" width="190" height="14" fill="#8a5e30" stroke="${OL}" stroke-width="2"/><rect x="310" y="384" width="10" height="46" fill="#5a3a1e"/><rect x="470" y="384" width="10" height="46" fill="#5a3a1e"/>
+      ${pack["Mapleweed"]&&!flags.salved?'<path d="M340 368 q-8 -10 0 -16 q8 6 0 16z" fill="#8fc274" stroke="#2a3a1a" stroke-width="1.2"/>':""}
+      <circle cx="690" cy="330" r="110" fill="url(#kFire)"/><rect x="610" y="260" width="160" height="150" rx="6" fill="#3a3a44" stroke="${OL}" stroke-width="3"/><rect x="640" y="320" width="100" height="60" rx="4" fill="#1a1410"/>
+      <path d="M660 380 q15 -30 30 0 q15 -36 30 0z" fill="#f0a040"/><rect x="740" y="140" width="22" height="120" fill="#3a3a44" stroke="${OL}" stroke-width="2"/>
+      <path d="M650 260 h80 l-8 -30 h-64z" fill="#5a5a66" stroke="${OL}" stroke-width="2"/>${flags.souped?'<path d="M675 226 q6 -14 0 -26 M700 226 q6 -14 0 -26" stroke="#efe0b8" stroke-width="2.5" fill="none" opacity=".8"/>':""}
+      ${ART==="pixel"?cecilPix(820,470):cecilArt(820,470)}<rect width="960" height="540" fill="#1a0e06" opacity=".12"/>`,
+    hot:[
+      {id:"door",name:"Back out to the yard",shape:`<rect x="20" y="250" width="70" height="170" fill="transparent"/>`,stand:[110,470],exit:"yard"},
+      {id:"stove",name:"Stove",shape:`<rect x="610" y="230" width="160" height="180" fill="transparent"/>`,stand:[640,480],
+        Look:()=>say(flags.souped?"The soup's simmering. It smells like a hug.":"A big iron stove, warm and ticking. A pot waits on top."),
+        Use:()=>{ if(flags.souped) return say("The soup's simmering nicely. No need to fuss it.");
+          if(!flags.water) return say("You need water for soup. The spring well past the orchard has some.");
+          ask("Cecil","\"Char beans in, water in, and stir slow. My grandmother always said soup knows when you're in a hurry.\"",[["\"Stir slow.\"","",cookSoup]]); }},
+      {id:"table",name:"Work table",shape:`<rect x="300" y="340" width="190" height="80" fill="transparent"/>`,stand:[390,480],
+        Look:()=>say("A scrubbed table with a pestle and a stone bowl."),
+        Use:()=>{ if(flags.salved||pack["Snarp Root Salve"]) return say("The salve's made. Cecil's ankle is waiting.");
+          if(!pack["Mapleweed"]||!pack["Snarp Root"]) return say("A salve for Cecil's ankle needs Mapleweed from the orchard and Snarp Root from the yard's soft corner.");
+          take("Mapleweed"); take("Snarp Root"); addPack("Snarp Root Salve",1); load("kitchen",true);
+          say("You mash the Snarp Root with the Mapleweed. It smells awful and green, the way medicine should."); }},
+      {id:"shelf",name:"Grandmother's shelf",shape:`<rect x="120" y="140" width="150" height="60" fill="transparent"/>`,stand:[190,470],
+        Look:()=>say("Jars of dried beans and herbs, each labeled in careful old handwriting.")},
+      {id:"kcecil",name:"Cecil",shape:`<rect x="790" y="360" width="70" height="120" fill="transparent"/>`,stand:[760,480],
+        any:(v)=>{ if(v==="Take") return say("Best not."); kitchenCecil(); }}
+    ]},
+  garden:{ name:"The garden", bounds:[40,410,920,515], start:[70,470],
+    art:()=>`${defs("gar","#4a3a6a","#e89a6a")}<rect width="960" height="540" fill="url(#sky_gar)"/>
+      <circle cx="780" cy="140" r="40" fill="#ffd8a0" opacity=".8"/>${hills(260,"#6a4a5a",.7,71)}
+      <path d="M0 300 Q480 288 960 302 V540 H0Z" fill="url(#gA_gar)"/>
+      <rect x="40" y="180" width="200" height="140" fill="#5a3e26" stroke="#2e1c10" stroke-width="3"/><path d="M20 185 L140 110 L260 185Z" fill="#4a2a1a" stroke="#2e1c10" stroke-width="3"/><rect x="120" y="240" width="40" height="34" fill="#ffd27a"/>
+      <path d="M0 400 Q480 390 960 404 V540 H0Z" fill="url(#gB_gar)"/>
+      ${[[380,430],[470,430],[600,430],[690,430]].map(([x,y],i)=>`<ellipse cx="${x+40}" cy="${y+14}" rx="52" ry="14" fill="#3a2414" stroke="#1d140c" stroke-width="2"/>${stalks(x+8,x+76,y+12,false)}${i>1?`<circle cx="${x+24}" cy="${y-18}" r="5" fill="#d02a6a"/><circle cx="${x+56}" cy="${y-22}" r="5" fill="#d02a6a"/>`:""}`).join("")}
+      ${flags.garden?"":[[330,470],[860,450],[560,500]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="#ff4a30"/><circle cx="${x+8}" cy="${y}" r="2.5" fill="#ff4a30"/>`).join("")}
+      <rect width="960" height="540" fill="#1a0e2a" opacity=".22"/>${light("gar",780,140,"#ffd0a0",.3)}`,
+    hot:[
+      {id:"west",name:"Back to the farmyard",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,470],exit:"yard"},
+      {id:"plots",name:"Bean and Jeewa plots",shape:`<rect x="370" y="390" width="440" height="80" fill="transparent"/>`,stand:[340,480],
+        Look:()=>say(flags.garden?"The plots are scruffy, but alive.":"Cecil's last bean and Jeewa plots. Little red eyes blink between the rows."),
+        Use:()=>{ if(flags.garden) return say("The garden's safe. The harvest is in your Pack."); startBattle("garden"); },
+        Talk:()=>{ if(flags.garden) return say("You thank the beans for hanging on. They rustle, possibly in reply."); startBattle("garden"); }}
+    ]},
+  creek:{ name:"The creek bed", bounds:[40,410,920,515], start:[70,470],
+    enter:()=>{ if(!flags.creekSeen){ flags.creekSeen=1; say("The creek bed is stones and cracked mud. At the bend, something big snores. The air smells sour, the way the spring well did."); } },
+    art:()=>`${defs("crk","#3a3050","#9a6a6a")}<rect width="960" height="540" fill="url(#sky_crk)"/>${hills(240,"#4a3a4a",.8,81)}
+      <path d="M0 300 Q480 280 960 300 V540 H0Z" fill="#5a4a40"/><path d="M0 380 Q300 360 520 390 T960 380 V540 H0Z" fill="#8a7a62" stroke="#4e4436" stroke-width="2"/>
+      ${[[120,450],[240,500],[420,470],[600,510],[760,470],[880,500],[330,420]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${16+i%3*6}" ry="7" fill="#b4b0a0" stroke="#5e5a4e" stroke-width="1.5"/>`).join("")}
+      ${[[200,440],[520,455],[700,430]].map(([x,y])=>`<path d="M${x} ${y} l20 6 l-10 8 l18 4" stroke="#4e4436" stroke-width="2" fill="none"/>`).join("")}
+      <rect x="300" y="420" width="220" height="26" rx="12" fill="#5a3e26" stroke="${OL}" stroke-width="2"/><circle cx="512" cy="433" r="12" fill="#7a5a34" stroke="${OL}" stroke-width="2"/>
+      ${nestArt(620,450)}${flags.rotfang?"":rotfangArt(800,430,2.6)}
+      <rect width="960" height="540" fill="#140a1e" opacity=".25"/>${light("crk",820,120,"#ffc0a0",.2)}`,
+    hot:[
+      {id:"west",name:"Back to the spring well",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,470],exit:"spring"},
+      {id:"log",name:"Fallen log",shape:`<rect x="300" y="410" width="230" height="40" fill="transparent"/>`,stand:[300,480],
+        Look:()=>say("A fallen log across the creek bed. Good cover, if it comes to that.")},
+      {id:"nest",clue:true,name:"A nest of chewed things",shape:`<rect x="550" y="420" width="140" height="50" fill="transparent"/>`,stand:[600,490],
+        Look:()=>{ if(flags.thread2) return say("A nest of chewed things: bones, a bucket, an old boot."); flags.thread2=1; addPack("Red cloak thread",1); note("Another red cloak thread, in Rotfang's nest. The red cloaks were here."); load("creek",true); say("A nest of chewed things. And caught in it, another thread of red cloak cloth."); }},
+      {id:"rotfang",name:"Something big, asleep",show:()=>!flags.rotfang,shape:`<rect x="720" y="320" width="170" height="120" fill="transparent"/>`,stand:[700,480],
+        any:()=>ask("Narrator","Something big snores at the bend of the creek bed: Rotfang. Wake it?",[["Wake it, weapon ready.","",()=>startBattle("rotfang")],["Not yet.","",()=>say("You back away. The snoring doesn't stop.")]])}
+    ]}
+});
+SCENES.yard.hot.push(
+  {id:"door",name:"Farmhouse door (the kitchen)",show:()=>!!flags.ankle,shape:`<rect x="180" y="265" width="50" height="90" fill="transparent"/>`,stand:[205,440],exit:"kitchen"},
+  {id:"east",name:"Path to the orchard",show:()=>!!flags.ankle,shape:`<rect x="880" y="300" width="80" height="230" fill="transparent"/>`,stand:[930,465],exit:"orchard"},
+  {id:"corner",name:"Soft corner of the yard",show:()=>!!flags.ankle&&!flags.snarp,shape:`<rect x="360" y="440" width="100" height="50" fill="transparent"/>`,stand:[410,495],
+    Look:()=>say("Soft, dark soil by the fence. Cecil said Snarp Root grows here."),
+    Take:()=>{ flags.snarp=1; addPack("Snarp Root",1); say("You dig up a knobbly Snarp Root. It smells like a wet cellar."); }},
+  {id:"garden",name:"Round the back, to the garden",show:()=>!!flags.dusk,shape:`<rect x="20" y="190" width="60" height="110" fill="transparent"/>`,stand:[60,440],exit:"garden"}
+);
+SCENES.yard.enter=()=>{
+  if(flags.hauled && !flags.carried){ // step 6: carry the water home
+    flags.carried=1; const c=check("S",10); flags.water=c.pass?2:1;
+    say(c.pass?`${c.text} You carry both buckets home without spilling a drop.`:`${c.text} A root catches your boot. Splash. One bucket is half empty.`); return; }
+  if(flags.rotfang && !flags.yardBack){ flags.yardBack=1; say("Cecil fills a bucket from the spring and laughs. Then he looks at the creek bed. Still dry, stones and cracked mud."); }
+};
+function take(name){ pack[name]--; if(!pack[name]) delete pack[name]; buildBar(); }
+function cookSoup(){
+  const c=check("E",10), bowls=Math.max(1,(flags.water||1)+(c.pass?1:0));
+  flags.souped=1; addPack("Char Bean Soup",bowls); load("kitchen",true);
+  say(c.pass?`${c.text} Slow and steady. You ladle out <b>${bowls} bowls</b> of Char Bean Soup.`:`${c.text} You stir a bit fast, and it catches on the bottom. Still, <b>${bowls} ${bowls===1?"bowl":"bowls"}</b> of soup.`);
+}
+function cecilLater(){
+  if(!flags.ankle){ flags.ankle=1;
+    return ask("Cecil","\"That shed fight cost me a bite on the ankle, I'm ashamed to say. And the house well's bone dry. There's still water in the old spring well, past the orchard. But the gremlins ran off with my buckets.\"",[
+      ["\"I'll find your buckets.\"",""],
+      ["\"Sit down first. Let me see that ankle.\"","Serious",null,true],
+      ["\"A gremlin bit you? Rude. I'll have words with it.\"","Silly"],
+      ["(Gently help him onto the porch step.)","Shy",null,true],
+      ["\"Buckets? Easy. Gremlins can't hide from me.\"","Smug"]],
+      ()=>{ say("\"Past the orchard, by the old oak,\" Cecil says, rubbing his ankle. \"Mind the brambles.\""); note("Cecil's buckets are somewhere past the orchard, by the old oak. The spring well there still has water."); }); }
+  if(flags.rotfang && !flags.done) return finale();
+  if(flags.done) return say("\"Go careful up that creek bed,\" Cecil says. \"And come back and tell me what you find.\"");
+  if(flags.garden) return say("\"Rotfang,\" Cecil says. \"Big sour thing. It nests down the creek bed, past the spring well, and keeps the spring sour.\"");
+  if(flags.dusk) return say("\"Listen,\" Cecil whispers. \"Squeaking, out back. The garden!\"");
+  if(flags.carried) return say("\"Bring that water in to the stove,\" Cecil calls. \"Kitchen's through the front door.\"");
+  say("\"The spring well's past the orchard,\" Cecil says. \"Buckets first, then water.\"");
+}
+function kitchenCecil(){
+  if(!flags.souped) return say(flags.water?"\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"":"\"No water, no soup,\" Cecil sighs.");
+  if(!flags.salved){
+    if(!pack["Snarp Root Salve"]) return say("\"Could you make my grandmother's salve? Mapleweed from the orchard and a Snarp Root from the yard's soft corner, mashed on the table.\"");
+    return ask("Cecil","\"Rub it on my ankle? Thank you, friend.\"",[["(Rub the salve on gently.)","",()=>{ take("Snarp Root Salve"); flags.salved=1; addPack("Recipe: Snarp Root Salve",1);
+      note("Snarp Root and Mapleweed salve: it draws the Plagued sickness out of a wound."); toast("New recipe: Snarp Root Salve","It cures Plagued. A recipe for the Comet's Mystic.");
+      say("The swelling goes down. Cecil wiggles his foot and grins."); }]]);
+  }
+  if(!flags.story) return story();
+  if(!flags.garden) return say("\"The garden, friend!\" Cecil says. \"Round the back of the house. Quick!\"");
+  say("\"That's the best soup I've had in years,\" Cecil says. \"Company helps.\"");
+}
+function story(){
+  ask("Cecil","\"Long ago a visitor came through here. Tall, quiet, with kind eyes. Called himself Machiventa. He left a little sphere with my friend Treywind and me to keep. It glows like a star. He said one day a bright one would come for it.\"",[
+    ["\"Is it safe here?\"","",()=>say("\"Safe as my soup pot,\" Cecil says.")],
+    ["\"A bright one? Who?\"","",()=>say("Cecil shrugs. \"Not you, I don't think. No offense. You're more the helping kind.\"")],
+    ["\"Then we'll keep the road clear for them.\"","Serious",null,true],
+    ["\"A glowing sphere and a mysterious visitor. Best soup story ever.\"","Silly",null,true],
+    ["(Listen, and nod.)","Shy",null,true],
+    ["\"If anyone's going to guard a star, it's me.\"","Smug",()=>say("\"It's not for guarding, friend. It's for keeping,\" Cecil says, kindly.")]],
+    ()=>{ note("Cecil keeps a glowing sphere for 'the bright one who is coming.' It isn't ours to take. Our job is to make the way safe.");
+      ask("Cecil","\"Trey lived here with me. They so wanted to be that bright one. They were sure the rest of the medallion was in the caves, where the creek starts. One morning they went up there. They never came back.\"",[
+        ["\"I'm sorry, Cecil.\"",""],
+        ["\"Then I'll find out what happened to them.\"","Serious",null,true],
+        ["\"Trey sounds brave. And a little stubborn. I like them already.\"","Silly",null,true],
+        ["(Sit with him a while.)","Shy",null,true],
+        ["\"If anyone can find Trey, it's me.\"","Smug"]],
+        ()=>{ note("Cecil's friend Treywind went up to the creek caves, looking for a medallion, and never came back.");
+          ask("Cecil","\"This is my grandmother's charm: Snarp Root and creek water in a knot of twine. Gremlins don't care for it. She said Fear can't stand a thing made with care.\"",[["\"Thank you, Cecil.\"",""]],
+            ()=>{ flags.story=1; flags.dusk=1; addPack("Cecil's Charm",1);
+              toast("Cecil's Charm","In a fight, it cures Plagued, and gremlins near you lose their nerve (-1 to hit for 1 round).");
+              load("kitchen",true); say("<em>Dusk.</em> Squeaks in the garden! Little shadows dart between the bean rows."); }); }); });
+}
+function finale(){
+  ask("Cecil","\"Clean water, beans in the pot, a garden still standing. You did all that. But the creek should be running by now. It starts up in the caves, where Trey went. Something up there is holding it back.\"",[
+    ["\"Then that's where I'm going.\"",""],
+    ["\"I'll find out what's blocking the creek, and what happened to Trey.\"","Serious",null,true],
+    ["\"A spooky cave with a mystery inside? My favorite kind of cave.\"","Silly",null,true],
+    ["(Look up the creek bed toward the hills.)","Shy",null,true],
+    ["\"Caves, hammering, a missing friend. Finally, a challenge.\"","Smug"]],
+    ()=>{ flags.done=1; addPack("Jeewa seeds",2);
+      note("The creek is still dry. It starts in the caves up the creek bed, where Treywind went and where Rotfang fled.");
+      toast("Quest done: Farluck Farm","The spring runs clean, the garden is saved, and Rotfang is inspired.");
+      setTimeout(()=>toast("New quest: The Creek Caves","Find out what blocks the creek, and what happened to Treywind."),3200);
+      say("Cecil points up the creek bed. \"Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.\""); });
+}
 
 /* ---------- pixel-art option (original sprites drawn on a 16-wide grid) ---------- */
 let ART="classic"; try{ ART=localStorage.getItem("cq-art")||"classic"; }catch(e){}
@@ -881,10 +1105,11 @@ if(HERO&&HERO.role){ $("selLf").value=HERO.lf; $("selRole").value=HERO.role; if(
 buildBar(); $("artBtn").textContent=ART==="pixel"?"Pixel":"Classic"; $("bgBtn").textContent=BG==="painted"?"Painted":"Drawn";
 if(HERO&&HERO.start==="farluck-hearth"&&(HERO.anchors||[]).includes("farluck-hearth")){
   // a return trip: land at Cecil's hearth, the farm already helped
-  Object.assign(flags,{met:1,cleared:1,gifts:1,hearth:1,thread:1});
+  Object.assign(flags,{met:1,cleared:1,gifts:1,hearth:1,thread:1},HERO.flags||{});
   load("yard"); hero.x=hero.tx=230; hero.y=hero.ty=450; placeHero();
   say("<em>Back at Farluck.</em> You step out of the light by Cecil's warm hearth. He looks up from his soup. \"Back already? That well's still dry, friend.\"");
 } else {
+  if(HERO&&HERO.flags) Object.assign(flags,HERO.flags);
   load("clearing");
 say("<em>Chapter 1.</em> Wexler's beam sets you down on a ring of old landing stones. Somewhere east, a chimney is smoking. Look around, then follow the path. Your Return Shard can take you home any time.");
 }

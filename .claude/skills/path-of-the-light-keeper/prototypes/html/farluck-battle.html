@@ -714,7 +714,7 @@ async function strike(att, tgt, sp) {
   }
   return res;
 }
-const weaponSpec = u => ({ label: u.weapon, dice: [[1, 6]], statKey: u.main, dmgStat: u.main, bonus: u.roleDmg });
+const weaponSpec = u => ({ label: u.weapon, dice: u.wDice || [[1, 6]], statKey: u.main, dmgStat: u.main, bonus: u.roleDmg });
 
 // ---------- effects
 function applyOn(src, t, on) {
@@ -969,7 +969,7 @@ function startBout() {
   G.units = [...A, ...B]; G.round = 0; G.over = false; G.mode = null; G.floats = []; G.beams = [];
   $('setupView').hidden = true; $('battleView').hidden = false; document.body.classList.add('inBattle'); clearTrays();
   $('log').innerHTML = ''; document.querySelectorAll('.banner').forEach(b => b.remove());
-  log(null, [document.title === 'Farluck Battle' ? 'Plague gremlins burst out of the seed shed! Bring each one to 0 Life and it gives up and scurries off.' : 'The bout begins. At 0 Life a Keeper is inspired and gives up the bout.']);
+  log(null, [document.title === 'Farluck Battle' ? (window.FARLUCK_OPEN || 'Plague gremlins burst out of the seed shed! Bring each one to 0 Life and it gives up and scurries off.') : 'The bout begins. At 0 Life a Keeper is inspired and gives up the bout.']);
   draw(); nextRound();
 }
 async function nextRound() {
@@ -1659,43 +1659,129 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
 // ============================================================ Farluck Farm battle mode
 // A copy of the 3v3 sparring map (hex-3v3.html, commit 05909b0), used by farluck-adventure.html when exploration turns into a fight.
 // The adventure passes your Hero in the URL hash; the result goes back with postMessage.
+// cfg.fight picks the fight (N8 2026-11-18, references/story/farluck-steps-4-11.md):
+//   "shed" (the default): three plague gremlins burst out of the seed shed.
+//   "well": three gremlins pour out from under the spring well's oak.
+//   "garden": defend 4 bean and Jeewa plots. Two gremlins start, two more arrive in round 2; gremlins go for the plots and
+//     nibble one (1 off its harvest) when they reach it. You win if the plots last 4 rounds, or when every gremlin is inspired.
+//   "rotfang": Rotfang (25 Life, Rotting Bite 2d6 with +3 to hit that leaves you Plagued, a Screech every third round:
+//     -1 to hit for a round). Below half Life it calls 2 gremlins, once. At 0 Life it is inspired and limps away.
 (() => {
   let cfg = null; try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
   if (!cfg || !cfg.role) return;
+  const FIGHT = cfg.fight || 'shed';
+  const TEXT = {
+    shed: { title: 'Battle at the seed shed', open: 'Plague gremlins burst out of the seed shed! Bring each one to 0 Life and it gives up and scurries off.',
+      win: ['The gremlins scatter!', 'Their fear melts away, and they scurry off into the fields, squeaking.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind by the shed.', back: 'Back to the farm' },
+    well: { title: 'Battle at the spring well', open: 'Gremlins pour out from under the oak roots! Tip: drink Cecil’s soup from a Ready slot to heal.',
+      win: ['The gremlins scatter!', 'They flee into the brambles. One drops a soggy apple core.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind by the spring well.', back: 'Back to the well' },
+    garden: { title: 'The garden at dusk', open: 'Gremlins are after the last beans! Keep them off the plots for 4 rounds. Each gremlin that reaches a plot nibbles it.',
+      win: ['The garden is saved!', 'The last gremlin flees into the dark. The plots are scruffy, but alive.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind in the garden.', back: 'Back to the garden' },
+    rotfang: { title: 'Rotfang in the creek bed', open: 'Rotfang wakes, huge and sour, and lumbers out of its nest!',
+      win: ['Rotfang is inspired!', 'Its fear melts. It isn’t a monster after all, only a very old, very sick gremlin. It limps away upstream, toward the caves.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind in the creek bed.', back: 'Back to the creek bed' },
+  }[FIGHT] || null;
+  if (!TEXT) return;
   document.title = 'Farluck Battle';
   $('battleView').style.setProperty('--role', ROLE_FRAME[cfg.role] || '#a8821f');
   document.querySelectorAll('#battleView .corner').forEach(c => c.innerHTML = cornerSVG(cfg.role));
-  $('bTitle').textContent = 'Battle at the seed shed';
+  $('bTitle').textContent = TEXT.title;
   if (cfg.dice) G.diceLook = { ...DICE_LOOK.A, ...cfg.dice };
-  document.querySelector('.top h1').textContent = 'Battle at the seed shed';
+  document.querySelector('.top h1').textContent = TEXT.title;
   document.querySelector('.top .sub').textContent = 'One free Move plus two actions each turn. At 0 Life a foe is inspired and gives up.';
   const baseBuild = buildUnit;
+  const gremlin = u => { // plague gremlin: small, quick, weak
+    u.abs = []; u.cd = []; u.life = u.max = 6; u.def = 9; u.st = { P: 0, E: 0, S: 1, C: 0 }; u.main = 'P';
+    u.weapon = 'Claws'; u.wRange = 1; u.roleDmg = 0; u.color = '#b3261e'; u.gremlin = true; u.lf = 'Plague'; u.branch = 'gremlin';
+  };
   buildUnit = (sp, team, i) => {
     const u = baseBuild(sp, team, i);
     if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life;
       if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.color) u.color = sp.color; }
-    else { // plague gremlin: small, quick, weak
-      u.abs = []; u.cd = []; u.life = u.max = 6; u.def = 9; u.st = { P: 0, E: 0, S: 1, C: 0 }; u.main = 'P';
-      u.weapon = 'Claws'; u.wRange = 1; u.roleDmg = 0; u.color = '#b3261e'; u.gremlin = true; u.lf = 'Plague'; u.branch = 'gremlin';
+    else if (FIGHT === 'rotfang' && i === 0) { // the boss
+      gremlin(u); u.boss = true; u.life = u.max = 25; u.def = 12; u.st = { P: 3, E: 0, S: 0, C: 0 }; u.weapon = 'Rotting Bite'; u.wDice = [[2, 6]]; u.roleDmg = -3; // +3 to hit from Power, but the bite is 2d6 (the design)
     }
+    else gremlin(u);
     return u;
   };
   const baseName = nameTeam;
-  nameTeam = (list, word) => { baseName(list, word); list.forEach((u, n) => u.name = word === 'Your' ? (cfg.name ? String(cfg.name).slice(0, 18) : `You (${u.role})`) : `Plague Gremlin ${n + 1}`); };
-  banner = () => {
-    const won = G.units.some(u => u.team === 'A' && u.alive);
-    const b = document.createElement('div'); b.className = 'banner';
-    b.innerHTML = `<div><h2>${won ? 'The gremlins scatter!' : 'Knocked out'}</h2><p>${won ? 'Their fear melts away, and they scurry off into the fields, squeaking.' : 'The Castle Comet pulls you home. Your Pack stays behind by the shed.'} ${G.round} rounds.</p>
-      <button class="btn primary" type="button" id="newBtn">${won ? 'Back to the farm' : 'Wake on the Comet'}</button></div>`;
-    $('board').appendChild(b);
-    $('newBtn').onclick = () => { if (parent !== window) parent.postMessage({ type: 'cq-battle-close', won }, '*'); else { b.remove(); startBout(); } };
-    parent.postMessage({ type: 'cq-battle', won }, '*');
-  };
+  let n = 0;
+  nameTeam = (list, word) => { baseName(list, word); list.forEach(u => u.name = word === 'Your' ? (cfg.name ? String(cfg.name).slice(0, 18) : `You (${u.role})`) : u.boss ? 'Rotfang' : `Plague Gremlin ${++n}`); };
   const me = { ...defaultSpec(cfg.lf, cfg.role, cfg.focus || ROLES[cfg.role].branches[0], cfg.ab || 0, 0), weapon: cfg.weapon, wRange: cfg.wRange, def: cfg.def || 0, color: cfg.color, skin: cfg.skin };
   const grem = () => defaultSpec('Melkin', 'Whisper', ROLES.Whisper.branches[0], 0, 0);
   talkTargets = () => [];
-  G.team = [me]; G.rivals = [grem(), grem(), grem()];
-  START.A[0] = [3, 5]; START.B[0] = [10, 3]; START.B[1] = [11, 5]; START.B[2] = [10, 7];
+  const addGremlin = (c, r) => { // one more gremlin joins the fight (it acts from the next round)
+    START.B.push([c, r]); const u = buildUnit(grem(), 'B', START.B.length - 1); u.c = c; u.r = r; u.id = 'B' + START.B.length;
+    u.name = `Plague Gremlin ${++n}`; G.units.push(u); return u;
+  };
+
+  // ---------- the garden: plots to protect
+  const PLOTS = [[6, 5], [7, 5], [6, 6], [7, 6]].map(([c, r]) => ({ c, r, left: 3 }));
+  const plotsLeft = () => PLOTS.reduce((s, p) => s + p.left, 0);
+  if (FIGHT === 'garden') {
+    const baseDraw = draw;
+    draw = () => { baseDraw(); for (const p of PLOTS) { const [x, y] = center(p.c, p.r); el('polygon', { points: hexPts(x, y - lift(p.c, p.r), HS - 4), fill: p.left ? '#5a3e2655' : '#2a1a1055', stroke: p.left ? '#8fc274' : '#6a5a3a', 'stroke-width': 3, 'pointer-events': 'none' });
+      for (let k = 0; k < p.left; k++) el('path', { d: `M${x - 8 + k * 8} ${y + 4} q-2 -10 2 -14 q2 6 -2 14`, fill: '#8fc274', stroke: '#1d3a14', 'stroke-width': 1, 'pointer-events': 'none' }); } };
+    const baseAi = aiTurn;
+    aiTurn = async u => {
+      const open = PLOTS.filter(p => p.left > 0);
+      if (!u.gremlin || !open.length) return baseAi(u);
+      const near = p => dist([u.c, u.r], [p.c, p.r]);
+      let p = open.sort((a, b) => near(a) - near(b))[0];
+      if (near(p) > 1 && !u.fx.root) { // scurry toward the nearest plot
+        const R = reachable(u, moveRange(u)); let best = null;
+        for (const k of R.best.keys()) { const [c, r] = k.split(',').map(Number); const d = dist([c, r], [p.c, p.r]); if (!best || d < best.d) best = { c, r, d }; }
+        if (best) { const path = pathTo(R, u, best.c, best.r); const L = [`Free move: scurries toward the ${PLOTS.indexOf(p) < 2 ? 'beans' : 'Jeewa'}.`]; say(u, L); await walk(u, path); u.freeMove = false; }
+      }
+      if (near(p) <= 1) { p.left--; const L = [`<b>Nibbles a plot!</b> (${plotsLeft()} left in the garden)`]; say(u, L); log(u, L); draw(); await beat(1200, true); u.actions = 0; return; }
+      return baseAi(u);
+    };
+    const baseRound = nextRound;
+    nextRound = async () => {
+      if (G.round === 1 && !G.reinforced) { G.reinforced = true; addGremlin(12, 2); addGremlin(12, 8); log(null, ['Two more gremlins scurry in from the dark!']); }
+      if (G.round >= 4 && !G.over) { G.over = true; G.busy = true; draw(); banner(); return; }
+      return baseRound();
+    };
+  }
+
+  // ---------- Rotfang: the Screech, the bite and the call for help
+  if (FIGHT === 'rotfang') {
+    const baseAi = aiTurn;
+    aiTurn = async u => {
+      if (!u.boss) return baseAi(u);
+      if (G.round % 3 === 2 && G.screech !== G.round) { // a Screech every third round, from round 2
+        G.screech = G.round;
+        G.units.filter(x => x.team === 'A' && x.alive).forEach(x => x.fx.hit = [-1, 1]);
+        const L = ['<b>Screech!</b> A sour howl rings off the stones: your Keepers have -1 to hit for a round.']; say(u, L); log(u, L); draw(); await beat(1400, true); u.actions--;
+      }
+      const lives = new Map(G.units.filter(x => x.team === 'A').map(x => [x, x.life]));
+      await baseAi(u);
+      for (const [x, l] of lives) if (x.alive && x.life < l && !x.fx.dot) { x.fx.dot = [1, 3]; log(u, [`The Rotting Bite leaves ${x.name} <b>Plagued</b>: 1 Life a turn for 3 turns.`]); }
+      if (!G.called && u.life < u.max / 2) {
+        G.called = true; neighbors(u.c, u.r).filter(([c, r]) => !ter(c, r).block && !occupied(c, r)).slice(0, 2).forEach(([c, r]) => addGremlin(c, r));
+        const L = ['Rotfang squeals, and <b>two gremlins</b> come running to help it!']; say(u, L); log(u, L); draw(); await beat(1400, true);
+      }
+    };
+  }
+
+  banner = () => {
+    const won = G.units.some(u => u.team === 'A' && u.alive);
+    const b = document.createElement('div'); b.className = 'banner';
+    const extra = FIGHT === 'garden' && won ? ` ${plotsLeft()} of ${PLOTS.length * 3} sprouts are left.` : '';
+    b.innerHTML = `<div><h2>${won ? TEXT.win[0] : 'Knocked out'}</h2><p>${won ? TEXT.win[1] : TEXT.lose}${extra} ${G.round} rounds.</p>
+      <button class="btn primary" type="button" id="newBtn">${won ? TEXT.back : 'Wake on the Comet'}</button></div>`;
+    $('board').appendChild(b);
+    const msg = { type: 'cq-battle-close', won, fight: FIGHT, ...(FIGHT === 'garden' ? { plots: PLOTS.map(p => p.left) } : {}) };
+    $('newBtn').onclick = () => { if (parent !== window) parent.postMessage(msg, '*'); else { b.remove(); location.reload(); } };
+    parent.postMessage({ type: 'cq-battle', won, fight: FIGHT }, '*');
+  };
+  G.team = [me];
+  if (FIGHT === 'rotfang') { G.rivals = [grem()]; START.B[0] = [11, 5]; }
+  else if (FIGHT === 'garden') { G.rivals = [grem(), grem()]; START.B[0] = [11, 3]; START.B[1] = [11, 7]; }
+  else { G.rivals = [grem(), grem(), grem()]; START.B[0] = [10, 3]; START.B[1] = [11, 5]; START.B[2] = [10, 7]; }
+  START.A[0] = FIGHT === 'garden' ? [5, 5] : [3, 5];
+  window.FARLUCK_OPEN = TEXT.open;
+  const baseStart = startBout;
+  startBout = () => { n = 0; baseStart(); };
   startBout();
 })();
 </script>

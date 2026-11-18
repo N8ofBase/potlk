@@ -176,6 +176,18 @@ The lines are short on purpose. Cecil is a farmer, not a sage.
 - Friend: Cecil. Visit his hearth for a free bowl of soup, a heal, once a day.
 - Mystery hooks for later: the second red thread, the hammering under the hill, and Treywind.
 
+## Built in the prototype (Nov 18)
+
+Steps 4 to 11 play in farluck-adventure.html, with the four fights in farluck-battle.html (`fight`: shed, well, garden, rotfang). They aren't in Unity yet. Where the build differs from the script above:
+- **The kitchen door:** you reach the kitchen through a new farmhouse door spot, because Use on the house already means going home by the hearth.
+- **The soup:** it's an Energy check (D20 + Energy vs 10) for now, not the 15-second cooking game. Bowls are the water plus 1 on a pass.
+- **The salve:** you mash it at the kitchen's work table, rather than by using one item on another.
+- **Progress between trips:** the story flags ride along. The castle saves them as `S.farluckFlags` and passes them back down on the next trip. Finishing the quest pays its rewards once (`S.farluckQuestDone`).
+- **Rotfang's numbers:** 25 Life, Defense 12, a 2d6 bite at +3 to hit that leaves you Plagued (1 a turn for 3 turns), a Screech every third round from round 2, and two gremlins called once below half Life.
+  - The balance isn't checked yet. In the one bout that finished, a level 1 Brawler lost in round 5 with Rotfang on 18 of 25, before the bite was cut to plain 2d6.
+- **The garden:** 4 plots of 3 sprouts. Two gremlins start, and two more arrive in round 2. You win after 4 rounds or when every gremlin is inspired.
+- **Art:** the five new scenes are placeholders in the farm's style. Rotfang looks awake while it's meant to be snoring.
+
 ## Mission 2: the Creek Caves (outline, N8 Nov 18)
 
 This is an outline only; it gets its own script later. Brontu and Wooly aren't in it: they come later (N8).

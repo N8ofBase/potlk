@@ -1796,7 +1796,7 @@ function heroCfg() {
 function showFarluck(start) {
   stopGame();
   if (!(S.returnShards > 0)) { S.returnShards = 1; save(); toast("Wexler presses a Return Shard into your hand."); }
-  const cfg = { ...heroCfg(), style: S.hero.style || S.style, ready: S.loadout.ready, returnShards: S.returnShards, anchors: S.anchors || [], ...(start ? { start } : {}) };
+  const cfg = { ...heroCfg(), style: S.hero.style || S.style, ready: S.loadout.ready, returnShards: S.returnShards, anchors: S.anchors || [], ...(start ? { start } : {}), ...(S.farluckFlags ? { flags: S.farluckFlags } : {}) };
   closeTalk(); dropFarluck();
   $("#view").innerHTML = `<div class="panel"><div class="eyebrow">Mission</div><h2>Farluck Farm</h2><p class="note">You're on Talus.</p></div>`;
   const fr = document.createElement("iframe"); fr.className = "arena full"; fr.id = "fullFrame"; fr.title = "Farluck Farm";
@@ -1813,7 +1813,15 @@ function farluckGifts(g = {}) {
 }
 /* what every way home sends back: Return Shards left and any hearth anchors marked */
 function homeBits(d) { if (typeof d.returnShards === "number") S.returnShards = d.returnShards; if (Array.isArray(d.anchors)) S.anchors = [...new Set([...(S.anchors || []), ...d.anchors])]; }
-function unpack(pack) { (pack || []).forEach(sl => { if (CROP[sl.k]) S.crops[sl.k] = C(sl.k) + sl.n; else if (MATS[sl.k]) addM(sl.k, sl.n); }); }
+function unpack(pack) { (pack || []).forEach(sl => { const crop = CROP[sl.k] ? sl.k : Object.keys(CROP).find(k => CROP[k].name === sl.k), mat = MATS[sl.k] ? sl.k : Object.keys(MATS).find(k => MATS[k] === sl.k); if (crop) S.crops[crop] = C(crop) + sl.n; else if (mat) addM(mat, sl.n); }); }
+/* Farluck progress (steps 4 to 11) rides along between trips; finishing the quest pays its rewards once. */
+function farluckProgress(d) {
+  if (d.flags) S.farluckFlags = d.flags;
+  if (!(d.flags && d.flags.done) || S.farluckQuestDone) return "";
+  S.farluckQuestDone = true; S.tier = Math.max(S.tier, 1); S.seeds.jeewa = SD("jeewa") + 2;
+  addClue("The creek is still dry. It starts in the caves up the creek bed, where Treywind went.");
+  return " Farluck Farm is safe: 2 Jeewa seeds and Grandmother's salve recipe come home with you.";
+}
 function battle() {
   stopGame(); closeTalk(); dropFarluck();
   $("#view").innerHTML = `<div class="panel"><div class="eyebrow">Training Ground</div><h2>Practice battle: Treywind</h2><p class="note">You're on the sand with Treywind.</p></div>`;
@@ -1827,7 +1835,7 @@ addEventListener("message", e => {
   if (d.type === "cq-training-close") { showRoom("training"); if (d.won) openTalk("treywind", "done"); }
   if (d.type === "cq-mission-done") {
     unpack(d.pack); homeBits(d); if (Array.isArray(d.ready)) S.loadout.ready = d.ready; (d.clues || []).forEach(c => { if (!S.clues.includes(c)) S.clues.push(c); });
-    const first = !S.farluckDone, via = d.via === "hearth" ? "You step out of Cecil's hearth glow and onto the Comet. " : "Your Return Shard cracks, and the Comet pulls you home. ", msg = via + (first ? farluckGifts(d.gifts) : ""); S.trip = null; save();
+    const first = !S.farluckDone, via = d.via === "hearth" ? "You step out of Cecil's hearth glow and onto the Comet. " : "Your Return Shard cracks, and the Comet pulls you home. ", msg = via + (first ? farluckGifts(d.gifts) : "") + farluckProgress(d); S.trip = null; save();
     toast(msg); showCourtyard(); if (first) openTalk("bruxanna", "salvage1");
   }
   if (d.type === "cq-mission-ko") {
@@ -1836,7 +1844,7 @@ addEventListener("message", e => {
     toast(`You wake on your bed in the Barracks with your loadout.${S.dropped ? " Your Pack is still on Farluck Farm." : ""}${lostOld ? " The Pack you dropped before is gone for good." : ""}`); showBarracks();
   }
   if (d.type === "cq-mission-close") {
-    unpack(d.pack); homeBits(d); if (Array.isArray(d.ready)) S.loadout.ready = d.ready; S.trip = null; save();
+    unpack(d.pack); homeBits(d); farluckProgress(d); if (Array.isArray(d.ready)) S.loadout.ready = d.ready; S.trip = null; save();
     toast(d.via === "shard" ? "Your Return Shard cracks, and the Comet pulls you home. Farluck Farm still needs you." : "Back on the Comet."); showCourtyard();
   }
 });
