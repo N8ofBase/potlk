@@ -18,7 +18,7 @@ The free first region runs beside the opening of Project Lightbringer. Plague gr
 | 10 | Boss: Rotfang, a large gremlin nesting in the dry creek bed, keeps the well fouled | Creek bed | Using terrain, Feature actions, and Cleansing a boss |
 | 11 | Water flows at the well again and the garden is saved. Cecil points you to Brontu, the reclusive Maverick in the woods, who knows the caves upstream | Farm | Companions: recruiting Brontu and Wooly opens the next quest |
 
-The creek's true source is blocked deep in the Creek Caves by Glowvine and frozen water. The next Light Keeper quest clears the gremlin nests and opens the cave path. The Universe Medallion inside is left for the Lightbringer to find.
+The creek's true source is blocked deep in the Creek Caves by Glowvine and the Legion's hardened lava (N8, Nov 18: the red cloaks are creatures of fire and lava, so no ice). The next Light Keeper quest clears the gremlin nests and opens the cave path. The Universe Medallion inside is left for the Lightbringer to find.
 
 ## Terrors
 

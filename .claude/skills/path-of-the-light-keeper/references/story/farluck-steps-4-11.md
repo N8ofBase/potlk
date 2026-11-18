@@ -195,7 +195,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
     ```
                           [Seal Chamber]
                                 ║
-       [Ice Slide]────────[Trey's Hollow]────────[Sigil Wall]
+       [Ash Slope]────────[Trey's Hollow]────────[Sigil Wall]
             │                   ║                     │
        [Chasm Ledge]       [Glow Grotto]          [Squeeze]
             │                   ║                     │
@@ -206,7 +206,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
                           [Boulder Gap]  (the hidden way in)
     ```
     - **The right way** (double lines) runs straight up the middle.
-    - **The west loop:** Twin Passage B (where the turned arrow is), the Rockfall, the Chasm Ledge, the Ice Slide, then Trey's Hollow.
+    - **The west loop:** Twin Passage B (where the turned arrow is), the Rockfall, the Chasm Ledge, the Ash Slope, then Trey's Hollow.
     - **The east loop:** the Drip Room (glowmoss), the Squeeze, the Sigil Wall, then Trey's Hollow. The Gremlin Nest is a dead end.
   - **Each chamber:**
     | Chamber | What's there |
@@ -221,18 +221,18 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
     | Squeeze | a Speed check (D20 + Speed vs 12) to slip through to the Sigil Wall. Fail and you turn back |
     | Sigil Wall | a Fear sigil: +2 Fear when you enter, -1 to hit in the next fight, until you rub it out with Cecil's Charm |
     | Chasm Ledge | a narrow ledge in the dark. Without light it's a Speed check, or you fall and wake at Cecil's hearth |
-    | Ice Slide | slick ice: a Speed check, or you slide back down to the Chasm Ledge |
+    | Ash Slope | loose, warm ash and cinders where the Legion's fire passed: a Speed check, or you slide back down to the Chasm Ledge |
     | Trey's Hollow | Treywind in the Glowvine, their things, and the lantern. The vines grab at anyone who walks straight in, so Look first |
-    | Seal Chamber | the Legion's seal of Glowvine and ice over the sealed medallion, and the hammering. Two red cloaks are at work here: the final fight |
+    | Seal Chamber | the Legion's seal of Glowvine and hardened lava (black, glassy rock, still warm) over the sealed medallion, and the hammering. Two red cloaks are at work here: the final fight |
 - **Inside: choose your way.** The cave forks. The right way follows the old creek channel (the dry water marks are the clue: Look at the walls). A wrong turn leads to trouble:
   - A tight squeeze: a **Speed check** (D20 + Speed vs 12) to slip through, or turn back.
   - A rockfall: a **Power check** (D20 + Power vs 12) to heave the stone aside, or turn back.
   - A chasm: miss your footing and you fall. You're not hurt badly. Everything goes bright, and you wake at Cecil's hearth (your last anchor) to try again. Your Pack comes with you this time.
 - **Traps and things to deal with:**
   - Patches of Glowvine that grab at your boots. Stepping in costs a turn of untangling, unless you Look first and walk around.
-  - Slick ice where the creek froze: a Speed check, or slide back to the last fork.
+  - Loose ash and cinders where the Legion's fire has passed: a Speed check, or slide back to the last fork.
   - Gremlin nests: small fights with plague gremlins (Rotfang's kin), who flee deeper when inspired.
-  - A Fear sigil painted on the stone that chills you: -1 to hit in the next fight unless you rub it out with Cecil's Charm.
+  - A Fear sigil burned into the stone that makes your heart race: -1 to hit in the next fight unless you rub it out with Cecil's Charm.
 - **The Fear meter (N8, Nov 18).** It's dark in the caves, and the Legion's Fear soaks the stone. A Fear meter from 0 to 10 shows while you're inside, and the screen grows darker as it rises. The numbers are a starting guess.
   - **How it rises:**
     - +1 every 3 things you do in the dark (each move, Look, Use and so on).
@@ -260,23 +260,23 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
   - **Sense Fear:** a Keeper with the Mystical Feature sees the meter's next rise coming, and the traps.
 - **Treywind's fate:** deep in, the Keepers find Treywind's remains tangled in a mass of Glowvine. They were caught in the vines and couldn't get free. It's told gently: Treywind passed on while doing good. Beside them are a worn stringbow, their pack, a note to Cecil, and Trey's lantern, still faintly lit among the glowing vines. You take the lantern.
   - [say] "Trey's lantern. It still holds a little light, as if it waited for you."
-- **The seal (N8, Nov 18):** past Treywind, the creek's source and the Universe Medallion lie behind the Legion's seal of Glowvine and ice. The steady hammering comes from here. The Keepers can't break the seal, and they don't try for long: it's not theirs to open. The Lightbringer opens it later in the book (canon: the Keepers never take the medallion and never meet the Lightbringer).
+- **The seal (N8, Nov 18):** past Treywind, the creek's source and the Universe Medallion lie behind the Legion's seal of Glowvine and hardened lava. The red cloaks are creatures of fire and lava (N8), and the seal is their work: molten rock poured over the way and left to cool. The steady hammering comes from here. The Keepers can't break the seal, and they don't try for long: it's not theirs to open. The Lightbringer opens it later in the book (canon: the Keepers never take the medallion and never meet the Lightbringer).
 - **Clearing the way for the Lightbringer:** instead, the Keepers make the path safe for whoever comes next:
   - They clear the gremlin nests.
   - They rub out the Fear sigils with Cecil's Charm.
   - They cut back the Glowvine on the passages, so no one else is caught as Trey was.
   - They fix Treywind's chalk arrows to point the right way.
   - [note] "The way to the seal is clear now. Someone bright will come for what's behind it. Not us, and that's all right."
-- **The red cloaks:** at the seal, two figures in red cloaks are at work: the hammering is them, chiseling Fear sigils into the ice. It's the final fight of the mission.
-  - **The fight:** a new cave-chamber map, with ice (slick ground), Glowvine (slows) and the seal at the back. Two **Red Cloaks** fight you with cold Fear magic. Their numbers are to set; they're tougher than gremlins, about a level 2 Keeper each.
+- **The red cloaks:** at the seal, two figures in red cloaks are at work: the hammering is them, burning Fear sigils into the lava rock. It's the final fight of the mission.
+  - **The fight:** a new cave-chamber map, with glowing lava cracks (step on one and it burns, 1 damage), Glowvine (slows) and the seal at the back. Two **Red Cloaks** fight you with fire and Fear. Their numbers are to set; they're tougher than gremlins, about a level 2 Keeper each.
     - **Fear in the fight:** their hits raise the Fear meter by 1, as well as doing damage.
     - **Before it starts:** you can try to talk, but the cloaks only answer with Fear.
   - **At 0 Life** a cloak is inspired and gives up (canon). Its Fear melts, and for a moment it talks. This is where you learn a little more about them, kept short and vague for now **(check: you asked to be asked before the crystal corruption is written)**. For example:
     - [ask] Red Cloak: "We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open."
-      - "Who tells you?" → [say] "'I never saw a face. Only a voice, cold as this ice.'"
+      - "Who tells you?" → [say] "'I never saw a face. Only a voice, hot as a furnace.'"
       - "Why the Fear?" → [say] "'Fear is fuel. The more Talus is afraid, the closer it comes.' The cloak shivers. 'It. Starvos.'"
       - (Style answers come with the script.)
-    - The other cloak slips away through a crack in the ice before you can ask anything, leaving a torn red cloak and a cold black token behind. Both go in your Pack as clues for later.
+    - The other cloak melts away into a seam of glowing rock before you can ask anything, leaving a torn red cloak and a warm black token of glassy stone behind. Both go in your Pack as clues for later.
     - [note] "The red cloaks work for the Legion of Starvos. They sealed the caves and feed Fear into Talus to keep the Rift open. One got away."
 - **Going home:** you choose.
   - **Walk out to Cecil:** back through the cleared cave, now lit and safe, to the farm. You tell Cecil about Trey and give him Trey's note. It's a quiet, warm scene, and the farm and hearth stay open as before.
