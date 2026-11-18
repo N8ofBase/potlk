@@ -103,7 +103,7 @@ The digs are a starting guess; each find gives back 2 digs. A beginner never mee
 Each room gets the same ladder: a gentle level 1, then harder levels as you upgrade it. **★ = the pick (N8 approved the starred picks, Nov 17).** Ideas already in the design overview (Tata's brews and stage show, Sloan's symbols and breath, the Trades' timing, mixing and matching games) are used where they fit.
 
 ### Training Ground (Treywind)
-Today it opens the 3v3 practice battle.
+It opens after the Creek Caves (mission 2), when Treywind wakes on the Comet. Treywind teaches your level 3 ability there, and it opens the 3v3 practice battle.
 - **★ A. Drills.** Short hex puzzles: "reach the dummy in 2 moves and hit it", "heal both allies this turn", "use cover to stay out of range".
   - Each drill teaches one rule of battle and gives a star rating (fewest actions).
   - Level 2 adds drills with your own abilities; level 3 adds a Dummy Gauntlet (5 dummies, 3 rounds).

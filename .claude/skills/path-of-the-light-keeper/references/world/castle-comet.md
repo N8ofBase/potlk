@@ -14,7 +14,7 @@ Prototype: `prototypes/html/castle-comet.html` (also runs the full intro: world-
 | Scrap Yard | Shnee | The crumbling outer wall. Dig for useful stone. No loot if the star isn't found. |
 | Farm | Faux | Farmville-style hex plots: plow, plant, water from the well, harvest before it wilts. Upgrades clear more land, then dig a stream channel (after Farluck). See docs/minigame-plan.md. |
 | Kitchen | Bruxanna | Hearth and pot. Cook dishes that heal and help on Talus (Cecil's Char Bean Soup first). |
-| Training Ground | Treywind | Sandy yard with dummies. Practice battles (`training-ground.html`). |
+| Training Ground | Treywind | Sandy yard with dummies. Rubble until the Creek Caves (mission 2); then Treywind wakes, teaches your level 3 ability, and runs practice battles (`training-ground.html`). |
 | Open plots | you choose | After the Kitchen, pick which section to build on each plot. |
 
 ## Beings you meet at wake-up

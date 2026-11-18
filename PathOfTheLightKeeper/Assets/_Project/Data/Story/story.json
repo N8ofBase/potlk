@@ -147,6 +147,38 @@
       "text": "Jump up to 2 hexes to a foe, then 1d8+P."
      }
     ]
+   },
+   "focuses3": {
+    "Que Bao": [
+     {
+      "name": "Crushing Hug",
+      "text": "2d6+P, and the foe is -2 to hit on its next turn."
+     },
+     {
+      "name": "Calming Hug",
+      "text": "1d6+C. The foe can’t move for 2 rounds."
+     }
+    ],
+    "Fury": [
+     {
+      "name": "Fury Flurry",
+      "text": "Three Fists attacks, each rolled to hit at -3."
+     },
+     {
+      "name": "Focused Fury",
+      "text": "One Fists attack at +3 to hit with an extra die (2d6+P)."
+     }
+    ],
+    "Bedrock": [
+     {
+      "name": "Second Wind",
+      "text": "Heal 1d6+E and get +2 Defense for 2 rounds."
+     },
+     {
+      "name": "Thick Skin",
+      "text": "+3 Defense for 2 rounds."
+     }
+    ]
    }
   },
   "Champion": {
@@ -195,6 +227,38 @@
      {
       "name": "Vigor",
       "text": "+1 Defense and +1 to hit for 2 rounds."
+     }
+    ]
+   },
+   "focuses3": {
+    "Honor": [
+     {
+      "name": "Shield Bash",
+      "text": "1d8+P, knock the foe back 1 hex, and it acts last next round."
+     },
+     {
+      "name": "Shield Wall",
+      "text": "You and allies next to you get +1 Defense for 2 rounds."
+     }
+    ],
+    "Sacred": [
+     {
+      "name": "Weaken",
+      "text": "1d6+E at range 4; the foe deals 2 less for 2 rounds."
+     },
+     {
+      "name": "Expose",
+      "text": "Charm roll at range 4: the foe is -2 Defense for 2 rounds."
+     }
+    ],
+    "Oath": [
+     {
+      "name": "Sworn Strike",
+      "text": "2d6+C to a foe within 2."
+     },
+     {
+      "name": "Rally",
+      "text": "You and allies within 2 get +1 to hit for 2 rounds."
      }
     ]
    }
@@ -247,6 +311,38 @@
       "text": "Charm roll at range 4: the foe is Move -2 and Speed -2 for 2 rounds."
      }
     ]
+   },
+   "focuses3": {
+    "Sharpsight": [
+     {
+      "name": "Flight",
+      "text": "Fly up to 3 hexes, then take a free 1d8+S shot."
+     },
+     {
+      "name": "Quick Shot",
+      "text": "Two stringbow shots of 1d6+S, each at -2 to hit."
+     }
+    ],
+    "Trickster": [
+     {
+      "name": "Tangle Bola",
+      "text": "1d4+C at range 4; the foe can’t move for 2 rounds."
+     },
+     {
+      "name": "Weighted Bola",
+      "text": "1d8+P at range 3; the foe is knocked down and -3 Speed next round."
+     }
+    ],
+    "Wayfinder": [
+     {
+      "name": "Snare",
+      "text": "1d6+C at range 4; the foe is knocked down and can’t move on its next turn."
+     },
+     {
+      "name": "Stop Shot",
+      "text": "1d8+E at range 4; the foe can’t move for 2 rounds."
+     }
+    ]
    }
   },
   "Soul Seer": {
@@ -297,6 +393,38 @@
       "text": "1d6+S at range 4; the foe is Move -1 for 2 rounds."
      }
     ]
+   },
+   "focuses3": {
+    "Mender": [
+     {
+      "name": "Gust",
+      "text": "2d6+S at range 4, and the foe is pushed back 1 hex."
+     },
+     {
+      "name": "Cleansing Breeze",
+      "text": "You and allies within 2 heal 1d4 and shake off holds, poison and penalties."
+     }
+    ],
+    "Sound": [
+     {
+      "name": "Mind Spike",
+      "text": "1d6+E at range 4; the foe is -2 to hit for 2 rounds."
+     },
+     {
+      "name": "Shatter Blast",
+      "text": "Every foe next to you takes 2d6+C."
+     }
+    ],
+    "Nature": [
+     {
+      "name": "Root Grip",
+      "text": "Speed roll at range 4: the foe can’t move for 2 rounds and is -1 Defense."
+     },
+     {
+      "name": "Vine Lash",
+      "text": "1d8+E at range 4; pull the foe 1 hex closer, and it can’t move on its next turn."
+     }
+    ]
    }
   },
   "Whisper": {
@@ -345,6 +473,38 @@
      {
       "name": "Throwing Knife",
       "text": "1d8+P at range 4; crits on 19 to 20."
+     }
+    ]
+   },
+   "focuses3": {
+    "Wind": [
+     {
+      "name": "Pressing Wind",
+      "text": "1d10+P at range 2, and the foe is pushed back 2 hexes."
+     },
+     {
+      "name": "Tailwind",
+      "text": "You and allies within 2 get +2 Move for 2 rounds."
+     }
+    ],
+    "Shadow": [
+     {
+      "name": "Fade Strike",
+      "text": "2d6+C, then vanish and reappear up to 4 hexes away."
+     },
+     {
+      "name": "Ambush",
+      "text": "Step to a foe within 3, strike 1d8+S, and knock it down."
+     }
+    ],
+    "Blade": [
+     {
+      "name": "Knife Fan",
+      "text": "1d6+P to up to 3 foes within 2."
+     },
+     {
+      "name": "Hidden Dagger",
+      "text": "2d8+S."
      }
     ]
    }

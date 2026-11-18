@@ -20,7 +20,7 @@ namespace LightKeeper.Game.Story
         public string phase = Intro;
         // the Keeper
         public string heroName, lifeform = "Sapien", role = "Brawler", style, feature = "Lucky", focus;
-        public int skin, ability;
+        public int skin, ability, ability3 = -1;
         public string pastLifeform, pastRole; public int pastSkin;
         public string diceBody = "gold", diceNumbers = "dark", diceFinish = "plain";
         public List<string> votes = new List<string>();
@@ -39,7 +39,7 @@ namespace LightKeeper.Game.Story
 
         public static GameSave Load()
         {
-            try { if (Exists) return JsonUtility.FromJson<GameSave>(File.ReadAllText(FilePath)) ?? new GameSave(); }
+            try { if (Exists) { var g = JsonUtility.FromJson<GameSave>(File.ReadAllText(FilePath)) ?? new GameSave(); g.castle?.Tidy(); return g; } }
             catch (Exception e) { Debug.LogWarning("Couldn't read the save, starting fresh: " + e.Message); }
             return new GameSave();
         }
@@ -54,13 +54,13 @@ namespace LightKeeper.Game.Story
 
         public HeroSheet Sheet() => new HeroSheet
         {
-            Name = heroName, Lifeform = lifeform, Role = role, Style = style ?? "Serious", Feature = feature, Focus = focus, Ability = ability, Skin = skin,
+            Name = heroName, Lifeform = lifeform, Role = role, Style = style ?? "Serious", Feature = feature, Focus = focus, Ability = ability, Ability3 = ability3, Skin = skin,
             PastLifeform = pastLifeform, PastRole = pastRole, PastSkin = pastSkin, DiceBody = diceBody, DiceNumbers = diceNumbers, DiceFinish = diceFinish,
         };
 
         public void SetSheet(HeroSheet h)
         {
-            heroName = h.Name; lifeform = h.Lifeform; role = h.Role; style = h.Style; feature = h.Feature; focus = h.Focus; ability = h.Ability; skin = h.Skin;
+            heroName = h.Name; lifeform = h.Lifeform; role = h.Role; style = h.Style; feature = h.Feature; focus = h.Focus; ability = h.Ability; ability3 = h.Ability3; skin = h.Skin;
             pastLifeform = h.PastLifeform; pastRole = h.PastRole; pastSkin = h.PastSkin; diceBody = h.DiceBody; diceNumbers = h.DiceNumbers; diceFinish = h.DiceFinish;
         }
 

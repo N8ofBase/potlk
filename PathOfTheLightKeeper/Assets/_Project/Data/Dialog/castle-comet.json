@@ -442,15 +442,11 @@
     ]
    },
    "mission1": {
-    "t": "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon and some cloth armor in your chest. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing. The Training Ground is just down the hall if you'd like to practice with Treywind first.",
+    "t": "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon and some cloth armor in your chest. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing.",
     "c": [
      {
       "t": "Go see Wexler. Farluck Farm can't wait.",
       "go": "talk:wexler:mission"
-     },
-     {
-      "t": "Train with Treywind first.",
-      "go": "room:training"
      },
      {
       "t": "I'll look around first.",
@@ -1238,12 +1234,16 @@
   "treywind": {
    "start": {
     "pre": {
-     "flag": "farluckDone",
-     "once": "treyCecil",
-     "go": "cecil"
+     "flag": "caveDone",
+     "once": "treyWake",
+     "go": "wake"
     },
     "t": "You may think this is fun, or cool, but this is serious. Talus is hurting! If the Legion calls Starvos down, worlds will burn. Are you ready? COME AT ME THEN!",
     "c": [
+     {
+      "t": "Teach me something new.",
+      "go": "teach"
+     },
      {
       "t": "I'm ready.",
       "go": "rack"
@@ -1279,7 +1279,7 @@
     "next": "rack"
    },
    "hug": {
-    "t": "<em>(He stares.)</em> ...After. Maybe. Weapon first!",
+    "t": "<em>(Treywind stares.)</em> ...After. Maybe. Weapon first!",
     "next": "rack"
    },
    "smug": {
@@ -1308,12 +1308,54 @@
      }
     ]
    },
-   "cecil": {
-    "t": "You went to Farluck Farm? How is Cecil? <em>(He looks away for a moment.)</em> We were friends, before. Tell him Treywind says hello. He'll know what it means.",
-    "clue": "Treywind knew Cecil of Farluck Farm, before.",
+   "wake": {
+    "t": "You found me. Down in the vines, in the dark. <em>(Treywind is quiet for a moment.)</em> Thank you. I woke up here, on the Comet, like you did. Tell Cecil I'm all right now. He'll know what it means.",
+    "clue": "Treywind is awake on the Comet, reborn as a Light Keeper.",
     "c": [
      {
       "t": "I will.",
+      "go": "start"
+     },
+     {
+      "t": "Welcome back, Trey.",
+      "s": "Serious",
+      "works": [
+       "treywind"
+      ],
+      "go": "start"
+     },
+     {
+      "t": "You owe me a lantern. Kidding! Keep it.",
+      "s": "Silly",
+      "works": [
+       "treywind"
+      ],
+      "go": "start"
+     },
+     {
+      "t": "(Give Treywind a hug.)",
+      "s": "Shy",
+      "works": [
+       "treywind"
+      ],
+      "go": "start"
+     },
+     {
+      "t": "Lucky for you I'm good with caves.",
+      "s": "Smug",
+      "go": "start"
+     }
+    ]
+   },
+   "teach": {
+    "t": "You beat a cave full of Fear. You're ready for more. Pick one, and we'll drill it until it's yours.",
+    "c": [
+     {
+      "t": "Show me.",
+      "go": "learn"
+     },
+     {
+      "t": "Later.",
       "go": "start"
      }
     ]

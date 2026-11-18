@@ -33,8 +33,10 @@ namespace LightKeeper.Game.Dialog
         [Range(0, 3)] public int skin;
         [Tooltip("Empty: answer the three opening questions first. Or Serious, Silly, Shy, Smug.")]
         public string style = "";
-        [Tooltip("Treywind has something to say after Farluck Farm.")]
+        [Tooltip("Farluck Farm is done (some talks change after it).")]
         public bool farluckDone;
+        [Tooltip("The Creek Caves are done: Treywind is awake and thanks you.")]
+        public bool caveDone;
         public int diceSeed;
 
         public DialogData Data { get; private set; }
@@ -47,7 +49,7 @@ namespace LightKeeper.Game.Dialog
         {
             ["play:dig"] = "Shnee's dig", ["play:farm"] = "the Farm", ["play:kitchen"] = "the Kitchen", ["room:scrap"] = "the Scrap Yard",
             ["room:training"] = "the Training Ground", ["rest"] = "resting a night", ["future"] = "Create Your Future", ["avatar"] = "the long mirror",
-            ["weapons"] = "the weapon rack", ["yard"] = "the Courtyard", ["trip"] = "Farluck Farm",
+            ["weapons"] = "the weapon rack", ["learn"] = "Treywind's lessons", ["yard"] = "the Courtyard", ["trip"] = "Farluck Farm",
         };
 
         Canvas canvas;
@@ -97,11 +99,13 @@ namespace LightKeeper.Game.Dialog
                 heroName = save.heroName; lifeform = save.lifeform; role = save.role; skin = save.skin; style = save.style ?? "";
                 State = save.DialogState();
                 if (farluckDone) State.Flags.Add("farluckDone");
+                if (caveDone || save?.castle?.caveDone == true) State.Flags.Add("caveDone");
                 return;
             }
             save = null;
             State = new DialogState { Name = heroName, Lifeform = lifeform, Role = role, Style = string.IsNullOrEmpty(style) ? null : style };
             if (farluckDone) State.Flags.Add("farluckDone");
+            if (caveDone || save?.castle?.caveDone == true) State.Flags.Add("caveDone");
         }
 
         /// <summary>Your Keeper's Charm: Lifeform plus Role (the prototype's heroCharm).</summary>

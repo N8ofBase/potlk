@@ -55,7 +55,7 @@ for (const [who, nodes] of Object.entries(data.TALK)) {
   for (const [key, nd] of Object.entries(nodes)) {
     const n = { ...nd };
     if (typeof nd.pre === 'function') {
-      // The one conditional node: Treywind mentions Cecil once, after Farluck Farm. Kept as data.
+      // The one conditional node: Treywind thanks you once, after the Creek Caves. Kept as data.
       const m = /S\.(\w+) && !S\.met\.(\w+) \? \(S\.met\.\2 = true, "(\w+)"\)/.exec(nd.pre.toString());
       if (!m) throw new Error(`unknown pre() in ${who}.${key}: ${nd.pre}`);
       n.pre = { flag: m[1], once: m[2], go: m[3] };
@@ -113,7 +113,7 @@ let exits = [], toasts = [];
 const toast = t => toasts.push(t), save = () => {}, addM = () => {}, stopGame = () => {};
 const exit = x => exits.push(x);
 const rest = () => exit('rest'), showFuture = () => { exit('future'); S.style = styleFromVotes(); }, showAvatar = () => exit('avatar'),
-  showRack = () => exit('weapons'), battle = () => exit('battle'), showCourtyard = () => exit('yard'), showTrip = () => exit('trip'), showFarluck = () => exit('trip'),
+  showRack = () => exit('weapons'), showTeach = () => exit('learn'), battle = () => exit('battle'), showCourtyard = () => exit('yard'), showTrip = () => exit('trip'), showFarluck = () => exit('trip'),
   startGame = g => exit('play:' + g), showRoom = r => exit('room:' + r), showHub = () => {};
 const heroCharm = () => HERO_CHARM;
 let S, HERO_CHARM = 2;
@@ -145,7 +145,7 @@ for (let w = 0; w < 300; w++) {
   const E = new Function(harness)();
   const state = {
     style: w % 4 === 0 ? null : STYLES[pickN(4)], hero: { name: ['Ash', 'Robin', 'Tam'][pickN(3)], role: roles[pickN(5)], lf: lfs[pickN(5)] },
-    farluckDone: pickN(2) === 1, dishes: pickN(2) ? ['Char Bean Soup'] : [], warm: {}, clues: [], met: {},
+    farluckDone: pickN(2) === 1, caveDone: pickN(2) === 1, dishes: pickN(2) ? ['Char Bean Soup'] : [], warm: {}, clues: [], met: {},
   };
   const charm = pickN(6) - 1;
   const initial = JSON.parse(JSON.stringify(state));

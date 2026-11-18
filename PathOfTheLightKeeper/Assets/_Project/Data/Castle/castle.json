@@ -201,8 +201,7 @@
   "dishes": [],
   "built": {
    "barracks": true,
-   "scrap": true,
-   "training": true
+   "scrap": true
   },
   "plots": [],
   "buckets": 3,
@@ -275,6 +274,7 @@
    "id": "training",
    "name": "Training Ground",
    "who": "treywind",
+   "locked": "Fallen stone and old straw dummies. Someone used to train new Keepers here, long ago.",
    "text": "A sandy yard ringed with practice dummies and straw bales. Treywind teaches every new Light Keeper how to battle, and you can come back to practice any time."
   },
   {
@@ -1076,7 +1076,7 @@
   {
    "name": "Training Ground",
    "who": "Treywind",
-   "text": "Learn to battle; later, upgrade your abilities."
+   "text": "Learn your level 3 ability, and practice battles."
   },
   {
    "name": "Mystic",

@@ -125,7 +125,7 @@ namespace LightKeeper.Game.Castle
             side = Ui.Scroll(sideHolder, "Scroll", new RectOffset(14, 14, 12, 14), 8, out sideScroll); Ui.Stretch((RectTransform)side.parent);
 
             Box = gameObject.GetComponent<DialogBox>() ?? gameObject.AddComponent<DialogBox>();
-            var state = Save.DialogState(); if (S.farluckDone) state.Flags.Add("farluckDone");
+            var state = Save.DialogState(); if (S.farluckDone) state.Flags.Add("farluckDone"); if (S.caveDone) state.Flags.Add("caveDone");
             Box.Build(canvas, new DialogRunner(Talk, state, new Mulberry32Dice(seed ^ 0x5bd1e995), () => HeroBuild.Stats(Story, Save.Sheet()).C));
             Box.HeroSkin = () => Save.skin;
             Box.Exit += OnExit;
@@ -155,6 +155,7 @@ namespace LightKeeper.Game.Castle
             {
                 case "yard": ShowCourtyard(); return;
                 case "weapons": ShowRack(); return;
+                case "learn": ShowTeach(); return;
                 case "battle": Battle(); return;
                 case "trip": if (S.farluckDone) ShowTrip(); else StartFarluck(false); return;
                 case "avatar": Mirror(); return;
@@ -297,7 +298,7 @@ namespace LightKeeper.Game.Castle
             var next = Ui.Box(side, "Next", Ui.Hex("#2a2f52")); var nv = Ui.VBox(next, 2, new RectOffset(10, 10, 8, 9), TextAnchor.UpperLeft, true); Ui.Stretch(nv);
             var lg = next.gameObject.AddComponent<VerticalLayoutGroup>(); lg.padding = new RectOffset(10, 10, 8, 9); lg.childControlHeight = lg.childControlWidth = true; lg.childForceExpandWidth = true;
             Ui.Kill(nv.gameObject);
-            Words(next, "<b>Next:</b> " + Rules.NextStep(), 15, Ink);
+            Words(next, "<b>Next:</b> " + Rules.NextStep(false, Save.ability3 >= 0), 15, Ink);
             Ui.Outline(next, 1, Comet);
 
             Eyebrow(side, "Rooms");
@@ -506,7 +507,7 @@ namespace LightKeeper.Game.Castle
             if (string.IsNullOrEmpty(id) || id == "-") return;
             if (id == "yard") { ShowCourtyard(); return; }
             var r = Rules.Room(id);
-            if (Rules.PlotState(r) == CastleRules.Open) { PlotNote(r.HasCost ? $"{r.Name}: build the {Rules.Room(r.Needs).Name} first." : r.Text); return; }
+            if (Rules.PlotState(r) == CastleRules.Open) { PlotNote(r.HasCost ? $"{r.Name}: build the {Rules.Room(r.Needs).Name} first." : r.Locked ?? r.Text); return; }
             ShowRoom(id);
         }
 
@@ -887,6 +888,30 @@ namespace LightKeeper.Game.Castle
         }
 
         void Spar() { if (Save.weapon != null) Battle(); else ShowRack(); }
+
+        /// <summary>showTeach(): Treywind teaches one of your Focus's two level 3 abilities (after the Creek Caves).</summary>
+        void ShowTeach()
+        {
+            CloseTalk(); Clear("teach");
+            Eyebrow(main, "Training Ground");
+            Heading(main, "Level 3: a second ability");
+            Words(main, "Treywind runs you through two moves from your Focus. Pick the one that feels like you. You keep your first ability too.", 15, Soft);
+            var grid = Row(main, 1020, 10);
+            var picks = HeroBuild.Level3Picks(Story, Save.Sheet());
+            for (int i = 0; i < picks.Count; i++)
+            {
+                var a = picks[i]; int k = i;
+                var card = Ui.VBox(grid, 6, new RectOffset(12, 12, 10, 12), TextAnchor.UpperLeft, true); card.gameObject.AddComponent<Image>().color = Stone; Ui.Size(card, 300);
+                Ui.Label(card, a.Name, 16, Ink, FontStyle.Bold);
+                Ui.Label(card, a.Text, 13, Soft);
+                Btn(card, Save.ability3 == k ? "Your pick" : "Learn " + a.Name, () =>
+                {
+                    bool first = Save.ability3 < 0; Save.ability3 = k; Keep();
+                    Box.ShowToast(first ? $"Level 3! You learned {a.Name}." : $"You switched to {a.Name}."); ShowRoom("training");
+                }, true);
+            }
+            Btn(Row(main), "Back", () => ShowRoom("training"));
+        }
 
         void ShowRack()
         {

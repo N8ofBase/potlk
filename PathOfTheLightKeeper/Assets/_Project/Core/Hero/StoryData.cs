@@ -24,6 +24,8 @@ namespace LightKeeper.Core.Hero
         public Bonus Bonus = new Bonus();
         /// <summary>Level 1 abilities: two per Focus, in the prototype's order.</summary>
         public List<(string focus, List<AbilityPick> picks)> Focuses = new List<(string, List<AbilityPick>)>();
+        /// <summary>Level 3 abilities (L3): two per Focus. Treywind teaches one after the Creek Caves.</summary>
+        public List<(string focus, List<AbilityPick> picks)> Focuses3 = new List<(string, List<AbilityPick>)>();
     }
 
     public sealed class FeatureInfo { public string Name, Action, Text; }
@@ -71,6 +73,7 @@ namespace LightKeeper.Core.Hero
                     IntroPlace = S(o, "introPlace"), StarterWeapon = S(o, "starterWeapon"), Life = I(o["life"]), Damage = I(o["damage"]), Bonus = B(o["bonus"]),
                 };
                 foreach (var f in D(o["focuses"])) r.Focuses.Add((f.Key, L(f.Value).Select(D).Select(a => new AbilityPick { Name = S(a, "name"), Text = S(a, "text") }).ToList()));
+                if (o.TryGetValue("focuses3", out var f3)) foreach (var f in D(f3)) r.Focuses3.Add((f.Key, L(f.Value).Select(D).Select(a => new AbilityPick { Name = S(a, "name"), Text = S(a, "text") }).ToList()));
                 d.Roles.Add(r);
             }
             foreach (var kv in D(root["features"])) { var o = D(kv.Value); d.Features.Add(new FeatureInfo { Name = kv.Key, Action = S(o, "action"), Text = S(o, "text") }); }
@@ -98,6 +101,8 @@ namespace LightKeeper.Core.Hero
         public int Skin;
         /// <summary>Which of the Focus's two level 1 abilities.</summary>
         public int Ability;
+        /// <summary>Which of the Focus's two level 3 abilities (-1 until Treywind teaches one).</summary>
+        public int Ability3 = -1;
         /// <summary>Who you were in your first life.</summary>
         public string PastLifeform, PastRole;
         public int PastSkin;
@@ -128,6 +133,21 @@ namespace LightKeeper.Core.Hero
             var R = d.Role(h.Role);
             var f = R.Focuses.FirstOrDefault(x => x.focus == h.Focus).picks ?? R.Focuses[0].picks;
             return h.Ability >= 0 && h.Ability < f.Count ? f[h.Ability] : f[0];
+        }
+
+        /// <summary>The two level 3 picks for the Keeper's Focus (the first Focus's when it doesn't fit the Role).</summary>
+        public static List<AbilityPick> Level3Picks(StoryData d, HeroSheet h)
+        {
+            var R = d.Role(h.Role);
+            return R.Focuses3.FirstOrDefault(x => x.focus == h.Focus).picks ?? R.Focuses3[0].picks;
+        }
+
+        /// <summary>ability3Of(): the level 3 pick Treywind taught, or null before the Training Ground.</summary>
+        public static AbilityPick Ability3(StoryData d, HeroSheet h)
+        {
+            if (h.Ability3 < 0) return null;
+            var f = Level3Picks(d, h);
+            return h.Ability3 < f.Count ? f[h.Ability3] : f[0];
         }
 
         /// <summary>The Focus actually in use (the first one if the sheet's doesn't belong to its Role).</summary>

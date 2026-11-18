@@ -59,7 +59,7 @@ namespace LightKeeper.Core.Dialog
         /// <summary>Raised the first time a being warms to you (the game gives the perk).</summary>
         public event Action<string> Warmed;
 
-        static readonly HashSet<string> Screens = new HashSet<string> { "future", "avatar", "weapons", "battle", "yard", "trip" };
+        static readonly HashSet<string> Screens = new HashSet<string> { "future", "avatar", "weapons", "learn", "battle", "yard", "trip" };
 
         public DialogRunner(DialogData data, DialogState state, IDice dice, Func<int> charm)
         {

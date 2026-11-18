@@ -1,7 +1,7 @@
 // The opening's words and the Keeper-building tables for Unity, read straight out of the prototypes:
 //   world-intro.html: the 9 narration lines (SC[].t)
 //   create-past.html: Lifeform and Role cards, role bonuses, colors, Role intro titles, name ideas, the screens' lines
-//   castle-comet.html: Lifeform and Role numbers (heroStats), Features, level 1 abilities (L1), Crit Dice, the Forge
+//   castle-comet.html: Lifeform and Role numbers (heroStats), Features, level 1 and 3 abilities (L1, L3; Treywind teaches level 3), Crit Dice, the Forge
 //                      (starter weapons), the "Create Your Future" and long-mirror lines
 // Also writes Core.Tests/Fixtures/heroes.json: heroStats() and abilityOf() for every Lifeform x Role x pick, from the
 // prototype's own code, which HeroParityTests compares against HeroBuild.
@@ -17,11 +17,12 @@ const between = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (
 const fnAt = (s, name) => { const i = s.indexOf('function ' + name + '('); if (i < 0) throw new Error('fn not found: ' + name); let d = 0, k = s.indexOf('{', i); for (; k < s.length; k++) { if (s[k] === '{') d++; else if (s[k] === '}' && --d === 0) break; } return s.slice(i, k + 1); };
 
 // castle-comet: the rules for building a Keeper
-const C = new Function(`${line(cc, 'const STATN =')}\n${block(cc, 'const LIFEFORMS = {')}\n${block(cc, 'const ROLES = {')}\n${line(cc, 'const L1 =')}\n${block(cc, 'const FEATURES = {')}\n${between(cc, 'const FORGE = [', 'const GEAR =')}\n${block(cc, 'const DICE = {')}
+const C = new Function(`${line(cc, 'const STATN =')}\n${block(cc, 'const LIFEFORMS = {')}\n${block(cc, 'const ROLES = {')}\n${line(cc, 'const L1 =')}
+${line(cc, 'const L3 =')}\n${block(cc, 'const FEATURES = {')}\n${between(cc, 'const FORGE = [', 'const GEAR =')}\n${block(cc, 'const DICE = {')}
 let S = { hero: {} };
 ${fnAt(cc, 'heroStats')}
 ${line(cc, 'const abilityOf =')}
-return { STATN, LIFEFORMS, ROLES, L1, FEATURES, FORGE, DICE, heroStats, abilityOf };`)();
+return { STATN, LIFEFORMS, ROLES, L1, L3, FEATURES, FORGE, DICE, heroStats, abilityOf };`)();
 // world-intro: narration only (the paintings are baked by make_scene_art.mjs)
 const scText = [...between(wi, 'const SC=[', 'let at=-1').matchAll(/\{ t:("(?:[^"\\]|\\.)*")/g)].map(m => JSON.parse(m[1]));
 const scTitle = between(wi, 'const SC=[', 'let at=-1').split('\n { t:').map(s => /title:true/.test(s)).slice(1);
@@ -44,7 +45,8 @@ const data = {
   lifeforms: Object.fromEntries(Object.entries(C.LIFEFORMS).map(([k, v]) => [k, { text: v.t, line: v.line, bonus: bonus(v.b), bonusText: P.LIFEFORMS[k].b, colors: P.LF_COLORS[k] }])),
   roles: Object.fromEntries(Object.entries(C.ROLES).map(([k, v]) => [k, { text: v.t, life: v.life, bonus: bonus(v.b), damage: v.dmg || 0, main: v.main, hue: v.hue, bonusText: P.ROLE_BONUS[k], introTitle: P.INTRO_TITLE[k][0], introPlace: P.INTRO_TITLE[k][1],
     starterWeapon: C.FORGE.find(g => g.slot === 'weapon' && g.roles.includes(k)).id,
-    focuses: Object.fromEntries(Object.entries(C.L1[k]).map(([f, list]) => [f, list.map(a => ({ name: a.name, text: a.t }))])) }])),
+    focuses: Object.fromEntries(Object.entries(C.L1[k]).map(([f, list]) => [f, list.map(a => ({ name: a.name, text: a.t }))])),
+    focuses3: Object.fromEntries(Object.entries(C.L3[k]).map(([f, list]) => [f, list.map(a => ({ name: a.name, text: a.t }))])) }])),
   features: Object.fromEntries(Object.entries(C.FEATURES).map(([k, v]) => [k, { action: v[0], text: v[1] }])),
   forge: C.FORGE.map(g => ({ id: g.id, name: g.name, slot: g.slot })),
   dice: Object.fromEntries(Object.entries(C.DICE).map(([part, opts]) => [part, Object.fromEntries(Object.entries(opts).map(([k, o]) => [k, { label: o[0], color: typeof o[1] === 'string' ? o[1] : null, price: o[o.length - 1] }]))])),

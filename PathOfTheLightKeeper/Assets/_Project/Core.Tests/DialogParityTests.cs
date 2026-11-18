@@ -38,7 +38,7 @@ namespace LightKeeper.Core.Tests
             foreach (var t in new[] { "narrator", "bruxanna", "kitchen", "wexler", "shnee", "faux", "you", "past", "boutique", "treywind", "georgia", "tata", "meya", "sloan" })
                 Assert.AreEqual(true, data.Trees.ContainsKey(t), t);
             Assert.AreEqual(12, data.Node("wexler", "start").Answers.First(a => a.Check > 0).Check);
-            Assert.AreEqual("cecil", data.Node("treywind", "start").Pre.Go);
+            Assert.AreEqual("wake", data.Node("treywind", "start").Pre.Go);
             Assert.AreEqual(5, data.LifeformLines.Count);
         }
 
@@ -77,6 +77,7 @@ namespace LightKeeper.Core.Tests
                 var st = D(w["state"]); var hero = D(st["hero"]);
                 var state = new DialogState { Style = st["style"] as string, Name = (string)hero["name"], Role = (string)hero["role"], Lifeform = (string)hero["lf"] };
                 if ((bool)st["farluckDone"]) state.Flags.Add("farluckDone");
+                if (st.ContainsKey("caveDone") && (bool)st["caveDone"]) state.Flags.Add("caveDone");
                 state.Dishes.AddRange(Strs(st["dishes"]));
                 int charm = I(w["charm"]);
                 var r = new DialogRunner(data, state, new Mulberry32Dice(seed), () => charm);

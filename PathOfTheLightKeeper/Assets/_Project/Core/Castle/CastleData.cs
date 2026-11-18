@@ -10,6 +10,8 @@ namespace LightKeeper.Core.Castle
     public sealed class RoomInfo
     {
         public string Id, Name, Who, Talk, Text, Game, Needs;
+        /// <summary>What a not-yet-open room says when you try its door (the Training Ground before the Creek Caves).</summary>
+        public string Locked;
         public bool Section;
         /// <summary>What building it takes, in the prototype's order (it shows the costs in that order).</summary>
         public List<KeyValuePair<string, int>> Cost = new List<KeyValuePair<string, int>>();
@@ -113,7 +115,7 @@ namespace LightKeeper.Core.Castle
             foreach (var kv in D(root["perks"])) d.Perks[kv.Key] = (string)kv.Value;
             d.Rooms = L(root["rooms"]).Select(D).Select(r => new RoomInfo
             {
-                Id = S(r, "id"), Name = S(r, "name"), Who = S(r, "who"), Talk = S(r, "talk"), Text = S(r, "text"), Game = S(r, "game"), Needs = S(r, "needs"),
+                Id = S(r, "id"), Name = S(r, "name"), Who = S(r, "who"), Talk = S(r, "talk"), Text = S(r, "text"), Game = S(r, "game"), Needs = S(r, "needs"), Locked = S(r, "locked"),
                 Section = B(r, "section"), Cost = Counts(r, "cost"),
             }).ToList();
             d.Sections = D(root["sections"]).Select(kv => { var s = D(kv.Value); return new SectionInfo { Key = kv.Key, Name = S(s, "name"), Who = S(s, "who"), Talk = S(s, "talk"), Text = S(s, "text"), Cost = Counts(s, "cost") }; }).ToList();

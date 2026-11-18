@@ -313,7 +313,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
 | Rotfang (boss with Screech and a summon) | a new unit type | Core: a boss unit with scripted moves |
 | Level 2 after Rotfang, level 3 after the Creek Caves | the battle's level-1 override grows | HeroBuild + the Farluck mode |
 | The cave Fear meter (0 to 10, rises over time, penalties on all rolls, battle effects, ways to lower it) | a meter and darkening in the adventure; the penalty passed into the cave fights | FarluckAdventure state, Bout: a roll modifier and +1 to hit for foes |
-| Treywind and the Training Ground wait until after the Creek Caves | castle-comet.html: Training Ground not built at the start; Treywind out of the wake-up | CastleState, the dialog data, the hall |
+| Treywind and the Training Ground wait until after the Creek Caves (**done Nov 18**) | castle-comet.html: rubble until `S.caveDone`; Treywind wakes and thanks you, then teaches the level 3 ability (`showTeach`, L3 from hex-3v3.html) | CastleState.caveDone, the dialog data, the hub's teach panel, GameSave.ability3 |
 | Cecil's Charm as a Ready item | a battle item | Core item effect |
 
 ## Decisions (N8, Nov 18)

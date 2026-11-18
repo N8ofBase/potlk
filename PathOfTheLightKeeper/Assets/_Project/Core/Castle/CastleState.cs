@@ -44,6 +44,11 @@ namespace LightKeeper.Core.Castle
         public int returnShards;
         public List<string> anchors = new List<string>();
         public bool farluckDone, trained, trainWon, firstMeal, started;
+        /// <summary>Farluck Farm's quest is finished (steps 4 to 11), and the Creek Caves (mission 2) are done: Treywind wakes and the Training Ground opens.</summary>
+        public bool farluckQuestDone, caveDone;
+
+        /// <summary>An old save keeps the Training Ground only after the Creek Caves (N8, Nov 18).</summary>
+        public void Tidy() { if (!caveDone) built.Remove("training"); }
 
         static int Get(List<Count> l, string k) { foreach (var c in l) if (c.k == k) return c.n; return 0; }
         static void Set(List<Count> l, string k, int n) { foreach (var c in l) if (c.k == k) { c.n = n; return; } l.Add(new Count { k = k, n = n }); }
@@ -62,7 +67,7 @@ namespace LightKeeper.Core.Castle
         public void SetSalvage(string id, int n) => Set(salvage, id, n);
         public string SectionOn(string plot) => sections.FirstOrDefault(p => p.k == plot)?.v;
 
-        /// <summary>A new castle: the prototype's START (Barracks, Scrap Yard and Training Ground built, 3 buckets, day 1).</summary>
+        /// <summary>A new castle: the prototype's START (Barracks and Scrap Yard built, 3 buckets, day 1). The Training Ground opens after the Creek Caves.</summary>
         public static CastleState New(CastleData d) => new CastleState { built = d.StartBuilt.ToList(), started = true };
     }
 
@@ -196,12 +201,14 @@ namespace LightKeeper.Core.Castle
         }
 
         /// <summary>nextStep(): the one-line nudge in the castle's side panel.</summary>
-        public string NextStep(bool onTrip = false)
+        public string NextStep(bool onTrip = false, bool learnedLevel3 = false)
         {
-            if (!S.farluckDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : "Farluck Farm needs help. Talk to Wexler in the Courtyard. Treywind's Training Ground is open if you want practice first.";
+            if (!S.farluckDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : "Farluck Farm needs help. Talk to Wexler in the Courtyard.";
             if (!S.IsBuilt("farm")) return CanAfford(Room("farm").Cost) ? "You have enough to build the Farm. Walk to its plot and open the doors." : "Salvage in the Scrap Yard with Shnee, then build the Farm (4 Stone, 2 Wood).";
             if (!S.IsBuilt("kitchen")) return CanAfford(Room("kitchen").Cost) ? "Build the Kitchen next to the Farm." : "Keep salvaging and farming, then build the Kitchen (3 Stone, 3 Wood, 1 Tar Oil).";
-            return "Choose which sections to build on the open plots. Cook Cecil's Char Bean Soup in the Kitchen, and practice with Treywind any time.";
+            if (S.farluckQuestDone && !S.caveDone) return "The creek is still dry. Go back down to Farluck Farm and follow the creek bed up to the caves.";
+            if (S.caveDone && !learnedLevel3) return "Treywind is awake! Find them at the Training Ground to learn your level 3 ability.";
+            return "Choose which sections to build on the open plots. Cook Cecil's Char Bean Soup in the Kitchen" + (S.caveDone ? ", and practice with Treywind any time." : ".");
         }
 
         /// <summary>The plans on the Barracks table: each corridor's status (secState and the CORRIDORS lambdas).</summary>
@@ -216,7 +223,7 @@ namespace LightKeeper.Core.Castle
                 case "Kitchen": return S.IsBuilt("kitchen") ? "Built" : "After the Farm";
                 case "Tavern": return Sec("tavern");
                 case "Forge": return Sec("forge");
-                case "Training Ground": return S.IsBuilt("training") ? "Built" : "After the Kitchen";
+                case "Training Ground": return S.IsBuilt("training") ? "Built" : "After the Creek Caves";
                 case "Mystic": return Sec("mystic");
                 case "Spiritual": return Sec("spiritual");
                 case "Mission Map": return "With missions";

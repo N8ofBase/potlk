@@ -44,7 +44,7 @@ namespace LightKeeper.Core.Tests
             Assert.AreEqual(5, data.Sections.Count);
             Assert.AreEqual(5, data.Recipes.Count);
             Assert.AreEqual(12, data.PlotCount, "4 stream plots, 8 in the field"); Assert.AreEqual(4, data.FarmCellLevels.Count(l => l == 1), "4 plots at Farm level 1");
-            CollectionAssert.AreEquivalent(new[] { "barracks", "scrap", "training" }, data.StartBuilt);
+            CollectionAssert.AreEquivalent(new[] { "barracks", "scrap" }, data.StartBuilt);
             Assert.AreEqual(4, data.RoomInfo("farm").Cost.First(c => c.Key == "stone").Value);
             Assert.AreEqual("farm", data.RoomInfo("kitchen").Needs);
             Assert.IsTrue(data.Forge.Any(g => g.Id == "clotharmor" && g.Roles.Count == 5));
