@@ -83,5 +83,80 @@ namespace LightKeeper.PlayModeTests
             }
             finally { GameSave.Delete(); GameSave.PathOverride = null; FarluckView.Trip = null; SparringBattle.Farluck = false; SparringBattle.ReturnScene = null; SparringBattle.Lead = null; }
         }
+
+        /// <summary>
+        /// A return trip partway through Cecil's story: land at his hearth at dusk, go round the back to the garden, defend
+        /// it (called won with some sprouts nibbled), and go home by the hearth. The harvest and the story flags come home.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator ReturnTripToTheGarden()
+        {
+            GameSave.PathOverride = Path.Combine(Application.temporaryCachePath, "farluck-garden-playtest.json");
+            GameSave.Delete();
+            var save = new GameSave { phase = GameSave.Castle, heroName = "Tamsin", lifeform = "Lizerus", role = "Brawler", style = "Shy" };
+            var c = save.castle; c.started = true; c.built.AddRange(new[] { "barracks", "scrap" }); c.farluckDone = true; c.returnShards = 1; c.anchors.Add("farluck-hearth");
+            foreach (var f in new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "bucketA", "bucketB", "wellWon", "hauled", "carried", "souped", "salved", "maple", "snarp", "story", "dusk" })
+                c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = f, n = 1 });
+            c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = "water", n = 2 }); c.farluckKept.Add(new LightKeeper.Core.Castle.Count { k = "Bucket", n = 2 });
+            save.Save();
+            try
+            {
+                SceneManager.LoadScene("CastleComet");
+                yield return null; yield return null;
+                Object.FindAnyObjectByType<CastleHub>().StartFarluck(true);
+                yield return WaitForScene(FarluckView.SceneName);
+                var view = Object.FindAnyObjectByType<FarluckView>(); var a = view.Adv;
+                Assert.AreEqual("yard", a.Scene.Id); Assert.AreEqual(2, a.PackCount("Bucket"), "Cecil's buckets waited at the farm");
+                Assert.IsTrue(a.Visible.Any(h => h.Id == "garden"), "the garden path shows at dusk");
+                void Do(string verb, string spot) { view.SetVerb(verb); view.ClickSpot(a.Scene.HotSpot(spot)); view.Arrive(); }
+                Do("Walk", "garden"); Assert.AreEqual("garden", a.Scene.Id);
+                Assert.AreEqual("farluck-garden", view.PaintingName());
+                Do("Use", "plots");
+                yield return WaitForScene("Sparring3v3_Prototype");
+                var battle = Object.FindAnyObjectByType<SparringBattle>();
+                for (int f = 0; f < 30 && battle.Flow == null; f++) yield return null;
+                Assert.AreEqual("garden", battle.Fight.Kind); Assert.AreEqual(4, battle.Fight.Plots.Count);
+                SparringBattle.LastWinner = "A"; SparringBattle.LastPlots = new[] { 3, 2, 1, 3 };
+                SceneManager.LoadScene(SparringBattle.ReturnScene);
+                yield return WaitForScene(FarluckView.SceneName);
+                view = Object.FindAnyObjectByType<FarluckView>(); a = view.Adv;
+                Assert.IsTrue(a.Flags.Contains("garden"));
+                Assert.AreEqual(5, a.PackCount("Char Bean")); Assert.AreEqual(4, a.PackCount("Jeewa"));
+                Assert.AreEqual("farluck-garden-garden", view.PaintingName());
+                Do("Walk", "west"); Do("Use", "house"); view.Answer(0);  // home by the hearth
+                yield return WaitForScene("CastleComet");
+                var cc = GameSave.Load().castle;
+                Assert.IsTrue(cc.farluckFlags.Any(f => f.k == "garden"), "the story so far is saved");
+                Assert.AreEqual(2, cc.farluckKept.First(f => f.k == "Bucket").n, "the buckets stay at the farm");
+                Assert.AreEqual(5, cc.Crop("charbean"), "the harvest came home");
+                yield return new WaitForSeconds(.3f);
+            }
+            finally { GameSave.Delete(); GameSave.PathOverride = null; FarluckView.Trip = null; SparringBattle.Farluck = false; SparringBattle.ReturnScene = null; SparringBattle.Lead = null; SparringBattle.LastPlots = null; SparringBattle.LastWinner = null; }
+        }
+
+        /// <summary>Rotfang in the real battle scene, the computer playing your side too (Watch), to the end: no errors, its helpers get figures.</summary>
+        [UnityTest]
+        public IEnumerator RotfangFightPlaysToTheEnd()
+        {
+            SparringBattle.Farluck = true; SparringBattle.FarluckKind = "rotfang";
+            SparringBattle.Lead = new SparringBattle.TeamPick("Sapien", "Champion", "", 0); SparringBattle.LastWinner = null;
+            float scale = Time.timeScale;
+            try
+            {
+                SceneManager.LoadScene("Sparring3v3_Prototype");
+                yield return WaitForScene("Sparring3v3_Prototype");
+                var battle = Object.FindAnyObjectByType<SparringBattle>();
+                for (int f = 0; f < 30 && battle.Flow == null; f++) yield return null;
+                Assert.AreEqual("Rotfang", battle.Fight.Boss.Name); Assert.AreEqual(20, battle.Fight.Boss.Max);
+                battle.watch = true; Time.timeScale = 20;
+                float until = Time.realtimeSinceStartup + 90;
+                while (SparringBattle.LastWinner == null && Time.realtimeSinceStartup < until) yield return null;   // the end banner sets it
+                Assert.IsTrue(battle.Flow.Over, "the fight ended");
+                Assert.AreEqual(battle.Fight.Won ? "A" : "B", SparringBattle.LastWinner);
+                Assert.IsTrue(battle.Flow.B.Log.Any(l => l.Text.StartsWith("Screech!")) || battle.Flow.B.Round < 2, "Rotfang screeches from round 2");
+                yield return new WaitForSecondsRealtime(.2f);
+            }
+            finally { Time.timeScale = scale; SparringBattle.Farluck = false; SparringBattle.FarluckKind = "shed"; SparringBattle.Lead = null; SparringBattle.LastWinner = null; }
+        }
     }
 }

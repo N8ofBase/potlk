@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c40b25ffaeff9c146ba295aaff0975ae
+guid: 09bcc1c6168d08641b33834403164419
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5808099595154835056
-    second: farluck-spring-clean_0
+      213: 7891821220428691920
+    second: farluck-creek-thread2-rotfang_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: farluck-spring-clean_0
+      name: farluck-creek-thread2-rotfang_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 099b4bad03c756fa0800000000000000
-      internalID: -5808099595154835056
+      spriteID: 0d9ba8a5691658d60800000000000000
+      internalID: 7891821220428691920
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      farluck-spring-clean_0: -5808099595154835056
+      farluck-creek-thread2-rotfang_0: 7891821220428691920
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

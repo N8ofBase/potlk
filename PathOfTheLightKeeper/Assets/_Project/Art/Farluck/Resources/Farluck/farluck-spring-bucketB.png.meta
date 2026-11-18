@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 037b862d9ae3ed54c84155203d20e90b
+guid: dc8b1b28884a6ff42b16ee4749dac40b
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 1621871112238514673
-    second: farluck-creek-quiet_0
+      213: 2836309389896155423
+    second: farluck-spring-bucketB_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: farluck-creek-quiet_0
+      name: farluck-spring-bucketB_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1f1c17cfe2b028610800000000000000
-      internalID: 1621871112238514673
+      spriteID: f118dd9dc589c5720800000000000000
+      internalID: 2836309389896155423
       vertices: []
       indices: 
       edges: []
@@ -150,7 +150,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      farluck-creek-quiet_0: 1621871112238514673
+      farluck-spring-bucketB_0: 2836309389896155423
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

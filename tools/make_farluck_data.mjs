@@ -129,10 +129,12 @@ try {
       const r = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
       fs.writeFileSync(path.join(artDir, name + '.png'), Buffer.from(r.data, 'base64')); console.log('baked ' + name);
     };
-    const scenes = [['farluck-clearing', 'clearing', {}], ['farluck-clearing-taken', 'clearing', { thread: 1 }], ['farluck-lane', 'lane', {}], ['farluck-yard', 'yard', {}], ['farluck-yard-cleared', 'yard', { met: 1, cleared: 1 }],
-      ['farluck-orchard', 'orchard', {}], ['farluck-spring', 'spring', {}], ['farluck-spring-clean', 'spring', { bucketB: 1, rotfang: 1 }],
-      ['farluck-kitchen', 'kitchen', {}], ['farluck-kitchen-dusk', 'kitchen', { souped: 1, dusk: 1 }], ['farluck-garden', 'garden', {}], ['farluck-garden-saved', 'garden', { garden: 1 }],
-      ['farluck-creek', 'creek', {}], ['farluck-creek-quiet', 'creek', { thread2: 1, rotfang: 1 }]];
+    const scenes = [['farluck-clearing', 'clearing', {}], ['farluck-clearing-taken', 'clearing', { thread: 1 }], ['farluck-lane', 'lane', {}], ['farluck-yard', 'yard', {}], ['farluck-yard-cleared', 'yard', { met: 1, cleared: 1 }]];
+    // steps 4 to 11: every mix of the flags a scene's drawing changes with, named farluck-<scene>-<flag>-<flag>
+    // (FarluckView.PaintFlags lists the same flags in the same order)
+    const PAINT = { orchard: ['bucketA', 'maple'], spring: ['bucketB', 'rotfang'], kitchen: ['souped', 'dusk'], garden: ['garden'], creek: ['thread2', 'rotfang'] };
+    for (const [id, fl] of Object.entries(PAINT))
+      for (let m = 0; m < 1 << fl.length; m++) { const on = fl.filter((_, i) => m >> i & 1); scenes.push(['farluck-' + id + on.map(f => '-' + f).join(''), id, Object.fromEntries(on.map(f => [f, 1]))]); }
     for (const [name, id, flags] of scenes) {
       const svg = await evaluate(`sceneArt(${JSON.stringify(id)}, ${JSON.stringify(flags)})`);
       await shot(name, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="1920" height="1080" style="display:block">${svg}</svg>`, 1920, 1080, false);

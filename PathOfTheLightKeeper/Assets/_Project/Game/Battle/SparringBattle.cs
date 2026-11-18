@@ -53,10 +53,14 @@ namespace LightKeeper.Game.Battle
         /// <summary>Set by the castle: the end banner offers a way back to this scene.</summary>
         public static string ReturnScene;
         /// <summary>
-        /// Set by Farluck Farm: the seed shed fight (farluck-battle.html). Your Keeper alone at level 1 with one ability,
-        /// against three plague gremlins (6 Life, Defense 9, claws, Speed 1, no abilities) on the classic Sparring Field.
+        /// Set by Farluck Farm: one of its fights (farluck-battle.html, Core/Battle/FarluckFight): your Keeper alone at
+        /// level 1 with one ability, on the classic Sparring Field. <see cref="FarluckKind"/> picks shed, well, garden or rotfang.
         /// </summary>
         public static bool Farluck;
+        public static string FarluckKind = "shed", FarluckName;
+        /// <summary>The garden's sprouts left on each plot when the fight ended (for Farluck Farm's harvest).</summary>
+        public static int[] LastPlots;
+        public FarluckFight Fight { get; private set; }
         /// <summary>Who won the last bout here (A is your team), for the castle.</summary>
         public static string LastWinner;
 
@@ -118,14 +122,15 @@ namespace LightKeeper.Game.Battle
             mine = (Lead != null ? new[] { Lead }.Concat(yourTeam.Skip(1)) : yourTeam).Select(Spec).ToList();
             if (rivals == null || newRivals) rivals = BattleFlow.RandomRivals(rules, dice);
             var bout = new Bout(rules, map.Grid, dice);
-            gremlins.Clear();
-            if (Farluck) SetUpShed(bout, mine[0]);
+            gremlins.Clear(); Fight = null;
+            if (Farluck) { Fight = new FarluckFight(rules, bout, mine[0], FarluckKind, FarluckName); foreach (var g in Fight.Gremlins) gremlins.Add(g); }
             else
             {
                 bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
                 bout.AddTeam("B", rivals, map.Map.Starts(false).ToList(), "Rival");
             }
             Flow = new BattleFlow(bout);
+            if (Fight != null) { var fight = Fight; Flow.CustomStep = u => fight.Step(u, Flow.Cpu); }
             rolls.Clear(); faceLeft.Clear(); tray = null;
             bout.Rolled += r => rolls.Add(r);
 
@@ -167,25 +172,6 @@ namespace LightKeeper.Game.Battle
         readonly HashSet<Unit> gremlins = new HashSet<Unit>();
         static Sprite gremlinSprite;
 
-        void SetUpShed(Bout bout, KeeperSpec me)
-        {
-            var you = bout.AddTeam("A", new List<KeeperSpec> { me }, new List<Hex> { new Hex(3, 5) }, "Your")[0];
-            var R = rules.Roles[me.Role];
-            you.Abilities = new[] { you.Abilities[0] }; you.Cooldown = new[] { 0 }; you.St[me.Level2] -= 1; you.Life = you.Max = R.Life;   // level 1
-            you.Name = "You (" + me.Role + ")";
-            var W = rules.Roles["Whisper"];
-            var g = new KeeperSpec("Melkin", "Whisper", W.Branches[0], 0, 0, W.Main);
-            var list = bout.AddTeam("B", new List<KeeperSpec> { g, g, g }, new List<Hex> { new Hex(10, 3), new Hex(11, 5), new Hex(10, 7) }, "Rival");
-            for (int i = 0; i < list.Count; i++)
-            {   // plague gremlin: small, quick, weak
-                var u = list[i];
-                u.Abilities = new AbilityData[0]; u.Cooldown = new int[0]; u.Life = u.Max = 6; u.Def = 9;
-                u.St = new StatBlock { P = 0, E = 0, S = 1, C = 0 }; u.Main = Stat.P; u.Weapon = "Claws"; u.WeaponRange = 1; u.RoleDamage = 0; u.Color = "#b3261e";
-                u.Name = "Plague Gremlin " + (i + 1);
-                gremlins.Add(u);
-            }
-        }
-
         /// <summary>The plague gremlin, baked from farluck-adventure.html's gremlinArt (drawn at 0.78 on the board, feet at 15% up).</summary>
         static Sprite GremlinSprite()
         {
@@ -201,7 +187,9 @@ namespace LightKeeper.Game.Battle
             var go = new GameObject(u.Name);
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
+            if (Fight != null && Fight.Gremlins.Contains(u)) gremlins.Add(u);   // reinforcements and Rotfang's helpers
             sr.sprite = gremlins.Contains(u) ? GremlinSprite() : KeeperArt.Get(u.Spec);
+            if (Fight != null && u == Fight.Boss) go.transform.localScale = Vector3.one * 1.5f;   // Rotfang: a very big gremlin
             faceLeft[u] = u.Team != "A"; // the teams start facing each other
             figures[u] = sr;
             drawnAt[u] = Foot(u.Pos);
@@ -235,12 +223,13 @@ namespace LightKeeper.Game.Battle
                 if (Flow.Over)
                 {
                     Refresh(); var r = Flow.Result(); LastWinner = Flow.B.Winner;
-                    if (Farluck)
+                    if (Fight != null)
                     {
-                        bool won = Flow.B.Winner == "A";
-                        r = won ? ("The gremlins scatter!", $"Their fear melts away, and they scurry off into the fields, squeaking. {Flow.B.Round} rounds.")
-                                : ("Knocked out", $"The Castle Comet pulls you home. Your Pack stays behind by the shed. {Flow.B.Round} rounds.");
-                        Hud.SetBackLabel(won ? "Back to the farm" : "Wake on the Comet");
+                        bool won = Fight.Won; var w = Fight.Says;
+                        LastWinner = won ? "A" : "B"; LastPlots = Fight.Kind == "garden" ? Fight.Plots.Select(p => p.Left).ToArray() : null;
+                        string extra = Fight.Kind == "garden" && won ? $" {Fight.PlotsLeft} of {Fight.Plots.Count * 3} sprouts are left." : "";
+                        r = won ? (w.Win, $"{w.WinText}{extra} {Flow.B.Round} rounds.") : ("Knocked out", $"{w.Lose} {Flow.B.Round} rounds.");
+                        Hud.SetBackLabel(won ? w.Back : "Wake on the Comet");
                     }
                     Hud.ShowBanner(r.title, r.text); yield break;
                 }
@@ -293,8 +282,11 @@ namespace LightKeeper.Game.Battle
         }
 
         /// <summary>After an action: the words over the actor, walking or hopping, Life numbers, and Keepers who give up.</summary>
+        void SpawnNew() { foreach (var u in Flow.B.Units) if (!figures.ContainsKey(u)) Spawn(u); }
+
         IEnumerator Show(Dictionary<Unit, int> before)
         {
+            SpawnNew();
             var actor = Flow.Current ?? Flow.B.Log.LastOrDefault(e => e.Unit != null)?.Unit;
             var lines = NewLines();
             var path = Flow.LastPath;
@@ -310,7 +302,7 @@ namespace LightKeeper.Game.Battle
             if (lines.Count > 0) Caption(actor, lines);
             foreach (var u in Flow.B.Units)
             {
-                int d = u.Life - before[u];
+                int d = before.TryGetValue(u, out var was) ? u.Life - was : 0;
                 if (d < 0) Hud.Float(ToScreen(drawnAt[u] + new Vector2(0, -66)), d.ToString(), RoleLook.Hex("#a8321a"));
                 else if (d > 0) Hud.Float(ToScreen(drawnAt[u] + new Vector2(0, -66)), "+" + d, RoleLook.Hex("#2b5f82"));
             }
@@ -527,8 +519,16 @@ namespace LightKeeper.Game.Battle
         {
             if (Flow == null) return;
             var B = Flow.B; var cur = B.Current; bool over = B.Over;
+            SpawnNew();
             var (targets, lit) = Flow.Targets();
             var U = new SvgPainter(); var O = new SvgPainter();
+            if (Fight != null)
+                foreach (var p in Fight.Plots)
+                {   // the garden's plots: soil, a green edge, and a sprout for each one left
+                    var c = Foot(p.At);
+                    U.Shape(HexPts(c.x, c.y, PrototypeMapView.HS - 4), SvgPainter.Hex(p.Left > 0 ? "#5a3e26" : "#2a1a10", .33f), SvgPainter.Hex(p.Left > 0 ? "#8fc274" : "#6a5a3a"), 3);
+                    for (int k = 0; k < p.Left; k++) U.Ellipse(c.x - 8 + k * 8, c.y - 3, 2.5f, 7, SvgPainter.Hex("#8fc274"), SvgPainter.Hex("#1d3a14"), 1);
+                }
 
             if (lit != null)
                 foreach (var h in lit)

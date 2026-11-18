@@ -66,7 +66,8 @@ namespace LightKeeper.Game.Farluck
             Data = FarluckData.FromJson(farluckJson.text);
             save = GameSave.Load();
             dice = new Mulberry32Dice(diceSeed != 0 ? diceSeed : (Environment.TickCount ^ Guid.NewGuid().GetHashCode()) | 1);
-            if (Trip == null) Trip = new FarluckAdventure(Data, save.style, Math.Max(0, save.castle.returnShards), StartAtHearth);
+            if (Trip == null) Trip = new FarluckAdventure(Data, save.style, Math.Max(0, save.castle.returnShards), StartAtHearth, save.lifeform, save.role,
+                save.castle.farluckFlags.Select(c => new KeyValuePair<string, int>(c.k, c.n)), save.castle.farluckKept.Select(c => new KeyValuePair<string, int>(c.k, c.n)), dice);
             Finished = null; leaving = false;
             BuildUi();
             heroPos = new Vector2(Trip.HeroX, Trip.HeroY); drawnScene = null; saidSeen = 0;
@@ -74,7 +75,7 @@ namespace LightKeeper.Game.Farluck
             {   // back from the shed fight
                 bool won = SparringBattle.LastWinner == "A";
                 SparringBattle.ReturnScene = null; SparringBattle.Lead = null; SparringBattle.Farluck = false;
-                Trip.BattleClosed(won); heroPos = new Vector2(Trip.HeroX, Trip.HeroY);
+                Trip.BattleClosed(won, SparringBattle.LastPlots); SparringBattle.LastPlots = null; heroPos = new Vector2(Trip.HeroX, Trip.HeroY);
             }
             if (!string.IsNullOrEmpty(Note)) { toastQueue.Enqueue(("Return Shard", Note)); Note = null; }
             lastInput = Time.unscaledTime;
@@ -168,10 +169,20 @@ namespace LightKeeper.Game.Farluck
 
         IEnumerator Later(List<(string, string)> list) { foreach (var t in list) { yield return new WaitForSeconds(3.2f); toastQueue.Enqueue(t); } }
 
+        /// <summary>The flags each newer scene's drawing changes with (matches the art list in tools/make_farluck_data.mjs).</summary>
+        public static readonly Dictionary<string, string[]> PaintFlags = new Dictionary<string, string[]>
+        {
+            ["orchard"] = new[] { "bucketA", "maple" }, ["spring"] = new[] { "bucketB", "rotfang" }, ["kitchen"] = new[] { "souped", "dusk" },
+            ["garden"] = new[] { "garden" }, ["creek"] = new[] { "thread2", "rotfang" },
+        };
+
         public string PaintingName()
         {
             var a = Adv; var id = a.Scene.Id;
-            return "farluck-" + id + (id == "clearing" && a.Flags.Contains("thread") ? "-taken" : id == "yard" && a.Flags.Contains("cleared") ? "-cleared" : "");
+            if (id == "clearing") return "farluck-clearing" + (a.Flags.Contains("thread") ? "-taken" : "");
+            if (id == "yard") return "farluck-yard" + (a.Flags.Contains("cleared") ? "-cleared" : "");
+            // the newer scenes: farluck-<scene> plus each drawn flag that's set (tools/make_farluck_data.mjs bakes every mix)
+            return "farluck-" + id + string.Concat(PaintFlags.TryGetValue(id, out var fl) ? fl.Where(a.Flags.Contains).Select(f => "-" + f) : Enumerable.Empty<string>());
         }
 
         void DrawScene()
@@ -315,7 +326,7 @@ namespace LightKeeper.Game.Farluck
         public bool PackOpen => packWin != null;
         public void TogglePack() => OpenPack();
         /// <summary>Back from the shed fight without the battle scene (screenshots and tests).</summary>
-        public void BackFromFight(bool won) { StopAllCoroutines(); leaving = false; Adv.BattleClosed(won); heroPos = new Vector2(Adv.HeroX, Adv.HeroY); Refresh(); }
+        public void BackFromFight(bool won, int[] plots = null) { StopAllCoroutines(); leaving = false; Adv.BattleClosed(won, plots); heroPos = new Vector2(Adv.HeroX, Adv.HeroY); Refresh(); }
         public bool Leaving => leaving;
 
         void WalkTo(Vector2 p, Action arrive)
@@ -356,7 +367,8 @@ namespace LightKeeper.Game.Farluck
             leaving = true;
             yield return new WaitForSeconds(.9f);
             SparringBattle.Lead = new SparringBattle.TeamPick(save.lifeform, save.role, save.focus ?? "", save.skin) { pick1 = save.ability };
-            SparringBattle.Farluck = true; SparringBattle.ReturnScene = SceneName; SparringBattle.LastWinner = null;
+            SparringBattle.Farluck = true; SparringBattle.FarluckKind = Adv.FightKind; SparringBattle.FarluckName = null; SparringBattle.LastPlots = null;
+            SparringBattle.ReturnScene = SceneName; SparringBattle.LastWinner = null;
             if (Application.isPlaying) SceneManager.LoadScene("Sparring3v3_Prototype");
         }
 

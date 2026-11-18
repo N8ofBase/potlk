@@ -809,11 +809,33 @@ namespace LightKeeper.Game.Castle
         {
             S.farluckDone = true; S.tier = Math.Max(S.tier, 1);
             S.SetSeeds("gorgrain", S.Seeds("gorgrain") + r.Gorgrain); S.SetSeeds("charbean", S.Seeds("charbean") + r.Charbean);
+            if (r.Jeewa > 0) S.SetSeeds("jeewa", S.Seeds("jeewa") + r.Jeewa);
             for (int i = 0; i < r.Soups; i++) S.dishes.Add("Cecil's Char Bean Soup");
-            if (!S.recipes.Contains("soup")) S.recipes.Add("soup");
+            foreach (var k in r.Recipes.Append("soup")) if (!S.recipes.Contains(k)) S.recipes.Add(k);
             var card = "Cecil's recipe card: Char Bean Soup, the way his family makes it.";
             if (!Save.clues.Contains(card)) Save.clues.Add(card);
             return $"Cecil's thank-you gifts: {r.Gorgrain} Gorgrain seeds, {r.Charbean} Char Bean seeds, {r.Soups} bowls of his Char Bean Soup, and his recipe card.";
+        }
+
+        /// <summary>farluckProgress(d): the story flags ride along between trips; finishing the quest pays its rewards once; the Creek Caves wake Treywind.</summary>
+        string FarluckProgress(FarluckResult r)
+        {
+            if (r.Flags.Count > 0 || r.Kept.Count > 0)
+            {
+                S.farluckFlags = r.Flags.Select(kv => new Count { k = kv.Key, n = kv.Value }).ToList();
+                S.farluckKept = r.Kept.Select(kv => new Count { k = kv.Key, n = kv.Value }).ToList();
+                S.level = Math.Max(S.level, r.Flags.Where(kv => kv.Key == "level").Select(kv => kv.Value).DefaultIfEmpty(1).Max());
+            }
+            if (r.Has("caveDone") && !S.caveDone)
+            {
+                S.caveDone = true; if (!S.built.Contains("training")) S.built.Add("training");
+                var t = "Treywind is awake on the Comet, reborn as a Light Keeper. The Training Ground is open."; if (!Save.clues.Contains(t)) Save.clues.Add(t);
+                return " Back on the Comet, someone is waiting for you: Treywind is awake! The Training Ground is open.";
+            }
+            if (!r.Has("done") || S.farluckQuestDone) return "";
+            S.farluckQuestDone = true; S.tier = Math.Max(S.tier, 1); S.SetSeeds("jeewa", S.Seeds("jeewa") + 2);
+            var c = "The creek is still dry. It starts in the caves up the creek bed, where Treywind went."; if (!Save.clues.Contains(c)) Save.clues.Add(c);
+            return " Farluck Farm is safe: 2 Jeewa seeds and Grandmother's salve recipe come home with you.";
         }
 
         void BackFromFarluck(FarluckResult r)
@@ -829,13 +851,13 @@ namespace LightKeeper.Game.Castle
             foreach (var a in r.Anchors) if (!S.anchors.Contains(a)) S.anchors.Add(a);
             if (r.Type == "close")
             {
-                Keep(); ShowCourtyard();
+                FarluckProgress(r); Keep(); ShowCourtyard();
                 Box.ShowToast(r.Via == "shard" ? "Your Return Shard cracks, and the Comet pulls you home. Farluck Farm still needs you." : "Back on the Comet.");
                 return;
             }
             foreach (var c in r.Clues) if (!Save.clues.Contains(c)) Save.clues.Add(c);
             bool first = !S.farluckDone;
-            var msg = (r.Via == "hearth" ? "You step out of Cecil's hearth glow and onto the Comet. " : "Your Return Shard cracks, and the Comet pulls you home. ") + (first ? FarluckGifts(r) : "");
+            var msg = (r.Via == "hearth" ? "You step out of Cecil's hearth glow and onto the Comet. " : "Your Return Shard cracks, and the Comet pulls you home. ") + (first ? FarluckGifts(r) : "") + FarluckProgress(r);
             Keep(); ShowCourtyard();
             Box.ShowToast(msg.Trim());
             if (first) OpenTalk("bruxanna", "salvage1");

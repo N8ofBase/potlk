@@ -46,6 +46,10 @@ namespace LightKeeper.Core.Castle
         public bool farluckDone, trained, trainWon, firstMeal, started;
         /// <summary>Farluck Farm's quest is finished (steps 4 to 11), and the Creek Caves (mission 2) are done: Treywind wakes and the Training Ground opens.</summary>
         public bool farluckQuestDone, caveDone;
+        /// <summary>Farluck's story flags between trips (S.farluckFlags), and the farm's story things that wait there (buckets, herbs, the salve).</summary>
+        public List<Count> farluckFlags = new List<Count>(), farluckKept = new List<Count>();
+        /// <summary>Your Keeper's level from the story: 2 after Rotfang, 3 after the Creek Caves.</summary>
+        public int level = 1;
 
         /// <summary>An old save keeps the Training Ground only after the Creek Caves (N8, Nov 18).</summary>
         public void Tidy() { if (!caveDone) built.Remove("training"); }
