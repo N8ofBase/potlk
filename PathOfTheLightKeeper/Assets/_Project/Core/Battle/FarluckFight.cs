@@ -15,7 +15,8 @@ namespace LightKeeper.Core.Battle
     /// the nearest plot and nibbles it (1 sprout) when it gets there. You win once the plots last 4 rounds.</item>
     /// <item>rotfang: Rotfang (20 Life, Defense 12, a 2d6 Rotting Bite at +2 to hit that leaves you Plagued, 1 Life a
     /// turn for 3 turns; a Screech every third round from round 2, -1 to hit for a round). Below half Life it calls two
-    /// gremlins, once. The first time you drop below 10% Life, Cecil throws his salve: back to half your Life.</item>
+    /// gremlins, once. The first time you drop below 10% Life, Cecil throws his salve: back to half your Life. A Hardy Keeper rolls
+    /// D20 + 2 vs 12 to shake off the Plagued.</item>
     /// </list>
     /// The Creek Caves (mission 2) at level 2 (one ability, the level 2 stat, the Role's Life + its growth), with the cave's
     /// Fear on every roll: -1, -2 or -3 to yours at 3, 6 or 9, foes +1 to hit at 6; +1 every 3 rounds, +1 when a red cloak
@@ -380,7 +381,13 @@ namespace LightKeeper.Core.Battle
             foreach (var kv in lives)
             {
                 var x = kv.Key;
-                if (x.Alive && x.Life < kv.Value && x.Fx.Dot == null && !(Feature == "Hardy" && x.Team == "A")) { x.Fx.Dot = new Timed(1, 3); B.Say(u, new[] { $"The Rotting Bite leaves {x.Name} Plagued: 1 Life a turn for 3 turns." }); }
+                if (!(x.Alive && x.Life < kv.Value && x.Fx.Dot == null)) continue;
+                if (Feature == "Hardy" && x.Team == "A")
+                {   // Hardy: +2 to shake off the Plagued
+                    int r = B.Dice.Roll(20);
+                    if (r + 2 >= 12) { B.Say(u, new[] { $"Hardy: {x.Name} rolls D20 {r} + 2 = {r + 2} vs 12 and shakes off the Plagued." }); continue; }
+                }
+                { x.Fx.Dot = new Timed(1, 3); B.Say(u, new[] { $"The Rotting Bite leaves {x.Name} Plagued: 1 Life a turn for 3 turns." }); }
             }
             if (!called && u.Life < u.Max / 2.0)
             {

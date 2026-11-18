@@ -224,7 +224,7 @@ Lifeforms have no battle moves of their own. They shape a Hero's stats, size and
 | Perceptive | Weak Point: one hit that ignores cover and guard; you see every foe's Life and Defense, and spot hidden clues |
 | Lucky | Fate's Favor: reroll any one die; a natural 1 also rolls an Enhancement |
 | Gentle | Kind Hands: heal yourself or an ally 1d6, and -1 Fear |
-| Hardy | Tough: +4 Life, and Plagued and poison can't touch you |
+| Hardy | Tough: +4 Life, and +2 to shake off Plagued and poison (D20 + 2 vs 12 when it would land) |
 | Brave | Courage: -2 Fear and +1 to hit for 2 rounds |
 | Crafty | Snare: set a trap beside you that holds a foe for 1 round; +2 in the castle games, and a free dig reroll each visit |
 | Beast Friend | Critter Calm: the first gremlin or beast each fight skips its first turn |

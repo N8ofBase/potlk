@@ -573,7 +573,7 @@
   },
   "Hardy": {
    "action": "Tough",
-   "text": "+4 Life, and Plagued and poison can't touch you"
+   "text": "+4 Life, and +2 to shake off Plagued and poison"
   },
   "Brave": {
    "action": "Courage",
