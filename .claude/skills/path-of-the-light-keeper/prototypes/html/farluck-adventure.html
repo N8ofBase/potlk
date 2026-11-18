@@ -560,11 +560,13 @@ let fightKind="shed";
 const FIGHT_SAY={shed:"You pull the door open, and three plague gremlins burst out!",
   well:"You lower the bucket. Squeak. Squeak. Squeak! Gremlins pour out from under the oak roots!",
   garden:"You step between the rows. Red eyes blink in the dusk. Here they come!",
-  rotfang:"Rotfang wakes, huge and sour, and lumbers out of its nest!"};
+  rotfang:"Rotfang wakes, huge and sour, and lumbers out of its nest!",
+  nest:"Squeak! Rotfang's kin scramble out of the nest!",
+  cloaks:"The red cloaks turn from the seal. The air goes hot and heavy."};
 function startBattle(kind){
   busy=true; fightKind=kind||"shed";
   say(FIGHT_SAY[fightKind]);
-  const cfg={...(HERO&&HERO.role?HERO:{lf:$("selLf").value,role:$("selRole").value}),fight:fightKind};
+  const cfg={...(HERO&&HERO.role?HERO:{lf:$("selLf").value,role:$("selRole").value}),fight:fightKind,...(caveId()?{fear:flags.fear||0,level:flags.level||1,curse:!!flags.sigilCurse}:{})};
   setTimeout(()=>{ $("ovf").src="farluck-battle.html#"+encodeURIComponent(JSON.stringify(cfg)); $("ov").classList.add("on"); },900);
 }
 window.addEventListener("message",e=>{
@@ -575,6 +577,10 @@ window.addEventListener("message",e=>{
     load("clearing"); return say("Everything goes bright, and the Comet pulls you home... (In this mockup you land back at the stones instead. In the full game, your Pack stays by the seed shed for one trip back to get it.)");
   }
   if(!e.data.won) return;
+  if(fightKind==="nest"||fightKind==="cloaks"){ // the cave: Fear comes back from the fight, and the sigil's curse is spent
+    if(typeof e.data.fear==="number") flags.fear=e.data.fear; delete flags.sigilCurse;
+    if(fightKind==="nest"){ flags.nestWon=1; load("cave-nest",true); renderFear(); return say("The little gremlins flee squeaking into cracks too small to follow. The nest is clear."); }
+    flags.cloaksWon=1; load("cave-seal",true); renderFear(); say("The red cloaks fall to their knees. Their fire gutters out."); return cloakTalk(); }
   if(fightKind==="well"){ flags.wellWon=1; load("spring"); hero.x=hero.tx=470; hero.y=hero.ty=470; placeHero();
     return say("The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming."); }
   if(fightKind==="garden"){ flags.garden=1; const p=e.data.plots||[3,3,3,3], beans=p[0]+p[1], jeewa=p[2]+p[3];
@@ -619,9 +625,9 @@ function finishHome(how){
 function addPack(name,n){ pack[name]=(pack[name]||0)+n; buildBar(); }
 /* Cecil's buckets, the Mapleweed, the Snarp Root and the salve belong to the farm's story: they don't go home in the Pack,
    so they wait in the flags ("kept") and come back on the next trip. */
-const KEPT=["Bucket","Mapleweed","Snarp Root","Snarp Root Salve"];
+const KEPT=["Bucket","Mapleweed","Snarp Root","Snarp Root Salve","Cecil's Charm","Trey's lantern","Trey's note"];
 function tripFlags(){ const kept=Object.fromEntries(KEPT.filter(k=>pack[k]).map(k=>[k,pack[k]])); return Object.keys(kept).length?{...flags,kept}:{...flags}; }
-function startFlags(f){ if(!f) return; const {kept,...rest}=f; Object.assign(flags,rest); if(kept) for(const [k,n] of Object.entries(kept)) if(KEPT.includes(k)&&n>0) pack[k]=(pack[k]||0)+n; }
+function startFlags(f){ if(!f) return; const {kept,...rest}=f; Object.assign(flags,rest); TRIP_ONLY.forEach(k=>delete flags[k]); if(kept) for(const [k,n] of Object.entries(kept)) if(KEPT.includes(k)&&n>0) pack[k]=(pack[k]||0)+n; }
 function note(t){ if(!journal.includes(t)) journal.push(t); }
 let tt; function toast(t,s){ $("toastT").textContent=t; $("toastS").textContent=s; const el=$("toast"); el.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("show"),3000); }
 
@@ -632,7 +638,6 @@ let tt; function toast(t,s){ $("toastT").textContent=t; $("toastS").textContent=
    After Cecil's gifts: his bitten ankle and the lost buckets (the orchard path), the spring well and its gremlins, the
    carry home (a Speed check), soup and a salve in his kitchen, his story (Machiventa, the sphere, Treywind) and his
    grandmother's charm, the garden at dusk, Rotfang in the creek bed (level 2 after), and the creek still dry. */
-function check(k,dc){ const S=heroStats(), r=1+Math.floor(Math.random()*20), t=r+S.st[k]; return {pass:t>=dc, text:`${STATN[k]} check: D20 ${r} + ${S.st[k]} = ${t} vs ${dc}.`}; }
 function bucketArt(x,y){ return `<g transform="translate(${x} ${y})"><path d="M-14 -24 h28 l-4 24 h-20z" fill="#9a6a3a" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/><path d="M-13 -16 h26 M-12 -8 h24" stroke="#5a3a1e" stroke-width="2"/><path d="M-14 -24 Q0 -40 14 -24" stroke="#5a5a62" stroke-width="2" fill="none"/></g>`; }
 function brambles(x,y){ const r=rnd(x); let g=`<ellipse cx="${x}" cy="${y+18}" rx="90" ry="14" fill="#000" opacity=".2"/>`; for(let i=0;i<9;i++){ const a=x-70+i*17, h=40+r()*36; g+=`<path d="M${a} ${y+18} Q${a-14} ${y-h/2} ${a+6} ${y-h}" stroke="#3f4a24" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${a-6} ${y-h/2} l-6 -4 M${a+2} ${y-h*.7} l6 -3" stroke="#2a3018" stroke-width="2"/>`; }
   for(let i=0;i<14;i++) g+=`<circle cx="${x-80+r()*160}" cy="${y-40+r()*50}" r="${7+r()*7}" fill="${["#4f6a2c","#5a7a34","#3f5a24"][i%3]}" opacity=".95"/>`; return g; }
@@ -784,6 +789,8 @@ function cecilLater(){
       ["\"Buckets? Easy. Gremlins can't hide from me.\"","Smug"]],
       ()=>{ say("\"Past the orchard, by the old oak,\" Cecil says, rubbing his ankle. \"Mind the brambles.\""); note("Cecil's buckets are somewhere past the orchard, by the old oak. The spring well there still has water."); }); }
   if(flags.rotfang && !flags.done) return finale();
+  if(flags.caveDone&&!flags.toldCecil) return treyScene();
+  if(flags.caveDone) return say("\"Trey's lantern suits you,\" Cecil says softly. \"Keep it lit.\"");
   if(flags.done) return say("\"Go careful up that creek bed,\" Cecil says. \"And come back and tell me what you find.\"");
   if(flags.garden) return say("\"Rotfang,\" Cecil says. \"Big sour thing. It nests down the creek bed, past the spring well, and keeps the spring sour.\"");
   if(flags.dusk) return say("\"Listen,\" Cecil whispers. \"Squeaking, out back. The garden!\"");
@@ -837,6 +844,255 @@ function finale(){
       say("Cecil points up the creek bed. \"Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.\""); });
 }
 
+/* ---------- the Creek Caves: mission 2 (N8 2026-11-18, references/story/farluck-steps-4-11.md, "Mission 2") ----------
+   Follow the dry creek bed up into the hills (the creek's east path, after the finale), find the hidden gap in the
+   boulders where a red cloak slipped in, and walk the cave room by room. 14 chambers; the right way runs straight up the
+   middle (the old creek's water marks), with a west loop and an east loop. Unlit chambers show only a circle of light
+   around you: spots too far off can't be used until you walk closer. Glowmoss (the Drip Room) lights the next 4
+   chambers you enter; Trey's lantern lights them all. The Fear meter (0 to 10): +1 every 3 things you do in the caves
+   (every 5 with the lantern), +1 for each wrong turn and trap, +2 at the Fear sigil. At 3 your rolls are -1, at 6 -2,
+   at 9 -3 (and you can't see the warning signs of traps); at 10 the Comet pulls you back to Cecil's hearth. It eases
+   with Cecil's Charm (-2 once a trip), the glow crystals (-3 once a trip), a brave thought once you're Afraid (-1 once a
+   trip), and in fights. The trip ends at the Legion's seal: two red cloaks, a word with one of them, then home. */
+const CAVE={
+  gap:{name:"Boulder Gap",exits:{N:"fork",S:"out"},right:1,lit:1},
+  fork:{name:"Fork Hall",exits:{N:"twinA",W:"twinB",E:"drip",S:"gap"},right:1},
+  drip:{name:"The Drip Room",exits:{W:"fork",E:"nest",N:"squeeze"}},
+  nest:{name:"Gremlin Nest",exits:{W:"drip"}},
+  twinA:{name:"A twisting passage",exits:{N:"grotto",S:"fork"},right:1},
+  twinB:{name:"A twisting passage",exits:{N:"rockfall",E:"fork"}},
+  rockfall:{name:"The Rockfall",exits:{N:"ledge",S:"twinB"}},
+  ledge:{name:"Chasm Ledge",exits:{N:"ash",S:"rockfall"}},
+  ash:{name:"The Ash Slope",exits:{E:"hollow",S:"ledge"}},
+  grotto:{name:"Glow Grotto",exits:{N:"hollow",S:"twinA"},right:1,lit:1},
+  squeeze:{name:"The Squeeze",exits:{N:"sigil",S:"drip"}},
+  sigil:{name:"The Sigil Wall",exits:{W:"hollow",S:"squeeze"}},
+  hollow:{name:"Trey's Hollow",exits:{N:"seal",W:"ash",E:"sigil",S:"grotto"},right:1},
+  seal:{name:"The Seal Chamber",exits:{S:"hollow"},right:1,lit:1},
+};
+const TRIP_ONLY=["fear","fs","moss","lit","rested","charmUsed","brave"]; // the cave's Fear and light last one trip
+const DIR_NAME={N:"the tunnel ahead",S:"the way back",W:"the west passage",E:"the east passage"};
+const EXIT_SPOT={W:{shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,465]},E:{shape:`<rect x="910" y="300" width="50" height="230" fill="transparent"/>`,stand:[920,465]},
+  N:{shape:`<rect x="420" y="200" width="120" height="150" fill="transparent"/>`,stand:[480,415]},S:{shape:`<rect x="400" y="500" width="160" height="40" fill="transparent"/>`,stand:[480,512]}};
+const ARRIVE={N:[480,505],S:[480,415],E:[70,465],W:[890,465]}; // where you land after walking that way
+const caveId=()=>scene&&scene.key.startsWith("cave-")?scene.key.slice(5):null;
+const caveLit=()=>!!(flags.lit||flags.lantern);
+const fearPen=()=>(flags.fear||0)>=9?3:(flags.fear||0)>=6?2:(flags.fear||0)>=3?1:0;
+const FEAR_STATE=f=>f>=10?"Overwhelmed":f>=9?"Panicked":f>=6?"Afraid":f>=3?"Uneasy":"Calm";
+const BRAVE={Serious:"One step, then the next.",Silly:"If I sing, the dark has to listen.",Shy:"(Breathe. I'm braver than I was.)",Smug:"The dark should be scared of me."};
+function renderFear(){ let b=$("fearBox"); const on=!!caveId(); if(!b){ b=document.createElement("span"); b.id="fearBox"; b.style.cssText="display:block;font-size:13px;color:#ffb08a"; document.querySelector(".plateTop").appendChild(b); }
+  b.hidden=!on; if(on){ const f=flags.fear||0; b.textContent=`Fear ${f} · ${FEAR_STATE(f)}${fearPen()?` (-${fearPen()} to your rolls)`:""}`; }
+  const s=$("svg"); if(s) s.style.filter=on&&flags.fear?`brightness(${1-.05*(flags.fear||0)})`:""; }
+function addFear(n,why){
+  flags.fear=Math.max(0,Math.min(10,(flags.fear||0)+n)); renderFear();
+  if(n>0&&why) toast(`Fear ${flags.fear}: ${FEAR_STATE(flags.fear)}`,why);
+  if(flags.fear>=10) return overwhelmed();
+  if(n>0&&flags.fear>=6&&!flags.brave){ flags.brave=1; flags.fear--; renderFear(); toast("A brave thought",`${BRAVE[STYLE]||BRAVE.Serious} (Fear ${flags.fear})`); }
+  return false;
+}
+function leaveCave(){ TRIP_ONLY.forEach(k=>delete flags[k]); renderFear(); }
+function toHearth(line){ leaveCave(); load("yard"); hero.x=hero.tx=230; hero.y=hero.ty=450; placeHero(); say(line); return true; }
+function overwhelmed(){ toast("Overwhelmed","The Fear is too much. Everything goes bright."); return toHearth("Everything goes bright, and the Comet pulls you back to Cecil's warm hearth. Your Pack is still with you. Breathe, then try again."); }
+function check(k,dc){ const S=heroStats(), r=1+Math.floor(Math.random()*20), pen=caveId()?fearPen():0, t=r+S.st[k]-pen;
+  return {pass:t>=dc, text:`${STATN[k]} check: D20 ${r} + ${S.st[k]}${pen?` - ${pen} Fear`:""} = ${t} vs ${dc}.`}; }
+/* walking into a chamber: the light, the map, wrong turns, and what the chamber does when you arrive */
+function enterChamber(id,dir){
+  load("cave-"+id); const [x,y]=ARRIVE[dir]||ARRIVE.N; hero.x=hero.tx=x; hero.y=hero.ty=y; placeHero();
+  const C=CAVE[id], first=!flags["c_"+id]; flags["c_"+id]=1;
+  delete flags.lit; if(C.lit) flags.lit=1; else if(!flags.lantern&&flags.moss>0){ flags.moss--; flags.lit=1; }
+  load("cave-"+id,true); renderFear();
+  if(first&&!C.right&&addFear(1,"A wrong turn. The dark feels heavier here.")) return;
+  if(id==="sigil"&&!flags.sigilOut){ flags.sigilCurse=1; say("A burned red sigil glares from the wall. Your heart starts to race."); addFear(2,"The Fear sigil burns into you."); return; }
+  say(chamberSay(id));
+}
+function chamberSay(id){
+  const lit=caveLit(), L={
+    gap:"Daylight leaks in between the boulders behind you. Ahead, the dark waits.",
+    fork:lit?"Three ways on: west, east, and a tunnel straight ahead. Old water marks streak the walls.":"Three dark ways on. The air moves a little, the way it does near tunnels.",
+    drip:"Drip. Drip. Water ticks somewhere overhead, and something on the ceiling glows faintly green.",
+    nest:flags.nestWon?"An empty nest of chewed things. The little gremlins have fled deeper in.":"Squeaking! Small red eyes blink in a nest of chewed things.",
+    twinA:lit?"A twisting passage. A chalk arrow is drawn on the wall.":"A twisting passage. You can just make out a pale mark on the wall.",
+    twinB:lit?"A twisting passage, very like the other one. A chalk arrow is drawn on the wall.":"A twisting passage. Didn't you just come through here? There's a pale mark on the wall.",
+    rockfall:flags.rockMoved?"The fallen stones lie heaved aside. The way north is open.":"Fallen stones choke the way north.",
+    ledge:lit?"A narrow ledge runs along a deep chasm. You can see your footing, just.":"Somewhere very close, the floor just stops. You hear pebbles fall for a long, long time.",
+    ash:"Warm ash and cinders cover a steep slope. Something with fire passed this way.",
+    grotto:"Crystals glow soft and golden all over the walls. It's the first warm light in a long while.",
+    squeeze:"The walls close in to a tight crack going north.",
+    sigil:"The sigil on the wall is rubbed out. The air feels lighter.",
+    hollow:"A mass of Glowvine fills the hollow, glowing a soft blue-green. Something lies very still among the vines.",
+    seal:flags.cloaksWon?"The seal is quiet now. Warm black rock, and nothing hammering behind it.":"A wall of black, glassy rock seals the way on, still warm, laced with Glowvine. Two figures in red cloaks are hammering at it."};
+  return L[id];
+}
+/* an exit: walk that way (some ways need a check first) */
+function goWay(dir){
+  const id=caveId(), to=CAVE[id].exits[dir];
+  if(to==="out"){ leaveCave(); load("cavemouth"); hero.x=hero.tx=480; hero.y=hero.ty=470; placeHero(); return say("You squeeze back out between the boulders into the daylight. Your Fear melts away."); }
+  if(id==="rockfall"&&dir==="N"&&!flags.rockMoved){ const c=check("P",12); if(!c.pass) return say(`${c.text} The stones won't budge. You turn back.`); flags.rockMoved=1; say(`${c.text} You heave the stones aside!`); }
+  if(id==="ledge"&&dir==="N"&&!caveLit()){ const c=check("S",12); if(!c.pass){ toast("You fall!","The ledge crumbles in the dark."); return toHearth(`${c.text} Your foot finds nothing. You fall, and fall, and everything goes bright. You wake by Cecil's hearth, not badly hurt. Your Pack is still with you.`); } }
+  if(id==="ash"&&dir==="E"&&!flags.ashOk){ const c=check("S",12); if(!c.pass){ enterChamber("ledge","S"); say(`${c.text} The ash slides out from under you, and you slither all the way back down to the ledge.`); addFear(1,"You slid back down the Ash Slope."); return; } flags.ashOk=1; }
+  if(id==="squeeze"&&dir==="N"&&!flags.squeezeOk){ const c=check("S",12); if(!c.pass) return say(`${c.text} You get stuck halfway, wriggle free, and back out.`); flags.squeezeOk=1; }
+  enterChamber(to,dir);
+}
+/* a chamber's spots (besides its ways out) */
+const CAVE_SPOTS={
+  fork:[{id:"walls",clue:true,name:"Water marks",shape:`<rect x="300" y="120" width="360" height="90" fill="transparent"/>`,stand:[480,430],
+    Look:()=>{ say("Old water marks run along the walls, sloping toward the tunnel straight ahead. The creek used to flow this way."); note("In the Creek Caves, the old water marks point the right way: straight up the middle."); }}],
+  drip:[{id:"moss",name:"Glowmoss",shape:`<rect x="380" y="40" width="200" height="90" fill="transparent"/>`,stand:[480,450],
+    Look:()=>say("Glowmoss on the ceiling, soft and green. A pinch of it would light your way for a while."),
+    Take:()=>{ flags.moss=4; flags.lit=1; load("cave-drip",true); renderFear(); say("You pinch some glowmoss. It will light the next 4 chambers you walk into."); }}],
+  nest:[{id:"nest",name:"The nest",shape:`<rect x="560" y="400" width="200" height="70" fill="transparent"/>`,stand:[520,480],
+    any:()=>{ if(flags.nestWon) return say("Just chewed bones and twigs now."); startBattle("nest"); }}],
+  twinA:[{id:"arrow",clue:true,name:"Chalk arrow",shape:`<rect x="250" y="200" width="140" height="80" fill="transparent"/>`,stand:[320,460],
+    Look:()=>{ say("A chalk arrow points ahead, deeper in. Neat little letters beside it: T."); note("Treywind's chalk arrows mark the way. T was here."); }}],
+  twinB:[{id:"arrow",clue:true,name:"Chalk arrow",shape:`<rect x="250" y="200" width="140" height="80" fill="transparent"/>`,stand:[320,460],
+    Look:()=>{ if(STYLE==="Shy"){ say("A chalk arrow points ahead. But look closer: it's been smudged out and drawn again, crooked. It used to point back the way you came."); note("Someone turned one of Treywind's arrows to point the wrong way."); return; }
+      say("A chalk arrow points ahead, deeper in. Neat little letters beside it: T."); note("Treywind's chalk arrows mark the way. T was here."); }}],
+  rockfall:[{id:"stones",name:"Fallen stones",shape:`<rect x="380" y="200" width="200" height="180" fill="transparent"/>`,stand:[480,430],
+    Look:()=>say(flags.rockMoved?"Heaved aside. The way north is open.":"Big stones, fallen fresh. With a good heave, they might move.")}],
+  ledge:[{id:"chasm",name:"The chasm",shape:`<rect x="100" y="430" width="760" height="60" fill="transparent"/>`,stand:[480,420],
+    Look:()=>say(caveLit()?"A deep crack in the floor. The ledge beside it is narrow, but you can see where to step.":"You can't see the bottom. You can't see the edge, either. Light would help.")}],
+  grotto:[{id:"crystals",name:"Glow crystals",shape:`<rect x="120" y="120" width="720" height="200" fill="transparent"/>`,stand:[480,460],
+    Look:()=>say("Golden crystals, warm to the touch. Sitting near them feels like sitting by a fire."),
+    Use:()=>{ if(flags.rested) return say("You've rested here already. The glow still helps a little."); flags.rested=1; addFear(-3); say(`You sit by the crystals and let the warm light fill you up. Your Fear eases. (Fear ${flags.fear})`); }}],
+  sigil:[{id:"sigil",name:"Fear sigil",shape:`<rect x="380" y="140" width="200" height="160" fill="transparent"/>`,stand:[480,440],
+    Look:()=>say(flags.sigilOut?"Just a smear of soot now.":"A sigil burned into the stone, angry red. Looking at it makes your hands shake."),
+    Use:()=>{ if(flags.sigilOut) return say("It's gone. Good."); if(!pack["Cecil's Charm"]) return say("Your hand won't go near it.");
+      flags.sigilOut=1; delete flags.sigilCurse; load("cave-sigil",true); say("You press Cecil's Charm against the sigil. The red fades to grey, then to nothing. Fear can't stand a thing made with care."); note("Cecil's Charm rubs out a Fear sigil."); }}],
+  hollow:[{id:"vines",name:"Glowvine",shape:`<rect x="120" y="300" width="300" height="140" fill="transparent"/>`,stand:[480,470],
+    Look:()=>{ if((flags.fear||0)>=9) return say("Just shadows and vines. Your heart is pounding too hard to look closely."); flags.vineSeen=1; say("The Glowvine stirs as you look at it. It grabs at anyone who walks straight in. You pick out a careful way around."); }},
+    {id:"trey",name:"Something in the vines",shape:`<rect x="560" y="330" width="220" height="130" fill="transparent"/>`,stand:[540,480],
+    Look:()=>say(flags.trey?"Treywind rests here, peaceful among the glowing vines.":"Something lies in the Glowvine, very still. A faint light glows beside it."),
+    any:(v)=>{
+      if(flags.trey) return say("Treywind rests here, peaceful among the glowing vines.");
+      if(!flags.vineSeen){ flags.vineSeen=1; say("The Glowvine snaps around your boots! You work yourself free, slowly, heart pounding."); return addFear(1,"Caught in the Glowvine."); }
+      ask("Narrator","Treywind is here, tangled in the Glowvine as if asleep. They passed on while doing good. Beside them lie a worn stringbow, a pack, a note for Cecil, and a lantern, still faintly lit.",[["(Take the lantern and the note, gently.)",""]],()=>{
+        flags.trey=1; flags.lantern=1; flags.lit=1; addPack("Trey's lantern",1); addPack("Trey's note",1); load("cave-hollow",true);
+        note("Treywind died here in the caves, caught in the Glowvine. Their lantern lights the way now, and there's a note for Cecil.");
+        toast("Trey's lantern","It lights every chamber, and Fear rises more slowly (every 5 things instead of 3).");
+        say("Trey's lantern. It still holds a little light, as if it waited for you."); }); }}],
+  seal:[{id:"seal",name:"The Legion's seal",shape:`<rect x="200" y="90" width="560" height="230" fill="transparent"/>`,stand:[480,440],
+    Look:()=>say("Black, glassy rock, poured hot over the way and left to cool, laced with Glowvine. Behind it, the creek's source, and something bright. It isn't yours to open."),
+    Use:()=>say(flags.cloaksWon?"You rest your hand on it. Warm. Whatever is behind it will wait for someone bright.":"The cloaks are in the way.")},
+    {id:"cloaks",name:"Two red cloaks",shape:`<rect x="560" y="250" width="240" height="200" fill="transparent"/>`,stand:[520,470],
+    any:(v)=>{ if(flags.cloaksWon) return say("Only a scorch mark where they stood.");
+      if(v==="Talk") return ask("Narrator","\"Hello?\" you call. The cloaks only turn, and the dark leans in. The Fear in the chamber is their only answer.",[["Ready your weapon.","",()=>startBattle("cloaks")],["Back away, for now.","",()=>say("You step back into the shadows. The hammering starts again.")]]);
+      ask("Narrator","The two red cloaks turn from the seal. Heat rolls off them. Fight?",[["Ready your weapon.","",()=>startBattle("cloaks")],["Not yet.","",()=>say("You step back into the shadows. The hammering starts again.")]]); }}]
+};
+/* the cave's art: rough stone, the ways out drawn as dark openings, what each chamber holds, and the dark */
+function caveArt(id){
+  const C=CAVE[id], ex=C.exits, lit=caveLit(), r=rnd(id.length*977+id.charCodeAt(0));
+  let g=`<defs><linearGradient id="cw_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2430"/><stop offset="1" stop-color="#4a3e3a"/></linearGradient>
+    <radialGradient id="glow_${id}"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe2a0" stop-opacity="0"/></radialGradient>
+    <mask id="dm_${id}"><rect width="960" height="540" fill="white"/><circle id="darkHole" cx="480" cy="440" r="190" fill="black"/></mask></defs>
+    <rect width="960" height="540" fill="url(#cw_${id})"/>`;
+  for(let i=0;i<14;i++){ const x=r()*960, w=30+r()*60; g+=`<path d="M${x} 0 l${w/2} ${40+r()*70} l${w/2} -${40+r()*70}z" fill="#1e1a22" opacity=".8"/>`; }
+  g+=`<path d="M0 390 Q480 370 960 392 V540 H0Z" fill="#5a4c44"/><path d="M0 430 Q480 410 960 432" stroke="#3a3030" stroke-width="3" fill="none" opacity=".6"/>`;
+  if(ex.N) g+=`<path d="M420 360 Q420 210 480 205 Q540 210 540 360Z" fill="#0c0a10" stroke="#1d1814" stroke-width="3"/>`;
+  if(ex.W) g+=`<path d="M0 290 Q60 300 56 400 L56 470 L0 480Z" fill="#0c0a10"/>`;
+  if(ex.E) g+=`<path d="M960 290 Q900 300 904 400 L904 470 L960 480Z" fill="#0c0a10"/>`;
+  if(ex.S) g+=`<path d="M400 540 Q480 492 560 540Z" fill="#0c0a10"/>`;
+  if(id==="gap") g+=`<path d="M380 540 Q480 470 580 540Z" fill="#fff4c8" opacity=".5"/><ellipse cx="480" cy="520" rx="200" ry="40" fill="url(#glow_${id})"/>`;
+  if(id==="fork") g+=`<path d="M300 150 Q480 170 660 150 M310 175 Q480 195 650 175" stroke="#7a8aa0" stroke-width="3" fill="none" opacity=".55"/>`;
+  if(id==="drip") g+=[430,470,520,555].map(x=>`<circle cx="${x}" cy="${70+(x%30)}" r="9" fill="#9fe08a" opacity=".85"/><path d="M${x} 90 v${40+x%40}" stroke="#7fb0d0" stroke-width="1.5" stroke-dasharray="3 8" opacity=".6"/>`).join("");
+  if(id==="nest") g+=nestArt(660,440)+(flags.nestWon?"":[[600,420],[720,425],[660,400]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="#ff4a30"/><circle cx="${x+8}" cy="${y}" r="2.5" fill="#ff4a30"/>`).join(""));
+  if(id==="twinA"||id==="twinB") g+=`<path d="M270 245 h80 m-22 -18 l22 18 l-22 18" stroke="#e8e4d8" stroke-width="5" fill="none" stroke-linecap="round" opacity=".85"/><text x="360" y="262" font-size="20" fill="#e8e4d8" opacity=".8" font-family="serif">T</text>`
+    +(id==="twinB"?`<path d="M262 255 q30 8 70 -2" stroke="#e8e4d8" stroke-width="3" fill="none" opacity=".35"/>`:"");
+  if(id==="rockfall"&&!flags.rockMoved) g+=[[440,330,46],[510,320,52],[470,280,40],[430,360,34],[530,360,38]].map(([x,y,s])=>`<ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s*.75}" fill="#6a5a52" stroke="#2a2220" stroke-width="3"/>`).join("");
+  if(id==="rockfall"&&flags.rockMoved) g+=[[330,450,30],[640,455,34],[700,430,24]].map(([x,y,s])=>`<ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s*.7}" fill="#6a5a52" stroke="#2a2220" stroke-width="3"/>`).join("");
+  if(id==="ledge") g+=`<path d="M60 470 Q480 440 900 470 L900 500 Q480 470 60 500Z" fill="#050308"/>`;
+  if(id==="ash") g+=`<path d="M0 540 L0 330 Q480 300 960 400 V540Z" fill="#7a7068" opacity=".8"/>`+[...Array(12)].map((_,i)=>`<circle cx="${80+i*70}" cy="${420+(i*37)%90}" r="2.5" fill="#ff8a3a" opacity=".8"/>`).join("");
+  if(id==="grotto") g+=[...Array(16)].map((_,i)=>{ const x=130+i*45, y=150+(i*53)%150; return `<path d="M${x} ${y} l10 -30 l10 30z" fill="#ffd27a" stroke="#8a6a2a" stroke-width="1.5"/><circle cx="${x+10}" cy="${y-12}" r="22" fill="url(#glow_${id})"/>`; }).join("");
+  if(id==="squeeze") g+=`<path d="M380 380 L455 205 L505 205 L580 380" fill="#2a2430" stroke="#1d1814" stroke-width="3"/>`;
+  if(id==="sigil"&&!flags.sigilOut) g+=`<g transform="translate(480 220)" stroke="#e0301e" stroke-width="5" fill="none" opacity=".9"><circle r="55"/><path d="M-40 -20 L40 20 M-40 20 L40 -20 M0 -55 V55"/></g>`;
+  if(id==="sigil"&&flags.sigilOut) g+=`<ellipse cx="480" cy="220" rx="60" ry="50" fill="#1a1414" opacity=".5"/>`;
+  if(id==="hollow") g+=[...Array(18)].map((_,i)=>`<path d="M${130+i*40} 460 q${(i%3-1)*30} -80 ${(i%2?20:-20)} -${120+(i*29)%80}" stroke="#5fd0b0" stroke-width="5" fill="none" opacity=".75"/>`).join("")
+    +`<g transform="translate(660 420)"><path d="M-70 10 q70 -30 140 0 v10 h-140z" fill="#3a5a4a"/><path d="M-50 -6 q40 -24 90 -4" stroke="#8a6a3a" stroke-width="4" fill="none"/><path d="M40 -14 q14 -20 0 -40" stroke="#8a5a2a" stroke-width="4" fill="none"/></g>`
+    +(flags.trey?"":`<circle cx="740" cy="400" r="8" fill="#ffe2a0"/><circle cx="740" cy="400" r="40" fill="url(#glow_${id})"/>`);
+  if(id==="seal") g+=`<path d="M200 330 Q220 90 480 80 Q740 90 760 330Z" fill="#141018" stroke="#3a1a14" stroke-width="4"/><path d="M300 300 L380 200 L430 260 L520 150 L560 240 L660 180" stroke="#e0501e" stroke-width="4" fill="none" opacity=".85"/>`
+    +[...Array(8)].map((_,i)=>`<path d="M${230+i*70} 330 q${(i%2?16:-16)} -60 0 -${90+(i*23)%60}" stroke="#5fd0b0" stroke-width="4" fill="none" opacity=".6"/>`).join("")
+    +(flags.cloaksWon?`<ellipse cx="680" cy="440" rx="70" ry="14" fill="#1a1010" opacity=".7"/>`:[640,730].map(x=>`<g transform="translate(${x} 440)"><path d="M-22 0 Q-26 -70 0 -96 Q26 -70 22 0Z" fill="#a8241c" stroke="#3a0c08" stroke-width="2"/><circle cx="0" cy="-80" r="12" fill="#1a0a0a"/><circle cx="-4" cy="-82" r="2.5" fill="#ffb040"/><circle cx="4" cy="-82" r="2.5" fill="#ffb040"/></g>`).join(""));
+  if(!lit) g+=`<rect width="960" height="540" fill="#040208" opacity=".94" mask="url(#dm_${id})"/>`;
+  return g;
+}
+for(const [id,C] of Object.entries(CAVE)){
+  SCENES["cave-"+id]={ name:C.name, cave:true, bounds:[40,400,920,515], start:[480,505], art:()=>caveArt(id),
+    hot:[...Object.keys(C.exits).map(d=>({id:"way"+d,name:C.exits[d]==="out"?"Back out to the daylight":(DIR_NAME[d]||d),...EXIT_SPOT[d],
+      any:(v)=>{ if(v==="Walk"||v==="Use") return goWay(d); say(C.exits[d]==="out"?"Daylight, between the boulders.":"A dark opening. You can feel cool air moving through it."); }})),
+      ...(CAVE_SPOTS[id]||[])] };
+}
+SCENES.cavemouth={ name:"The cave mouth", bounds:[40,410,920,515], start:[70,470],
+  enter:()=>{ if(!flags.cloakSeen){ flags.cloakSeen=1; note("A figure in a red cloak went into the creek caves through a gap in the boulders."); say("A red cloak, there and gone, between the boulders. Someone knows a way in."); } },
+  art:()=>`${defs("cmo","#5a4a6a","#c89a7a")}<rect width="960" height="540" fill="url(#sky_cmo)"/>${hills(220,"#5a4a5a",.8,91)}
+    <path d="M300 420 Q300 170 480 150 Q660 170 660 420Z" fill="#1a1418"/>
+    ${[[350,360,70],[450,330,80],[560,350,75],[400,400,60],[520,405,64],[620,395,55]].map(([x,y,s])=>`<ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s*.7}" fill="#8a7a6a" stroke="#3a3028" stroke-width="3"/>`).join("")}
+    <path d="M486 300 L500 300 L506 420 L480 420Z" fill="#050308"/>
+    <path d="M0 400 Q480 385 960 400 V540 H0Z" fill="#8a7a62"/>${[[120,450],[240,500],[760,470],[880,500]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="18" ry="7" fill="#b4b0a0" stroke="#5e5a4e" stroke-width="1.5"/>`).join("")}
+    <rect width="960" height="540" fill="#140a1e" opacity=".2"/>`,
+  hot:[
+    {id:"west",name:"Back down the creek bed",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,470],exit:"creek"},
+    {id:"boulders",name:"Fallen boulders",shape:`<rect x="290" y="250" width="180" height="190" fill="transparent"/>`,stand:[400,480],
+      Look:()=>say("Huge fallen boulders choke the cave mouth. The creek bed runs right under them.")},
+    {id:"gap",clue:true,name:"A gap in the boulders",shape:`<rect x="470" y="290" width="60" height="140" fill="transparent"/>`,stand:[500,470],
+      Look:()=>say("A dark gap between two boulders, just wide enough to squeeze through. That's where the red cloak went."),
+      any:()=>{ if(!flags.c_gap) toast("The Creek Caves","It's dark in there. A Fear meter shows while you're inside: the more afraid you get, the worse your rolls."); enterChamber("gap","N"); }}
+  ]};
+SCENES.creek.hot.push({id:"upstream",name:"Up the dry creek bed, into the hills",show:()=>!!flags.done,shape:`<rect x="910" y="300" width="50" height="230" fill="transparent"/>`,stand:[920,470],exit:"cavemouth"});
+/* every action in the caves: Fear creeps up, and the dark keeps far spots out of reach */
+{ const baseAct=act;
+  act=h=>{
+    if(busy||$("box").classList.contains("on")) return;
+    const id=caveId();
+    if(id){
+      flags.fs=(flags.fs||0)+1;
+      if(flags.fs>=(flags.lantern?5:3)){ flags.fs=0; if(addFear(1,"The dark presses in.")) return; }
+      if(!caveLit()){ const c=hotCenter(h); if(Math.abs(c[0]-hero.x)>260){
+        if(verb!=="Walk") return say("It's too dark to see that far. Walk closer.");
+        const x=c[0]>hero.x?c[0]-200:c[0]+200; hero.x=hero.tx=x; hero.y=hero.ty=h.stand[1]; hero.face=c[0]>=x?1:-1; placeHero(); return say("You feel your way through the dark."); } }
+    }
+    baseAct(h);
+  }; }
+const basePlace=placeHero;
+placeHero=()=>{ basePlace(); const d=document.getElementById("darkHole"); if(d){ d.setAttribute("cx",hero.x); d.setAttribute("cy",hero.y-40); } };
+/* Cecil's Charm in the caves: hold it tight for -2 Fear, once a trip */
+function useCharm(){
+  if(!caveId()) return say("You turn Cecil's Charm over in your hand. It smells like Snarp Root and creek water.");
+  if(!pack["Cecil's Charm"]) return say("You don't have Cecil's Charm.");
+  if(flags.charmUsed) return say("You hold the Charm tight. It already helped once this trip.");
+  flags.charmUsed=1; addFear(-2); say(`You hold Cecil's Charm tight. Something made with care. Your Fear eases. (Fear ${flags.fear||0})`);
+}
+/* after the red cloaks: a word with the one that's left, the way cleared, then home */
+function cloakTalk(){
+  ask("Red Cloak","\"We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open.\"",[
+    ["\"Who tells you?\"","",()=>say("\"I never saw a face. Only a voice, hot as a furnace.\"")],
+    ["\"Why the Fear?\"","",()=>say("\"Fear is fuel. The more Talus is afraid, the closer it comes.\" The cloak shivers. \"It. Starvos.\"")]],
+    ()=>{ addPack("Torn red cloak",1); addPack("Black glass token",1);
+      note("The red cloaks work for the Legion of Starvos. They sealed the caves and feed Fear into Talus to keep the Rift open. One got away.");
+      ask("Narrator","The other cloak melts away into a seam of glowing rock before you can ask anything. It leaves a torn red cloak and a warm black token of glassy stone. You clear the nests, cut back the Glowvine, and set Trey's chalk arrows right.",[["\"Someone bright will come for what's behind that seal.\"",""]],()=>{
+        flags.caveDone=1; flags.level=3; delete flags.fear; renderFear();
+        note("The way to the seal is clear now. Someone bright will come for what's behind it. Not us, and that's all right.");
+        toast("Level 3!","Treywind will teach you a second ability, back on the Comet.");
+        const opts=[["Walk out to Cecil.","",walkOutToCecil]]; if(pack["Return Shard"]) opts.push(["Break a Return Shard and go home.","",()=>{ take("Return Shard"); finishHome("shard"); }]);
+        ask("Narrator","The Creek Caves are quiet. How do you go home?",opts); }); });
+}
+function walkOutToCecil(){ leaveCave(); load("yard"); hero.x=hero.tx=560; hero.y=hero.ty=470; placeHero(); say("Back through the cleared cave, lit and safe, and down the creek bed. Cecil is waiting by the fence."); treyScene(); }
+function treyScene(){
+  ask("Cecil","\"You found Trey.\" Cecil holds the note a long while. \"They always did go too far for a good thing. Thank you for bringing them home to me.\"",[
+    ["\"They were brave, Cecil.\"",""],
+    ["\"They're not gone, Cecil. Not really.\"","Serious",null,true],
+    ["\"Their arrows were very neat. Very bossy.\"","Silly",null,true],
+    ["(Sit with him by the fence.)","Shy",null,true],
+    ["\"I told you I'd find them.\"","Smug"]],
+    ()=>{ flags.toldCecil=1; if(pack["Trey's note"]) take("Trey's note"); note("You gave Cecil Treywind's note."); say("Cecil smiles, a little wet around the eyes. \"Go on home, friend. My hearth's here when you need it.\""); });
+}
+
+/* the cave map in the Journal: chambers you've seen, and "?" for the ways you haven't tried */
+const MAP_AT={seal:[2,0],ash:[0,1],hollow:[2,1],sigil:[4,1],ledge:[0,2],grotto:[2,2],squeeze:[4,2],rockfall:[0,3],twinA:[2,3],twinB:[0,4],fork:[2,4],drip:[4,4],nest:[5,4],gap:[2,5]};
+function caveMap(){
+  const seen=Object.keys(CAVE).filter(k=>flags["c_"+k]); if(!seen.length) return "";
+  const box=(k,t)=>{ const [c,r]=MAP_AT[k]; return `<g transform="translate(${8+c*86} ${8+r*44})"><rect width="78" height="30" rx="5" fill="${t?"#3a2e22":"#1e1812"}" stroke="#a8821f"/><text x="39" y="19" text-anchor="middle" font-size="9" fill="#f3e6c8">${t||"?"}</text></g>`; };
+  const unseen=new Set(); seen.forEach(k=>Object.values(CAVE[k].exits).forEach(x=>{ if(x!=="out"&&!flags["c_"+x]) unseen.add(x); }));
+  return `<li style="list-style:none"><b>Cave map</b><br><svg viewBox="0 0 530 280" width="100%" style="max-width:530px">${seen.map(k=>box(k,CAVE[k].name.replace("A twisting passage","Passage"))).join("")}${[...unseen].map(k=>box(k,"")).join("")}</svg></li>`;
+}
 /* ---------- pixel-art option (original sprites drawn on a 16-wide grid) ---------- */
 let ART="classic"; try{ ART=localStorage.getItem("cq-art")||"classic"; }catch(e){}
 let BG="drawn"; try{ BG=localStorage.getItem("cq-bg")||"drawn"; }catch(e){}
@@ -1086,6 +1342,7 @@ function buildBar(){
   const rs=document.createElement("button"); rs.type="button"; rs.className="slot"+(pack["Return Shard"]?"":" empty"); rs.title="Return Shard: go home any time";
   rs.innerHTML=slotHTML(pack["Return Shard"]?"Return Shard":null,pack["Return Shard"]||0,"Return Shard"); rs.onclick=()=>{ if(pack["Return Shard"]&&!busy&&!$("box").classList.contains("on")) goHome("shard"); else if(!pack["Return Shard"]) say("No Return Shard left. Find a hearth or a town's Icosa Crystal."); };
   sl.appendChild(rs);
+  if(pack["Cecil's Charm"]){ const ch=document.createElement("button"); ch.type="button"; ch.className="slot"; ch.title="Cecil's Charm: hold it tight in the caves, -2 Fear once a trip"; ch.innerHTML=slotHTML("Cecil's Charm",1,"Charm"); ch.onclick=()=>{ if(!busy&&!$("box").classList.contains("on")) useCharm(); }; sl.appendChild(ch); }
   const used=Object.keys(pack).filter(k=>k!=="Return Shard").length;
   $("packBtn").innerHTML=`<svg viewBox="0 0 48 48"><path d="M12 18 Q12 8 24 8 Q36 8 36 18 L38 42 Q24 46 10 42Z" fill="#8a5a2a" stroke="#3a2414" stroke-width="2"/><path d="M16 18 Q24 24 32 18" fill="none" stroke="#3a2414" stroke-width="2"/><rect x="20" y="24" width="8" height="6" rx="1" fill="#c99a3c"/><path d="M18 12 Q24 2 30 12" fill="none" stroke="#5a3a1e" stroke-width="3"/></svg><span class="n">${used}/8</span>`;
   applyRole();
@@ -1093,7 +1350,7 @@ function buildBar(){
 function openPack(){
   const items=Object.entries(pack).filter(([k])=>k!=="Return Shard"); const g=$("invGrid"); g.innerHTML="";
   for(let i=0;i<8;i++){ const it=items[i]; const c=document.createElement("div"); c.className="cell"; c.innerHTML=it?`<span class="ic">${ICON[it[0]]||"◆"}</span>${it[0]}${it[1]>1?`<span class="n">${it[1]}</span>`:""}`:""; g.appendChild(c); }
-  $("jList").innerHTML=journal.length?journal.map(j=>`<li>${j}</li>`).join(""):"<li>Nothing yet.</li>";
+  $("jList").innerHTML=(journal.length?journal.map(j=>`<li>${j}</li>`).join(""):"<li>Nothing yet.</li>")+caveMap();
   $("invWin").classList.add("on");
 }
 $("packBtn").onclick=openPack; $("artBtn").onclick=()=>setArt(ART==="pixel"?"classic":"pixel"); $("bgBtn").onclick=()=>setBg(BG==="painted"?"drawn":"painted"); $("helpBtn").onclick=()=>$("helpWin").classList.toggle("on");
@@ -1113,6 +1370,8 @@ if(HERO&&HERO.start==="farluck-hearth"&&(HERO.anchors||[]).includes("farluck-hea
   Object.assign(flags,{met:1,cleared:1,gifts:1,hearth:1,thread:1}); startFlags(HERO.flags);
   load("yard"); hero.x=hero.tx=230; hero.y=hero.ty=450; placeHero();
   say("<em>Back at Farluck.</em> You step out of the light by Cecil's warm hearth. He looks up from his soup. \"Back already? That well's still dry, friend.\"");
+} else if(HERO&&typeof HERO.start==="string"&&HERO.start.startsWith("cave-")&&CAVE[HERO.start.slice(5)]){
+  startFlags(HERO.flags); enterChamber(HERO.start.slice(5),"N");
 } else {
   if(HERO&&HERO.flags) startFlags(HERO.flags);
   load("clearing");

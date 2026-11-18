@@ -1667,6 +1667,14 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
 //   "rotfang": Rotfang (20 Life, Rotting Bite 2d6 with +2 to hit that leaves you Plagued, a Screech every third round:
 //     -1 to hit for a round). Below half Life it calls 2 gremlins, once. At 0 Life it is inspired and limps away.
 //     Cecil helps once: the first time you drop below 10% Life he throws Snarp Root Salve, back up to half your Life.
+// The Creek Caves (mission 2, N8 2026-11-18): your Keeper is level 2 (cfg.level: one ability, the level 2 stat, Life +grow),
+// and the cave's Fear comes in as cfg.fear (0 to 10) and goes back out in the close message:
+//   3 to 5: -1 to your rolls; 6 to 8: -2, and foes +1 to hit; 9 or more: -3. +1 Fear every 3 rounds, +1 each time a red
+//   cloak hits you, -1 each time a foe is inspired. cfg.curse (the Fear sigil): -1 to hit.
+//   "nest": two of Rotfang's kin in the Gremlin Nest.
+//   "cloaks": two Red Cloaks (12 Life, Defense 10, Ember Lash 1d6 + Energy 2 at range 2; tuned Nov 18 to about 51% to 57%
+//     solo wins at level 2, Fear 2 to 7, tools/sim_farluck_fights.mjs) by the Legion's seal, on a cave map:
+//     lava cracks (end a turn on one and it burns, 1 damage), Glowvine (slow going) and the seal (a wall) at the back.
 (() => {
   let cfg = null; try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
   if (!cfg || !cfg.role) return;
@@ -1681,8 +1689,16 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
       win: ['The garden is saved!', 'The last gremlin flees into the dark. The plots are scruffy, but alive.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind in the garden.', back: 'Back to the garden' },
     rotfang: { title: 'Rotfang in the creek bed', open: 'Rotfang wakes, huge and sour, and lumbers out of its nest!',
       win: ['Rotfang is inspired!', 'Its fear melts. It isn’t a monster after all, only a very old, very sick gremlin. It limps away upstream, toward the caves.'], lose: 'The Castle Comet pulls you home. Your Pack stays behind in the creek bed.', back: 'Back to the creek bed' },
+    nest: { title: 'The Gremlin Nest', open: 'Rotfang’s kin squeal and scramble out of the nest!',
+      win: ['The nest is cleared!', 'The little gremlins flee deeper into the dark, squeaking.'], lose: 'Everything goes bright. You wake at Cecil’s hearth.', back: 'Back into the dark' },
+    cloaks: { title: 'The Legion’s seal', open: 'Two red cloaks turn from the seal. Heat rolls off them, and the dark seems to lean in.',
+      win: ['The red cloaks are inspired!', 'Their fire gutters out, and the Fear in the chamber thins.'], lose: 'Everything goes bright. You wake at Cecil’s hearth.', back: 'Back to the seal' },
   }[FIGHT] || null;
   if (!TEXT) return;
+  const CAVE = FIGHT === 'nest' || FIGHT === 'cloaks', LEVEL = cfg.level || 1;
+  G.fear = CAVE ? Math.max(0, Math.min(10, cfg.fear || 0)) : 0;
+  const fearPen = () => G.fear >= 9 ? 3 : G.fear >= 6 ? 2 : G.fear >= 3 ? 1 : 0;
+  const addFear = d => { G.fear = Math.max(0, Math.min(10, G.fear + d)); };
   document.title = 'Farluck Battle';
   $('battleView').style.setProperty('--role', ROLE_FRAME[cfg.role] || '#a8821f');
   document.querySelectorAll('#battleView .corner').forEach(c => c.innerHTML = cornerSVG(cfg.role));
@@ -1697,19 +1713,23 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
   };
   buildUnit = (sp, team, i) => {
     const u = baseBuild(sp, team, i);
-    if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life;
+    if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; if (LEVEL >= 2) u.life = u.max = ROLES[sp.role].life + ROLES[sp.role].grow; else { u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life; }
       if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.color) u.color = sp.color; }
     else if (FIGHT === 'rotfang' && i === 0) { // the boss
       // tuned Nov 18: 20 Life and +2 to hit (tools/sim_farluck_fights.mjs)
       gremlin(u); u.boss = true; u.life = u.max = T.life ?? 20; u.def = T.def ?? 12; const hit = T.hit ?? 2; u.st = { P: hit, E: 0, S: T.speed ?? 0, C: 0 };
       u.weapon = 'Rotting Bite'; u.wDice = T.dice || [[2, 6]]; u.roleDmg = -hit + (T.dmg ?? 0); // +hit to hit from Power, but the bite does only its dice (2d6)
     }
+    else if (FIGHT === 'cloaks') { // a Red Cloak: a creature of fire and lava, about a level 2 Keeper
+      u.abs = []; u.cd = []; u.life = u.max = T.life ?? 12; u.def = T.def ?? 10; u.st = { P: 0, E: T.hit ?? 2, S: 1, C: 0 }; u.main = 'E';
+      u.weapon = 'Ember Lash'; u.wRange = T.range ?? 2; u.wDice = T.dice || [[1, 6]]; u.roleDmg = T.dmg ?? 0; u.color = '#8a1a14'; u.cloak = true; u.lf = 'Red Cloak'; u.branch = 'cloak';
+    }
     else gremlin(u);
     return u;
   };
   const baseName = nameTeam;
   let n = 0;
-  nameTeam = (list, word) => { baseName(list, word); list.forEach(u => u.name = word === 'Your' ? (cfg.name ? String(cfg.name).slice(0, 18) : `You (${u.role})`) : u.boss ? 'Rotfang' : `Plague Gremlin ${++n}`); };
+  nameTeam = (list, word) => { baseName(list, word); list.forEach(u => u.name = word === 'Your' ? (cfg.name ? String(cfg.name).slice(0, 18) : `You (${u.role})`) : u.boss ? 'Rotfang' : u.cloak ? `Red Cloak ${++n}` : `Plague Gremlin ${++n}`); };
   const me = { ...defaultSpec(cfg.lf, cfg.role, cfg.focus || ROLES[cfg.role].branches[0], cfg.ab || 0, 0), weapon: cfg.weapon, wRange: cfg.wRange, def: cfg.def || 0, color: cfg.color, skin: cfg.skin };
   const grem = () => defaultSpec('Melkin', 'Whisper', ROLES.Whisper.branches[0], 0, 0);
   talkTargets = () => [];
@@ -1717,6 +1737,46 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
     START.B.push([c, r]); const u = buildUnit(grem(), 'B', START.B.length - 1); u.c = c; u.r = r; u.id = 'B' + START.B.length;
     u.name = `Plague Gremlin ${++n}`; G.units.push(u); return u;
   };
+
+  // ---------- the Creek Caves: Fear on every roll, the cave map, lava
+  if (CAVE) {
+    const baseMods = mods;
+    mods = (att, tgt, statKey, o = {}) => {
+      const m = baseMods(att, tgt, statKey, o);
+      const add = (n, label) => { if (n) { m.sum += n; m.parts.push(`${n > 0 ? '+' : ''}${n} ${label}`); } };
+      if (att.team === 'A') { add(-fearPen(), 'Fear'); if (cfg.curse) add(-1, 'Fear sigil'); }
+      else if (G.fear >= 6) add(1, 'Fear');
+      return m;
+    };
+    const baseHurt = hurt;
+    hurt = (t, n, src) => {
+      const was = t.alive, notes = baseHurt(t, n, src);
+      if (src && src.cloak && t.team === 'A' && n > 0) { addFear(1); notes.push(`Fear rises to ${G.fear}`); }
+      if (was && !t.alive && t.team === 'B') { addFear(-1); notes.push(`Fear eases to ${G.fear}`); }
+      return notes;
+    };
+    const baseRound = nextRound;
+    nextRound = async () => {
+      if (G.round > 0 && G.round % 3 === 0 && !G.over) { addFear(1); log(null, [`The dark presses closer. Fear ${G.fear}.`]); }
+      return baseRound();
+    };
+  }
+  if (FIGHT === 'cloaks') { // the chamber by the seal
+    MAP.splice(0, MAP.length,
+      'SSSSSSSSSSSSSSS',
+      'R....V...V....R',
+      '..L....R....L..',
+      '.....VV.VV.....',
+      'R..L.......L..R',
+      '.......L.......',
+      '..R..V...V..R..',
+      '.L...........L.',
+      '....R.....R....',
+      'RR...........RR');
+    Object.assign(TER, { L: { cost: 1, lava: true, fill: '#c2461e' }, V: { cost: 2, fill: '#4f7a3a' }, S: { block: true, sight: true, fill: '#1c1a20' } });
+    const baseTick = endTurnTick;
+    endTurnTick = u => { baseTick(u); if (u.alive && ter(u.c, u.r).lava) { const n = hurt(u, 1, null); log(u, [`The lava crack burns! 1 damage${n.length ? ' · ' + n.join(' · ') : ''}.`]); } };
+  }
 
   // ---------- the garden: plots to protect
   const PLOTS = [[6, 5], [7, 5], [6, 6], [7, 6]].map(([c, r]) => ({ c, r, left: 3 }));
@@ -1784,15 +1844,17 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
     b.innerHTML = `<div><h2>${won ? TEXT.win[0] : 'Knocked out'}</h2><p>${won ? TEXT.win[1] : TEXT.lose}${extra} ${G.round} rounds.</p>
       <button class="btn primary" type="button" id="newBtn">${won ? TEXT.back : 'Wake on the Comet'}</button></div>`;
     $('board').appendChild(b);
-    const msg = { type: 'cq-battle-close', won, fight: FIGHT, ...(FIGHT === 'garden' ? { plots: PLOTS.map(p => p.left) } : {}) };
+    const msg = { type: 'cq-battle-close', won, fight: FIGHT, ...(FIGHT === 'garden' ? { plots: PLOTS.map(p => p.left) } : {}), ...(CAVE ? { fear: G.fear } : {}) };
     $('newBtn').onclick = () => { if (parent !== window) parent.postMessage(msg, '*'); else { b.remove(); location.reload(); } };
     parent.postMessage({ type: 'cq-battle', won, fight: FIGHT }, '*');
   };
   G.team = [me];
   if (FIGHT === 'rotfang') { G.rivals = [grem()]; START.B[0] = [11, 5]; }
   else if (FIGHT === 'garden') { G.rivals = [grem(), grem()]; START.B[0] = [11, 3]; START.B[1] = [11, 7]; }
+  else if (FIGHT === 'nest') { G.rivals = [grem(), grem()]; START.B[0] = [10, 4]; START.B[1] = [10, 6]; }
+  else if (FIGHT === 'cloaks') { G.rivals = [grem(), grem()]; START.B[0] = [5, 2]; START.B[1] = [9, 2]; }
   else { G.rivals = [grem(), grem(), grem()]; START.B[0] = [10, 3]; START.B[1] = [11, 5]; START.B[2] = [10, 7]; }
-  START.A[0] = FIGHT === 'garden' ? [5, 5] : [3, 5];
+  START.A[0] = FIGHT === 'garden' ? [5, 5] : FIGHT === 'cloaks' ? [7, 8] : [3, 5];
   window.FARLUCK_OPEN = TEXT.open;
   const baseStart = startBout;
   startBout = () => { n = 0; G.cecil = 0; baseStart(); };

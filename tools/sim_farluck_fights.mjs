@@ -1,7 +1,8 @@
 // Balance check for Farluck Farm's fights: plays many bouts of one fight in farluck-battle.html (headless Edge), with the
 // computer playing your level 1 Keeper too, and prints the win rate for each Role.
-// Usage: node tools/sim_farluck_fights.mjs <prototypes/html dir> <fight: shed|well|garden|rotfang> [bouts per Role] [tune JSON]
-//   tune (Rotfang only): {"life":20,"def":12,"hit":2,"cecil":0.5,"dice":[[2,6]],"dmg":0,"screech":3,"summon":2,"plague":[1,3],"speed":0}
+// Usage: node tools/sim_farluck_fights.mjs <prototypes/html dir> <fight: shed|well|garden|rotfang|nest|cloaks> [bouts per Role] [tune JSON]
+//   tune (Rotfang): {"life":20,"def":12,"hit":2,"cecil":0.5,"dice":[[2,6]],"dmg":0,"screech":3,"summon":2,"plague":[1,3],"speed":0}
+//   other fights: the JSON joins the fight's cfg, for example {"level":2,"fear":4} for the cave fights
 // Example: node tools/sim_farluck_fights.mjs .claude/skills/path-of-the-light-keeper/prototypes/html rotfang 40 '{"life":22}'
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -47,7 +48,7 @@ const runner = `(async () => {
 try {
   const rows = [];
   for (let i = 0; i < ROLES.length; i++) {
-    const cfg = { lf: LFS[i], role: ROLES[i], fight, ...(tune ? { tune } : {}) };
+    const cfg = { lf: LFS[i], role: ROLES[i], fight, ...(tune ? (fight === 'rotfang' ? { tune } : tune) : {}) }; // other fights: the JSON goes into cfg (level, fear, curse)
     await send('Page.navigate', { url: `http://127.0.0.1:${port}/farluck-battle.html#${encodeURIComponent(JSON.stringify(cfg))}` });
     for (let t = 0; t < 100 && await evaluate('typeof startBout').catch(() => '') !== 'function'; t++) await sleep(100);
     await sleep(300);

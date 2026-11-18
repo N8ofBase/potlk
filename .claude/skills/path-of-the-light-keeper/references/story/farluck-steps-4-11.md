@@ -333,3 +333,23 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
 
 **A note from Project Lightbringer to settle later:**
 - **The medallion:** the book's prologue says Umatu holds the Universe Medallion, while Mission 1 has it in the caves.
+
+## Mission 2 built in the prototype (Nov 18)
+
+The Creek Caves play in farluck-adventure.html, with the two cave fights in farluck-battle.html (`fight`: nest, cloaks). Where the build fills in or differs from the outline above:
+- **Getting there:** after Cecil's finale, the creek bed has a new east path into the hills, to the cave mouth. The red cloak slips through the gap the first time you arrive.
+- **Darkness:** in an unlit chamber, a spot more than about a third of the screen away can't be used. Walking at it moves you closer first ("You feel your way through the dark.").
+- **Which chambers are lit:** the Boulder Gap (daylight), the Glow Grotto (crystals) and the Seal Chamber (the lava's glow). Glowmoss also lights the Drip Room as you pick it.
+- **Wrong turns:** the first time you walk into a chamber off the right way, Fear +1.
+- **Once a trip:** Fear, the glowmoss light, resting at the crystals, the Charm's -2 and the brave thought (at Afraid, -1) last one trip. A fall or Overwhelmed sends you to Cecil's hearth.
+- **Kept between trips:** what you've found and done (chambers seen, the stones moved, the squeeze and the slope passed, the sigil rubbed out, Trey's lantern) stays. Cecil's Charm, the lantern and Trey's note stay with you.
+- **Cecil's Charm:** a slot in the bar. Hold it in the caves for -2 Fear, once a trip; Use the sigil with it to rub the sigil out.
+- **Not built yet:** soup's -1 Fear, the Mystical Feature's Sense Fear, and the "Fear Whisper" Calamity (the battle's Calamity table has none).
+- **The Gremlin Nest:** two gremlins, at level 2. In this build it's an easy fight (about 100% in the sim).
+- **The Red Cloaks (tuned Nov 18):** 12 Life, Defense 10, Ember Lash 1d6 + Energy 2 at range 2.
+  - **The balance:** a solo level 2 Keeper wins 51% to 57% at Fear 2 to 7 (tools/sim_farluck_fights.mjs, 200 bouts each).
+- **The cave map (red cloak fight):** the seal along the back as a wall, lava cracks (end a turn on one and it burns, 1 damage) and Glowvine (slow going).
+- **Fear in the cave fights:** your rolls and the foes' to-hit follow the meter; +1 every 3 rounds, +1 each time a cloak hits you, -1 each time a foe is inspired. The meter comes back out of the fight.
+- **The cloak talk:** uses the current lines (option A in each group); N8 is choosing among the options. Style answers come with the script.
+- **Going home:** walk out to Cecil (the quiet scene: you give him Trey's note), or break a Return Shard. If you port home, Cecil's scene waits for your next visit.
+- **Level 3:** flags.level = 3 when the caves are done. The castle opens the Training Ground (`caveDone`), where Treywind teaches the second ability.
