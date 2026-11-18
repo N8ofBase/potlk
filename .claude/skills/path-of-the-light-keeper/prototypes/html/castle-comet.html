@@ -875,7 +875,7 @@ function addBtn(html, fn) { const li = document.createElement("li"), b = documen
 function done() {
   if (node.styles) {
     shown = (node.keep ? [node.keep, ...STYLES.filter(x => x !== node.keep)] : STYLES).map(st => ({ st }));
-    const blurb = { Serious: "steady, few words", Silly: "jokes, makes friends fast", Shy: "quiet, notices things", Smug: "confident, secretly kind" };
+    const blurb = { Serious: "calm and steady, honest words", Silly: "turns fear into laughter", Shy: "few words, observant", Smug: "bold talker and a show-off" };
     shown.forEach((o, n) => addBtn(`<span class="k">${n + 1}.</span><span class="ans">${node.keep ? (n ? "Change to " : "Keep ") : ""}${o.st} <em style="color:var(--pink2)">${blurb[o.st]}</em></span><span class="stag t-${o.st}">Style</span>`, () => chooseStyle(o.st)));
   } else if (node.c) {
     shown = node.c.filter(c => !c.s || c.s === S.style);
@@ -1540,7 +1540,7 @@ function showAvatar(first = false, h0 = null) {
         <div class="eyebrow">Lifeform ${past.lf ? `<small>first life: ${past.lf}</small>` : ""}</div><div class="pickGrid sm">${Object.entries(LIFEFORMS).map(([n, L]) => card("lf", n, n, bon(L.b), h.lf === n, `title="${L.t}"`, headshot(n, "Folk", false, "#4a3c2b", n === h.lf ? h.skin : null))).join("")}</div>
         <div class="skinRow" role="group" aria-label="${h.lf} color"><span class="eyebrow">Color</span>${LF_COLORS[h.lf].map(c => `<button type="button" class="skinSw ${c === h.skin ? "on" : ""}" data-g="skin" data-v="${c}" style="background:${c}" aria-label="Color ${c}" aria-pressed="${c === h.skin}"></button>`).join("")}</div>
         <div class="eyebrow">Role ${past.role ? `<small>first life: ${past.role}</small>` : ""}</div><div class="pickGrid sm">${Object.entries(ROLES).map(([n, R]) => card("role", n, n, `Life ${R.life}`, h.role === n, `title="${R.t}"`, headshot(h.lf, n, true, "#4a3c2b", h.skin))).join("")}</div>
-        <div class="eyebrow">Style ${S.hero.votes ? `<small>your answers chose ${S.style}</small>` : ""}</div><div class="pickGrid sm">${STYLES.map(n => card("style", n, n, { Serious: "steady, few words", Silly: "jokes, makes friends fast", Shy: "quiet, notices things", Smug: "confident, secretly kind" }[n], h.style === n)).join("")}</div>
+        <div class="eyebrow">Style ${S.hero.votes ? `<small>your answers chose ${S.style}</small>` : ""}</div><div class="pickGrid sm">${STYLES.map(n => card("style", n, n, { Serious: "calm and steady, honest words", Silly: "turns fear into laughter", Shy: "few words, observant", Smug: "bold talker and a show-off" }[n], h.style === n)).join("")}</div>
         <div class="eyebrow">Feature <small>+2 on matching rolls, and one action per fight</small></div><div class="pickGrid feat">${Object.entries(FEATURES).map(([n, f]) => card("feature", n, n, `${f[0]}: ${f[1]}`, h.feature === n)).join("")}</div>
         <div class="eyebrow">First ability <small>pick 1 from your Role's Focuses</small></div>
         <div class="focusGrid">${Object.entries(L1[h.role]).map(([fo, list]) => `<div><div class="fname">${fo}</div>${list.map((a, i) => card("ab", fo + "|" + i, a.name, a.t, h.focus === fo && h.ab === i)).join("")}</div>`).join("")}</div>

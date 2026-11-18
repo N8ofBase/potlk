@@ -8,10 +8,10 @@
   "Smug"
  ],
  "styleBlurbs": {
-  "Serious": "steady, few words",
-  "Silly": "jokes, makes friends fast",
-  "Shy": "quiet, notices things",
-  "Smug": "confident, secretly kind"
+  "Serious": "calm and steady, honest words",
+  "Silly": "turns fear into laughter",
+  "Shy": "few words, observant",
+  "Smug": "bold talker and a show-off"
  },
  "people": {
   "bruxanna": {
@@ -114,7 +114,7 @@
   },
   "tata": {
    "lf": "Sapien",
-   "role": "Maverick"
+   "role": "Folk"
   },
   "meya": {
    "lf": "Dimoneesh",
