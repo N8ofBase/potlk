@@ -217,8 +217,8 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
       - *(Shy)* "(Breathe. I'm braver than I was.)"
       - *(Smug)* "The dark should be scared of me."
   - **Sense Fear:** a Keeper with the Mystical Feature sees the meter's next rise coming, and the traps.
-- **Treywind's fate:** deep in, the Keepers find Treywind's remains tangled in a mass of Glowvine. They were caught in the vines and couldn't get free. Beside them are a worn stringbow, their pack, a note to Cecil, and Trey's lantern, still faintly lit among the glowing vines. You take the lantern.
-  - [say] "Trey's lantern. It still holds a little light, as if it waited for you." It's told gently: Treywind passed on while doing good.
+- **Treywind's fate:** deep in, the Keepers find Treywind's remains tangled in a mass of Glowvine. They were caught in the vines and couldn't get free. It's told gently: Treywind passed on while doing good. Beside them are a worn stringbow, their pack, a note to Cecil, and Trey's lantern, still faintly lit among the glowing vines. You take the lantern.
+  - [say] "Trey's lantern. It still holds a little light, as if it waited for you."
 - **The block:** past Treywind, the creek's source is choked by Glowvine and ice. It's the Legion's work: red cloak threads, the cold Fear sigil, and the steady hammering. The Keepers clear what they can, but they can't open the seal.
 - **The medallion:** behind the seal lies the Universe Medallion, sealed by the Legion. Only the Lightbringer opens it, later in the book. The Keepers see the sealed door and leave it (canon: they never take the medallion and never meet the Lightbringer).
 - **Back on the Comet:** Treywind wakes at Castle Comet, reborn as a Light Keeper, as every Keeper is. You bring Cecil the news, and Trey's note.
