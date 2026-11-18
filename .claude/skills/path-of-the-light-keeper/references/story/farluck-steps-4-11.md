@@ -183,6 +183,42 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
 - **The hidden way in:** the cave mouth is choked with fallen boulders. As you arrive, a figure in a red cloak slips between two boulders and vanishes. Look there and you find the hidden entrance.
   - [say] "A red cloak, there and gone, between the boulders. Someone knows a way in."
   - [note] "A figure in a red cloak went into the creek caves through a gap in the boulders."
+- **How the cave plays (N8, Nov 18): room by room, like the classic adventure-game mazes.** The layout, art and rules are our own.
+  - **One screen per chamber.** Each chamber is a single painted screen, like the farm scenes. Its exits are dark openings: the left and right edges, a tunnel mouth in the back wall (north), and a gap or slope at the front (south). Walking into an opening takes you to the next chamber. There's no overhead view: you learn the cave by walking it.
+  - **The dark.** An unlit chamber shows only a small circle of light around your Keeper. The exits and spots outside it can't be seen until you walk near them. Lit chambers show everything.
+  - **Carried light:** pinch some **glowmoss** from the Drip Room. It lights the next 4 chambers you enter, then fades. You can go back for more. **Treywind's lantern**, found later, lights every chamber for good.
+  - **Getting lost on purpose.** Several chambers look alike. The clues for the right way are:
+    - **Water marks:** the old creek's water marks on the walls (Look at the walls).
+    - **Chalk arrows:** Treywind's chalk arrows. Some have been smudged or turned by the Legion, so a few point the wrong way. A Shy Keeper notices the smudges.
+  - **The cave map:** a sketch in your Journal fills in with each chamber you've seen, with its exits and anything you found. Chambers you only glimpsed in the dark show as "?".
+  - **The layout** (14 chambers; the right way is the double line):
+    \`\`\`
+                         [Seal Chamber]
+                               ║
+         [Ice Slide]──[Trey's Hollow]──[Sigil Wall]
+              │                ║                │
+         [Chasm Ledge]   [Glow Grotto]══[Twin Passage A]──[Squeeze]
+                               ║                              │
+      [Rockfall]──[Twin Passage B]══[Fork Hall]──[Drip Room]──[Gremlin Nest]
+                                       ║
+                                [Boulder Gap]  (the hidden way in)
+    \`\`\`
+  - **Each chamber:**
+    | Chamber | What's there |
+    | --- | --- |
+    | Boulder Gap | the hidden way in. Light from outside; Fear starts rising past here |
+    | Fork Hall | three ways on. Water marks on the north wall (the right way) |
+    | Drip Room | dripping water and glowmoss on the ceiling (Take it) |
+    | Gremlin Nest | a dead end: a small fight with Rotfang's kin, who flee deeper when inspired |
+    | Twin Passages A and B | look the same. A chalk arrow in B was turned to point toward the Rockfall |
+    | Rockfall | a Power check (D20 + Power vs 12) heaves stones aside: a shortcut north. Fail and you turn back |
+    | Glow Grotto | glowing crystals: rest here for -3 Fear, and the chamber stays lit |
+    | Squeeze | a Speed check (D20 + Speed vs 12) to slip through to the Sigil Wall. Fail and you turn back |
+    | Sigil Wall | a Fear sigil: +2 Fear when you enter, -1 to hit in the next fight, until you rub it out with Cecil's Charm |
+    | Chasm Ledge | a narrow ledge in the dark. Without light it's a Speed check, or you fall and wake at Cecil's hearth |
+    | Ice Slide | slick ice: a Speed check, or you slide back down to the Chasm Ledge |
+    | Trey's Hollow | Treywind in the Glowvine, their things, and the lantern. The vines grab at anyone who walks straight in, so Look first |
+    | Seal Chamber | the Legion's seal of Glowvine and ice, the sealed medallion, red cloak threads, and the hammering |
 - **Inside: choose your way.** The cave forks. The right way follows the old creek channel (the dry water marks are the clue: Look at the walls). A wrong turn leads to trouble:
   - A tight squeeze: a **Speed check** (D20 + Speed vs 12) to slip through, or turn back.
   - A rockfall: a **Power check** (D20 + Power vs 12) to heave the stone aside, or turn back.
