@@ -1,0 +1,418 @@
+{
+ "source": "farluck-adventure.html",
+ "verbs": [
+  "Walk",
+  "Look",
+  "Use",
+  "Talk",
+  "Take"
+ ],
+ "scenes": [
+  {
+   "id": "clearing",
+   "name": "The old landing stones",
+   "bounds": [
+    40,
+    370,
+    920,
+    515
+   ],
+   "start": [
+    300,
+    460
+   ],
+   "hot": [
+    {
+     "id": "stones",
+     "name": "Old landing stones",
+     "rect": [
+      360,
+      380,
+      240,
+      90
+     ],
+     "stand": [
+      330,
+      470
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "thread",
+     "name": "Something red on a branch",
+     "rect": [
+      770,
+      285,
+      80,
+      80
+     ],
+     "stand": [
+      790,
+      485
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": "thread"
+    },
+    {
+     "id": "east",
+     "name": "Path to the farm",
+     "rect": [
+      880,
+      300,
+      80,
+      230
+     ],
+     "stand": [
+      930,
+      450
+     ],
+     "exit": "lane",
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    }
+   ]
+  },
+  {
+   "id": "lane",
+   "name": "Farm lane",
+   "bounds": [
+    40,
+    380,
+    920,
+    515
+   ],
+   "start": [
+    70,
+    450
+   ],
+   "hot": [
+    {
+     "id": "west",
+     "name": "Back to the clearing",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      450
+     ],
+     "exit": "clearing",
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "crops",
+     "name": "Dry Gorgrain field",
+     "rect": [
+      40,
+      300,
+      400,
+      70
+     ],
+     "stand": [
+      240,
+      420
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "scare",
+     "name": "Scarecrow",
+     "rect": [
+      610,
+      280,
+      60,
+      100
+     ],
+     "stand": [
+      640,
+      430
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": [
+      662,
+      302
+     ],
+     "hideIf": null
+    },
+    {
+     "id": "prints",
+     "name": "Little red prints",
+     "rect": [
+      310,
+      455,
+      220,
+      40
+     ],
+     "stand": [
+      300,
+      470
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "east",
+     "name": "On to the farmyard",
+     "rect": [
+      880,
+      300,
+      80,
+      230
+     ],
+     "stand": [
+      930,
+      450
+     ],
+     "exit": "yard",
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    }
+   ]
+  },
+  {
+   "id": "yard",
+   "name": "Farluck Farm",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    70,
+    460
+   ],
+   "hot": [
+    {
+     "id": "west",
+     "name": "Back to the lane",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      460
+     ],
+     "exit": "lane",
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "house",
+     "name": "Farmhouse",
+     "rect": [
+      70,
+      110,
+      270,
+      240
+     ],
+     "stand": [
+      205,
+      440
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "well",
+     "name": "Well",
+     "rect": [
+      430,
+      300,
+      100,
+      120
+     ],
+     "stand": [
+      470,
+      460
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "cecil",
+     "name": "Farmer",
+     "rect": [
+      570,
+      360,
+      70,
+      120
+     ],
+     "stand": [
+      555,
+      470
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    },
+    {
+     "id": "shed",
+     "name": "Seed shed",
+     "rect": [
+      680,
+      165,
+      210,
+      210
+     ],
+     "stand": [
+      760,
+      450
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null
+    }
+   ]
+  }
+ ],
+ "thoughts": {
+  "Serious": [
+   "Check the ground first. Then the sky. Then the ground again.",
+   "Every place has a story. This one is waiting to tell it.",
+   "I said I'd help. That's the whole plan.",
+   "Rest is part of the work. Short rest. Very short.",
+   "Something changed here. Find out what, then fix it.",
+   "Keep the Pack light and the promise heavy.",
+   "One step, then the next. That's how mountains move.",
+   "If I'm standing still, I'd better be thinking.",
+   "The Legion took one life from me. It won't take this one easily.",
+   "Bruxanna trusted me with this. I won't waste it.",
+   "Count the exits. Count the friends. Then begin.",
+   "A dry field is a hungry family. That matters.",
+   "Listen more than you speak. The land talks quietly.",
+   "No hurry, no waste. Just the next good thing to do.",
+   "Kindness brought me back. I should keep using it.",
+   "Being reborn doesn't mean being careless.",
+   "Somewhere, someone needs this done today.",
+   "I don't need to be fearless. I need to keep going.",
+   "My hands remember what my head forgets: work.",
+   "Stand still too long and the trail goes cold."
+  ],
+  "Silly": [
+   "If I stand here long enough, do I count as a statue?",
+   "I wonder if clouds ever get tired of being fluffy.",
+   "Note to self: invent pockets inside pockets.",
+   "I've been reborn and I STILL forgot to bring a snack.",
+   "Is it 'Light Keeper' or 'Keeper of Lights'? Asking for me.",
+   "That rock looks like it's judging me. Rude, rock.",
+   "Wexler said 'calibrating' eleven times. I counted.",
+   "Gremlins. Why is it always gremlins? Never cupcakes.",
+   "If I hum loudly enough, maybe the adventure comes to me.",
+   "Dear Diary: still awesome. Still slightly lost.",
+   "I could do a little dance. Nobody's watching. Probably.",
+   "Do Return Shards come in flavors? Asking for science.",
+   "My boots have walked across a comet. They deserve a medal.",
+   "Somebody should write a song about me. I'd buy it.",
+   "Bet I could juggle three turnips. Bet.",
+   "This is my thinking face. It's mostly my waiting face.",
+   "A bird just looked at me like I owe it money.",
+   "Second life, first rule: never trust a quiet goose.",
+   "If adventure is calling, I hope it leaves a message.",
+   "I wonder if the gremlins have tiny hats. I hope so."
+  ],
+  "Shy": [
+   "(Maybe if I'm very quiet, the world will tell me something.)",
+   "(I hope I'm doing this right.)",
+   "(That flower is brave, growing all alone out here.)",
+   "(Nobody's looking. I can just... breathe.)",
+   "(I could ask for help. Later. Maybe.)",
+   "(The wind sounds like someone humming.)",
+   "(I'll notice the small things. Somebody has to.)",
+   "(Bruxanna smiled at me. I keep thinking about that.)",
+   "(I'm braver than I was. A little. That counts.)",
+   "(If I help quietly, it still helps.)",
+   "(Leaves make the softest sound when they fall.)",
+   "(I should say hello first next time. Should.)",
+   "(Being reborn is a lot of feelings.)",
+   "(I'll practice what to say. 'Hi. I'm here to help.' Okay.)",
+   "(Stones, sky, grass. It's peaceful here.)",
+   "(I wonder if anyone else feels a bit lost.)",
+   "(I can do this. One small thing at a time.)",
+   "(Maybe the gremlins are just scared too.)",
+   "(It's nice to be needed. It's scary too.)",
+   "(Quiet isn't the same as weak. I'm learning that.)"
+  ],
+  "Smug": [
+   "Honestly, Talus is lucky I came back.",
+   "Waiting for the world to catch up with me. As usual.",
+   "Second life, same flawless instincts.",
+   "If there were a prize for heroic standing, I'd win it.",
+   "They'll write songs about this. Mostly about my hair.",
+   "Gremlins? Please. I've fought worse before breakfast.",
+   "Not to brag, but the Comet picked me for a reason.",
+   "I make standing still look like a strategy.",
+   "Somebody take notes. This is how a Light Keeper waits.",
+   "I don't get lost. I take scenic routes on purpose.",
+   "My Return Shard is just for show. Obviously.",
+   "Wexler's notes should have a chapter on me.",
+   "Danger, if you're listening: I'm right here.",
+   "I'd help myself first, but I'm already perfect.",
+   "This is the part where the hero looks dramatic. Done.",
+   "Cool, calm, and clearly the best one here.",
+   "I've had a whole extra life to get this good.",
+   "Fun fact: I'm the main character. You're welcome.",
+   "Some keep lights. I keep standards.",
+   "Bruxanna said I was 'something else.' I agree."
+  ]
+ },
+ "placeThoughts": {
+  "clearing": [
+   "The stones still hum a little. Like they remember the light.",
+   "Beam down, walk out. Wexler made it sound easy.",
+   "That red thread bothers me. Who wears cloaks out here?"
+  ],
+  "lane": [
+   "These fields used to be green. You can tell by the fence posts.",
+   "Little red prints everywhere. Something's been feasting.",
+   "The scarecrow has bite marks. That's not a good sign."
+  ],
+  "yard": [
+   "That well is too quiet.",
+   "Smells like bean soup. My stomach has opinions.",
+   "Something is chewing in that shed."
+  ]
+ },
+ "roleWeapon": {
+  "Maverick": "Stringbow",
+  "Brawler": "Fists",
+  "Champion": "Sword and shield",
+  "Soul Seer": "Staff",
+  "Whisper": "Knives"
+ },
+ "roleFrame": {
+  "Maverick": "#3f6b45",
+  "Brawler": "#8a4a2a",
+  "Champion": "#a8821f",
+  "Soul Seer": "#5a4a8a",
+  "Whisper": "#3d4b5c"
+ }
+}

@@ -40,6 +40,9 @@ namespace LightKeeper.Core.Castle
         public List<Count> levels = new List<Count>();
         /// <summary>Salvage set pieces found so far (S.salvage): set id → pieces (0 to 2).</summary>
         public List<Count> salvage = new List<Count>();
+        /// <summary>Return Shards in hand (Wexler gives one before your first trip), and hearths you can land at ("farluck-hearth").</summary>
+        public int returnShards;
+        public List<string> anchors = new List<string>();
         public bool farluckDone, trained, trainWon, firstMeal, started;
 
         static int Get(List<Count> l, string k) { foreach (var c in l) if (c.k == k) return c.n; return 0; }

@@ -146,9 +146,13 @@ namespace LightKeeper.Game.Battle
             bannerTitle = Label(bv, "", 24, Ink, FontStyle.Bold); bannerTitle.alignment = TextAnchor.MiddleCenter;
             bannerText = Label(bv, "", 15, Ink); bannerText.alignment = TextAnchor.MiddleCenter; Wrap(bannerText, 340);
             var brow = HBox(bv, 10, new RectOffset(0, 0, 4, 0)); brow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
-            BigButton(brow, "Same teams again", again);
-            BigButton(brow, "New rivals", newRivals);
-            if (SparringBattle.ReturnScene != null) BigButton(brow, "Back to the castle", () => UnityEngine.SceneManagement.SceneManager.LoadScene(SparringBattle.ReturnScene));
+            if (SparringBattle.Farluck) backLabel = BigButton(brow, "Back to the farm", () => UnityEngine.SceneManagement.SceneManager.LoadScene(SparringBattle.ReturnScene));
+            else
+            {
+                BigButton(brow, "Same teams again", again);
+                BigButton(brow, "New rivals", newRivals);
+                if (SparringBattle.ReturnScene != null) backLabel = BigButton(brow, "Back to the castle", () => UnityEngine.SceneManagement.SceneManager.LoadScene(SparringBattle.ReturnScene));
+            }
             banner.gameObject.SetActive(false);
 
             // Tooltip.
@@ -356,12 +360,17 @@ namespace LightKeeper.Game.Battle
             return t;
         }
 
-        void BigButton(RectTransform parent, string text, Action click)
+        Text backLabel;
+        /// <summary>The way-back button's words (Farluck Farm: "Back to the farm" or "Wake on the Comet").</summary>
+        public void SetBackLabel(string text) { if (backLabel != null) backLabel.text = text; }
+
+        Text BigButton(RectTransform parent, string text, Action click)
         {
             var p = Panel(parent, text, RoleLook.Gold2, RoleLook.Hex("#8a6416"));
             var v = VBox(p, 0, new RectOffset(14, 14, 7, 8)); Fit(p);
-            Label(v, text, 15, RoleLook.Hex("#22170d"), FontStyle.Bold);
+            var t = Label(v, text, 15, RoleLook.Hex("#22170d"), FontStyle.Bold);
             var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.onClick.AddListener(() => click?.Invoke());
+            return t;
         }
 
         void AddTip(GameObject go, string text)

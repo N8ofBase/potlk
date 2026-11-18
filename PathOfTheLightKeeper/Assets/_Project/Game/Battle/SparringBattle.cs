@@ -52,6 +52,11 @@ namespace LightKeeper.Game.Battle
         public static TeamPick Lead;
         /// <summary>Set by the castle: the end banner offers a way back to this scene.</summary>
         public static string ReturnScene;
+        /// <summary>
+        /// Set by Farluck Farm: the seed shed fight (farluck-battle.html). Your Keeper alone at level 1 with one ability,
+        /// against three plague gremlins (6 Life, Defense 9, claws, Speed 1, no abilities) on the classic Sparring Field.
+        /// </summary>
+        public static bool Farluck;
         /// <summary>Who won the last bout here (A is your team), for the castle.</summary>
         public static string LastWinner;
 
@@ -99,6 +104,7 @@ namespace LightKeeper.Game.Battle
                 if (rulesJson == null) throw new InvalidOperationException("SparringBattle needs Data/Rules/rules.json in Rules Json");
                 rules = RulesData.FromJson(rulesJson.text);
             }
+            if (Farluck) map.randomMap = false;   // the prototype's own field
             // The field: keep the one already rolled (just hide the start rings), or roll a new one.
             if (map.Grid == null || map.showStarts || newField)
             {
@@ -112,8 +118,13 @@ namespace LightKeeper.Game.Battle
             mine = (Lead != null ? new[] { Lead }.Concat(yourTeam.Skip(1)) : yourTeam).Select(Spec).ToList();
             if (rivals == null || newRivals) rivals = BattleFlow.RandomRivals(rules, dice);
             var bout = new Bout(rules, map.Grid, dice);
-            bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
-            bout.AddTeam("B", rivals, map.Map.Starts(false).ToList(), "Rival");
+            gremlins.Clear();
+            if (Farluck) SetUpShed(bout, mine[0]);
+            else
+            {
+                bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
+                bout.AddTeam("B", rivals, map.Map.Starts(false).ToList(), "Rival");
+            }
             Flow = new BattleFlow(bout);
             rolls.Clear(); faceLeft.Clear(); tray = null;
             bout.Rolled += r => rolls.Add(r);
@@ -152,12 +163,45 @@ namespace LightKeeper.Game.Battle
             return mf;
         }
 
+        // ================================================================ Farluck Farm's shed fight
+        readonly HashSet<Unit> gremlins = new HashSet<Unit>();
+        static Sprite gremlinSprite;
+
+        void SetUpShed(Bout bout, KeeperSpec me)
+        {
+            var you = bout.AddTeam("A", new List<KeeperSpec> { me }, new List<Hex> { new Hex(3, 5) }, "Your")[0];
+            var R = rules.Roles[me.Role];
+            you.Abilities = new[] { you.Abilities[0] }; you.Cooldown = new[] { 0 }; you.St[me.Level2] -= 1; you.Life = you.Max = R.Life;   // level 1
+            you.Name = "You (" + me.Role + ")";
+            var W = rules.Roles["Whisper"];
+            var g = new KeeperSpec("Melkin", "Whisper", W.Branches[0], 0, 0, W.Main);
+            var list = bout.AddTeam("B", new List<KeeperSpec> { g, g, g }, new List<Hex> { new Hex(10, 3), new Hex(11, 5), new Hex(10, 7) }, "Rival");
+            for (int i = 0; i < list.Count; i++)
+            {   // plague gremlin: small, quick, weak
+                var u = list[i];
+                u.Abilities = new AbilityData[0]; u.Cooldown = new int[0]; u.Life = u.Max = 6; u.Def = 9;
+                u.St = new StatBlock { P = 0, E = 0, S = 1, C = 0 }; u.Main = Stat.P; u.Weapon = "Claws"; u.WeaponRange = 1; u.RoleDamage = 0; u.Color = "#b3261e";
+                u.Name = "Plague Gremlin " + (i + 1);
+                gremlins.Add(u);
+            }
+        }
+
+        /// <summary>The plague gremlin, baked from farluck-adventure.html's gremlinArt (drawn at 0.78 on the board, feet at 15% up).</summary>
+        static Sprite GremlinSprite()
+        {
+            if (gremlinSprite != null) return gremlinSprite;
+            var tex = Resources.Load<Texture2D>("Farluck/gremlin");
+            if (tex == null) { Debug.LogWarning("No gremlin art. Rebake with tools/make_farluck_data.mjs."); return null; }
+            // 10 texture px per drawing unit, the drawing at 0.78 on a 30 px-per-unit board
+            return gremlinSprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(.5f, 6f / 40), 30 * 10 / .78f);
+        }
+
         void Spawn(Unit u)
         {
             var go = new GameObject(u.Name);
             go.transform.SetParent(transform, false);
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = KeeperArt.Get(u.Spec);
+            sr.sprite = gremlins.Contains(u) ? GremlinSprite() : KeeperArt.Get(u.Spec);
             faceLeft[u] = u.Team != "A"; // the teams start facing each other
             figures[u] = sr;
             drawnAt[u] = Foot(u.Pos);
@@ -188,7 +232,18 @@ namespace LightKeeper.Game.Battle
             while (true)
             {
                 yield return PlayRolls(); // the round's Speed rolls
-                if (Flow.Over) { Refresh(); var r = Flow.Result(); LastWinner = Flow.B.Winner; Hud.ShowBanner(r.title, r.text); yield break; }
+                if (Flow.Over)
+                {
+                    Refresh(); var r = Flow.Result(); LastWinner = Flow.B.Winner;
+                    if (Farluck)
+                    {
+                        bool won = Flow.B.Winner == "A";
+                        r = won ? ("The gremlins scatter!", $"Their fear melts away, and they scurry off into the fields, squeaking. {Flow.B.Round} rounds.")
+                                : ("Knocked out", $"The Castle Comet pulls you home. Your Pack stays behind by the shed. {Flow.B.Round} rounds.");
+                        Hud.SetBackLabel(won ? "Back to the farm" : "Wake on the Comet");
+                    }
+                    Hud.ShowBanner(r.title, r.text); yield break;
+                }
                 if (Flow.CpuTurn || (watch && Flow.MyTurn))
                 {
                     var u = Flow.Current;
