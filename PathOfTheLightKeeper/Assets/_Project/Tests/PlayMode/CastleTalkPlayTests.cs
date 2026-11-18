@@ -23,6 +23,8 @@ namespace LightKeeper.PlayModeTests
         [UnityTest]
         public IEnumerator TalkToWexlerFromTheOpeningQuestions()
         {
+            LightKeeper.Game.Story.GameSave.PathOverride = System.IO.Path.Combine(Application.temporaryCachePath, "no-save-here.json"); // talk as a fresh Keeper, not your real save
+            LightKeeper.Game.Story.GameSave.Delete();
             SceneManager.LoadScene("CastleTalk");
             yield return null; yield return null;
             var talk = Object.FindAnyObjectByType<CastleTalk>();
@@ -55,6 +57,7 @@ namespace LightKeeper.PlayModeTests
             Assert.IsFalse(box.IsOpen, "the talk ends");
             yield return new WaitForSeconds(.5f);
             Debug.Log($"[TalkTest] Style {talk.State.Style}, clues {talk.State.Clues.Count}, warm {talk.State.Warm.Count}");
+            LightKeeper.Game.Story.GameSave.PathOverride = null;
         }
     }
 }

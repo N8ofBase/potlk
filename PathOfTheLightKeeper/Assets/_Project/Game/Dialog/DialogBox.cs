@@ -35,6 +35,10 @@ namespace LightKeeper.Game.Dialog
         public event Action Closed;
         /// <summary>Which Create Your Past skin your Keeper wears (for your own portrait).</summary>
         public Func<int> HeroSkin = () => 0;
+        /// <summary>Show this face instead of the speaker's (Create Your Past shows your own).</summary>
+        public string FaceOverride;
+        /// <summary>Show this name plate instead of the speaker's (Create Your Past shows the story's title), and its small line.</summary>
+        public string PlateOverride, PlateSmallOverride;
 
         RectTransform root, back, box, pic, choices, toast;
         Text plate, line, roll, more, toastText;
@@ -147,6 +151,9 @@ namespace LightKeeper.Game.Dialog
             foreach (var x in exits) Exit?.Invoke(x);
         }
 
+        /// <summary>How dark the screen behind the talk gets (the castle dims; the Create Your Past story doesn't).</summary>
+        public void SetDim(float a) { var i = back.GetComponent<Image>(); i.color = new Color(6 / 255f, 8 / 255f, 18 / 255f, a); i.raycastTarget = a > 0; }
+
         public void ShowToast(string msg)
         {
             toastText.text = ToRich(msg); toast.gameObject.SetActive(true); toast.SetAsLastSibling(); toastLeft = ToastTime;
@@ -161,9 +168,9 @@ namespace LightKeeper.Game.Dialog
             back.gameObject.SetActive(open);
             if (!open) return;
             back.SetAsLastSibling(); if (toast.gameObject.activeSelf) toast.SetAsLastSibling();
-            DialogPortraits.Fill(pic, Runner.Face, Runner.Data, Runner.State, HeroSkin());
+            DialogPortraits.Fill(pic, FaceOverride ?? Runner.Face, Runner.Data, Runner.State, HeroSkin());
             pic.GetChild(pic.childCount - 1).SetAsLastSibling();
-            string name = Runner.SpeakerName, role = Runner.SpeakerRole;
+            string name = PlateOverride ?? Runner.SpeakerName, role = PlateOverride != null ? PlateSmallOverride ?? "" : Runner.SpeakerRole;
             plate.text = name != "" ? $"{name}  <size=13><color=#5a4630>{role}</color></size>" : "";
             plate.gameObject.SetActive(name != "");
             fullText = ToRich(Runner.Text);
@@ -232,7 +239,7 @@ namespace LightKeeper.Game.Dialog
         /// The first n letters shown and the rest laid out but clear, so the words don't jump around as they type.
         /// Open tags in the shown part are closed at the cut.
         /// </summary>
-        static string Reveal(string rich, int n)
+        public static string Reveal(string rich, int n)
         {
             var sb = new StringBuilder(); var open = new Stack<string>(); int seen = 0, i = 0;
             for (; i < rich.Length && seen < n; i++)

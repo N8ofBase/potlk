@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_Project/Scenes/Start.unity
+    guid: 057dd064ea6a0fd4d9a8a4e7db3274ac
+  - enabled: 1
     path: Assets/_Project/Scenes/Sparring3v3.unity
     guid: 6055f96b3204fb644b6713902291f7d1
   - enabled: 1

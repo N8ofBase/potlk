@@ -1,0 +1,703 @@
+{
+ "source": "prototypes/html: world-intro.html, create-past.html, castle-comet.html",
+ "statNames": {
+  "P": "Power",
+  "E": "Energy",
+  "S": "Speed",
+  "C": "Charm"
+ },
+ "lifeforms": {
+  "Sapien": {
+   "text": "The largest folk, covered in fur. Strong warriors and hard-working farmers.",
+   "line": "You keep your footing while everyone else stumbles.",
+   "bonus": {
+    "P": 1,
+    "E": 0,
+    "S": 0,
+    "C": 1,
+    "Def": 0
+   },
+   "bonusText": "Power +1, Charm +1",
+   "colors": [
+    "#8a5e3c",
+    "#5e3f2a",
+    "#a2703f",
+    "#5a5a7a"
+   ]
+  },
+  "Lizerus": {
+   "text": "Strong, proud and fierce. Warriors, spiritual leaders and keen shopkeepers.",
+   "line": "You feel the heat in the stone before anyone else does.",
+   "bonus": {
+    "P": 1,
+    "E": 0,
+    "S": 0,
+    "C": 0,
+    "Def": 1
+   },
+   "bonusText": "Defense +1, Power +1",
+   "colors": [
+    "#8fae5a",
+    "#5f8a4a",
+    "#b0884a",
+    "#7a6aa8"
+   ]
+  },
+  "Leyf": {
+   "text": "Big tree dwellers who care for and protect the land. Great survivors and cooks.",
+   "line": "You hop up onto a ledge for a better look.",
+   "bonus": {
+    "P": 0,
+    "E": 1,
+    "S": 1,
+    "C": 0,
+    "Def": 0
+   },
+   "bonusText": "Energy +1, Speed +1",
+   "colors": [
+    "#7fa36a",
+    "#5f7f4a",
+    "#8a7a4a",
+    "#4f8a7a"
+   ]
+  },
+  "Dimoneesh": {
+   "text": "Horned, hooved scholars and teachers, devoted to protecting others.",
+   "line": "You sense the calm drain out of the air.",
+   "bonus": {
+    "P": 0,
+    "E": 1,
+    "S": 0,
+    "C": 0,
+    "Def": 1
+   },
+   "bonusText": "Defense +1, Energy +1",
+   "colors": [
+    "#8fa8d0",
+    "#5a6a8a",
+    "#4a7a6a",
+    "#3e3a4e"
+   ]
+  },
+  "Melkin": {
+   "text": "The smallest folk. Friendly crafters and artists, the first to make music.",
+   "line": "You squeeze through a gap no one else could fit through.",
+   "bonus": {
+    "P": 0,
+    "E": 0,
+    "S": 1,
+    "C": 1,
+    "Def": 0
+   },
+   "bonusText": "Speed +1, Charm +1",
+   "colors": [
+    "#c9a0d8",
+    "#c9a04a",
+    "#8a6a4a",
+    "#5a3e4a"
+   ]
+  }
+ },
+ "roles": {
+  "Brawler": {
+   "text": "Masters of balance and energy who subdue rivals with Que Bao.",
+   "life": 40,
+   "bonus": {
+    "P": 1,
+    "E": 0,
+    "S": 1,
+    "C": 0,
+    "Def": 0
+   },
+   "damage": 0,
+   "main": "P",
+   "hue": "#b24a5a",
+   "bonusText": "Power +1, Speed +1",
+   "introTitle": "Dawn Lessons",
+   "introPlace": "Hinon",
+   "starterWeapon": "gauntlets",
+   "focuses": {
+    "Que Bao": [
+     {
+      "name": "Suplex",
+      "text": "Slam the foe down: 1d8+P, and it acts last next round."
+     },
+     {
+      "name": "Body Slam",
+      "text": "A plain, heavy slam: 1d10+P."
+     }
+    ],
+    "Fury": [
+     {
+      "name": "Hammer Fist",
+      "text": "1d8+P that crits on 18 to 20."
+     },
+     {
+      "name": "Rushing Crush",
+      "text": "2d6+S, but you are -2 Defense until your next turn."
+     }
+    ],
+    "Bedrock": [
+     {
+      "name": "Sky Crash",
+      "text": "Jump up to 4 hexes to a foe, then 1d4+S; it is -1 to hit on its next turn."
+     },
+     {
+      "name": "Jump Punch",
+      "text": "Jump up to 2 hexes to a foe, then 1d8+P."
+     }
+    ]
+   }
+  },
+  "Champion": {
+   "text": "Honor and faith, protecting others with tactics, skill and weapons.",
+   "life": 33,
+   "bonus": {
+    "P": 2,
+    "E": 1,
+    "S": 0,
+    "C": 0,
+    "Def": 1
+   },
+   "damage": 0,
+   "main": "P",
+   "hue": "#c9a93a",
+   "bonusText": "Defense +1, Power +2, Energy +1",
+   "introTitle": "The Empty Lectern",
+   "introPlace": "Hinon",
+   "starterWeapon": "axe",
+   "focuses": {
+    "Honor": [
+     {
+      "name": "Mighty Strike",
+      "text": "A two-handed swing: 1d10+P."
+     },
+     {
+      "name": "Guard Strike",
+      "text": "1d6+P, and you get +1 Defense until your next turn."
+     }
+    ],
+    "Sacred": [
+     {
+      "name": "Holy Spark",
+      "text": "1d8+E at range 4; the foe is -1 to hit for 1 round."
+     },
+     {
+      "name": "Mending Light",
+      "text": "Heal an ally (or yourself) within 4 for 2d6+E."
+     }
+    ],
+    "Oath": [
+     {
+      "name": "Refresh",
+      "text": "Heal an ally (or yourself) within 2 for 2d6+C."
+     },
+     {
+      "name": "Vigor",
+      "text": "+1 Defense and +1 to hit for 2 rounds."
+     }
+    ]
+   }
+  },
+  "Maverick": {
+   "text": "Sharp eyes and sharp wit, with breathtaking aim from afar.",
+   "life": 30,
+   "bonus": {
+    "P": 0,
+    "E": 0,
+    "S": 1,
+    "C": 2,
+    "Def": 0
+   },
+   "damage": 0,
+   "main": "C",
+   "hue": "#8a9a5a",
+   "bonusText": "Speed +1, Charm +2",
+   "introTitle": "The Last Lamb",
+   "introPlace": "The forest above Farluck Farm",
+   "starterWeapon": "axe",
+   "focuses": {
+    "Sharpsight": [
+     {
+      "name": "Long Shot",
+      "text": "Stringbow 1d8+C out to 10 hexes, ignoring cover."
+     },
+     {
+      "name": "Pierce",
+      "text": "Stringbow 1d6+C; the foe can’t move on its next turn."
+     }
+    ],
+    "Trickster": [
+     {
+      "name": "Mock",
+      "text": "Charm roll at range 4: the foe is -2 Charm and -1 to hit for 2 rounds."
+     },
+     {
+      "name": "Sly Shot",
+      "text": "Stringbow 1d6+C; the foe is -1 to hit for 2 rounds."
+     }
+    ],
+    "Wayfinder": [
+     {
+      "name": "Venom Shot",
+      "text": "Stringbow 1d6+E; the foe loses 1 Life a turn for 3 turns."
+     },
+     {
+      "name": "Numbing Dart",
+      "text": "Charm roll at range 4: the foe is Move -2 and Speed -2 for 2 rounds."
+     }
+    ]
+   }
+  },
+  "Soul Seer": {
+   "text": "Connected to the energies of Icosa, bending reality and guiding nature.",
+   "life": 30,
+   "bonus": {
+    "P": 0,
+    "E": 2,
+    "S": 1,
+    "C": 0,
+    "Def": 0
+   },
+   "damage": 0,
+   "main": "E",
+   "hue": "#4fa3b3",
+   "bonusText": "Energy +2, Speed +1",
+   "introTitle": "The Herb Stall",
+   "introPlace": "Hinon market",
+   "starterWeapon": "bonedagger",
+   "focuses": {
+    "Mender": [
+     {
+      "name": "Life Thread",
+      "text": "1d6+E at range 4, and your most hurt ally within 4 heals 1d6 if it hits."
+     },
+     {
+      "name": "Wither Touch",
+      "text": "1d10+E to a foe within 2."
+     }
+    ],
+    "Sound": [
+     {
+      "name": "Shriek",
+      "text": "1d6+E at range 4; the foe acts last next round."
+     },
+     {
+      "name": "Rumble",
+      "text": "A low, heavy tone: 1d10+P at range 2."
+     }
+    ],
+    "Nature": [
+     {
+      "name": "Bramble Shield",
+      "text": "For 2 rounds, foes that hit an ally (or you) within 4 take 1d6."
+     },
+     {
+      "name": "Thorn Shot",
+      "text": "1d6+S at range 4; the foe is Move -1 for 2 rounds."
+     }
+    ]
+   }
+  },
+  "Whisper": {
+   "text": "Masters of stealth who move through shadows unseen.",
+   "life": 30,
+   "bonus": {
+    "P": 0,
+    "E": 0,
+    "S": 1,
+    "C": 1,
+    "Def": 0
+   },
+   "damage": 1,
+   "main": "S",
+   "hue": "#8a84b8",
+   "bonusText": "Speed +1, Charm +1, Damage +1",
+   "introTitle": "The Night Market",
+   "introPlace": "Umatu",
+   "starterWeapon": "axe",
+   "focuses": {
+    "Wind": [
+     {
+      "name": "Double Strike",
+      "text": "Two quick hits of 1d4+S."
+     },
+     {
+      "name": "Speed Strike",
+      "text": "1d6+S, and you get +2 Move for the rest of this turn."
+     }
+    ],
+    "Shadow": [
+     {
+      "name": "Shade",
+      "text": "Wrap yourself in shadow: +3 Defense for 2 rounds."
+     },
+     {
+      "name": "Shadow Stab",
+      "text": "1d8+E, and +2 to hit if one of your allies is next to the foe."
+     }
+    ],
+    "Blade": [
+     {
+      "name": "Weak Spot",
+      "text": "Charm roll at range 4: 1d4+C, and the foe is Marked and -1 Defense for 2 rounds."
+     },
+     {
+      "name": "Throwing Knife",
+      "text": "1d8+P at range 4; crits on 19 to 20."
+     }
+    ]
+   }
+  }
+ },
+ "features": {
+  "Agile": {
+   "action": "Tumble",
+   "text": "Move through foes' hexes this turn"
+  },
+  "Battle Master": {
+   "action": "Call the Order",
+   "text": "Swap your place in the Speed order with an ally's"
+  },
+  "Charismatic": {
+   "action": "Banter",
+   "text": "A foe must target you next and is -1 to hit"
+  },
+  "Deadeye": {
+   "action": "Called Shot",
+   "text": "On a hit the foe is slowed or disarmed"
+  },
+  "Empath": {
+   "action": "Read Intent",
+   "text": "See what a foe will do next turn"
+  },
+  "Mystical": {
+   "action": "Sense Fear",
+   "text": "Learn a foe's Fear level and spot hidden traps"
+  },
+  "Organic": {
+   "action": "Herbal Poultice",
+   "text": "Heal 1d6 and cure poison"
+  },
+  "Protector": {
+   "action": "Intercept",
+   "text": "Take a hit meant for an ally beside you"
+  },
+  "Powerful": {
+   "action": "Smash",
+   "text": "Break cover, a door or a weapon"
+  },
+  "Wise": {
+   "action": "Plan Ahead",
+   "text": "Save a reroll for later in the fight"
+  },
+  "Collector": {
+   "action": "Pilfer",
+   "text": "Grab an item from a foe beside you"
+  },
+  "Mysterious": {
+   "action": "Vanish",
+   "text": "Disappear until your next turn"
+  },
+  "Perceptive": {
+   "action": "Spot Weakness",
+   "text": "Your crits hit on 19 or 20 against one foe"
+  },
+  "Lucky": {
+   "action": "Fate's Favor",
+   "text": "Reroll any one die"
+  },
+  "Gentle": {
+   "action": "Calm Words",
+   "text": "+2 to Inspire or Cleanse; a calm foe lowers its weapon"
+  },
+  "Hardy": {
+   "action": "Shrug It Off",
+   "text": "Cancel a personal Calamity"
+  },
+  "Brave": {
+   "action": "Stand Firm",
+   "text": "Ignore a Fear Wave this round"
+  },
+  "Crafty": {
+   "action": "Quick Fix",
+   "text": "Repair a Broken weapon, or set a simple snare"
+  },
+  "Beast Friend": {
+   "action": "Soothe",
+   "text": "A beast stops attacking for 1 round"
+  },
+  "Pathfinder": {
+   "action": "Trailblaze",
+   "text": "Ignore rough ground and spot hidden paths"
+  }
+ },
+ "forge": [
+  {
+   "id": "axe",
+   "name": "Axe",
+   "slot": "weapon"
+  },
+  {
+   "id": "axe2",
+   "name": "Two-Handed Axe",
+   "slot": "weapon"
+  },
+  {
+   "id": "bonedagger",
+   "name": "Bone Dagger",
+   "slot": "weapon"
+  },
+  {
+   "id": "boneblade",
+   "name": "Bone Blade",
+   "slot": "weapon"
+  },
+  {
+   "id": "bow",
+   "name": "Stringbow",
+   "slot": "weapon"
+  },
+  {
+   "id": "dagger",
+   "name": "Dagger",
+   "slot": "weapon"
+  },
+  {
+   "id": "gauntlets",
+   "name": "Gauntlets",
+   "slot": "weapon"
+  },
+  {
+   "id": "hammer",
+   "name": "Hammer",
+   "slot": "weapon"
+  },
+  {
+   "id": "hammer2",
+   "name": "Two-Handed Hammer",
+   "slot": "weapon"
+  },
+  {
+   "id": "sling",
+   "name": "Sling",
+   "slot": "weapon"
+  },
+  {
+   "id": "knives",
+   "name": "Throwing Knives",
+   "slot": "weapon"
+  },
+  {
+   "id": "staff",
+   "name": "Staff",
+   "slot": "weapon"
+  },
+  {
+   "id": "sword",
+   "name": "Sword",
+   "slot": "weapon"
+  },
+  {
+   "id": "sword2",
+   "name": "Two-Handed Sword",
+   "slot": "weapon"
+  },
+  {
+   "id": "flute",
+   "name": "Flute",
+   "slot": "weapon"
+  },
+  {
+   "id": "lute",
+   "name": "Lute",
+   "slot": "weapon"
+  },
+  {
+   "id": "ocarina",
+   "name": "Ocarina",
+   "slot": "weapon"
+  },
+  {
+   "id": "violin",
+   "name": "Violin",
+   "slot": "weapon"
+  },
+  {
+   "id": "bonearmor",
+   "name": "Bone Armor",
+   "slot": "armor"
+  },
+  {
+   "id": "clotharmor",
+   "name": "Cloth Armor",
+   "slot": "armor"
+  },
+  {
+   "id": "metalarmor",
+   "name": "Metal Armor",
+   "slot": "armor"
+  },
+  {
+   "id": "woodarmor",
+   "name": "Wood Armor",
+   "slot": "armor"
+  },
+  {
+   "id": "shield",
+   "name": "Shield",
+   "slot": "armor"
+  }
+ ],
+ "dice": {
+  "body": {
+   "gold": {
+    "label": "Comet Gold",
+    "color": "#f0c04f",
+    "price": 0
+   },
+   "bone": {
+    "label": "Bone White",
+    "color": "#e9e0c8",
+    "price": 0
+   },
+   "night": {
+    "label": "Night Blue",
+    "color": "#4a5aa8",
+    "price": 0
+   },
+   "Abluza": {
+    "label": "Abluza Crystal",
+    "color": "#3f8fd9",
+    "price": 15
+   },
+   "Anildigo": {
+    "label": "Anildigo Crystal",
+    "color": "#5a4fc0",
+    "price": 15
+   },
+   "Grerde": {
+    "label": "Grerde Crystal",
+    "color": "#4fae5a",
+    "price": 15
+   },
+   "Norangia": {
+    "label": "Norangia Crystal",
+    "color": "#e88a3a",
+    "price": 15
+   },
+   "Rojed": {
+    "label": "Rojed Crystal",
+    "color": "#d0453a",
+    "price": 15
+   },
+   "Verado": {
+    "label": "Verado Crystal",
+    "color": "#9a5ad0",
+    "price": 15
+   },
+   "Yemillow": {
+    "label": "Yemillow Crystal",
+    "color": "#e8cf3a",
+    "price": 15
+   }
+  },
+  "num": {
+   "dark": {
+    "label": "Dark numbers",
+    "color": "#0c0f1f",
+    "price": 0
+   },
+   "light": {
+    "label": "Light numbers",
+    "color": "#fffaf0",
+    "price": 0
+   },
+   "gilt": {
+    "label": "Gilded numbers",
+    "color": "#ffd76a",
+    "price": 8
+   }
+  },
+  "finish": {
+   "plain": {
+    "label": "Plain",
+    "color": null,
+    "price": 0
+   },
+   "marbled": {
+    "label": "Marbled",
+    "color": null,
+    "price": 10
+   },
+   "starlit": {
+    "label": "Starlit",
+    "color": null,
+    "price": 20
+   }
+  }
+ },
+ "nameIdeas": [
+  "Tavi",
+  "Orren",
+  "Mirelle",
+  "Bosk",
+  "Fenna",
+  "Dorrin",
+  "Kesh",
+  "Lio",
+  "Marrow",
+  "Juno",
+  "Ashby",
+  "Pell",
+  "Ysolde",
+  "Tamsin",
+  "Corwen",
+  "Nim"
+ ],
+ "opening": [
+  {
+   "text": "Before the stars, before any world, there was <b>Love</b>. Not a passing feeling, but Love that is unwavering, unconditional and unending. Everything was made from it.",
+   "title": false
+  },
+  {
+   "text": "A spark of that Love lives in every being, on trillions of worlds. Each spark sees the universe in its own way, and each one is finding its way back home to the Love that made it.",
+   "title": false
+  },
+  {
+   "text": "One of those worlds turns far out in the Nebrom system: a moon of forests and farms, old stone roads and singing rivers. Its people call it <b>Talus</b>.",
+   "title": false
+  },
+  {
+   "text": "Five peoples share Talus: the Sapien, the Leyf, the Lizerus, the Melkin and the Dimoneesh. Some plant, some trade, some guard the roads, and each carries that same spark of Love.",
+   "title": false
+  },
+  {
+   "text": "But Love can be forgotten. Figures in <b>red cloaks</b> now walk the roads at dusk, and no one knows whom they serve. Where they pass, a cold <b>Fear</b> settles in. Good folk forget the spark inside them and stop helping one another.",
+   "title": false
+  },
+  {
+   "text": "The Fear comes from the <b>Legion of Starvos</b>. They want to call down Starvos, the death dragon, to burn Talus away. Their Fear tore open a <b>Fear Rift</b>, and Talus's Celestial Guardians fell silent. Many who stood against the Legion passed on.",
+   "title": false
+  },
+  {
+   "text": "Love never forces, so the Celestials will not reach down and fix it. Free will must stay free. But high above, a <b>comet</b> circles Talus, and on it stands a tired old stone castle.",
+   "title": false
+  },
+  {
+   "text": "Those who pass on while doing good wake up there, on the <b>Castle Comet</b>. They choose a new self and go back down to carry Love where Fear has taken root, and to wake the silent Guardians. They are the <b>Light Keepers</b>.",
+   "title": false
+  },
+  {
+   "text": "Your story begins before all that, with the life you lived on Talus. Who were you?",
+   "title": true
+  }
+ ],
+ "lines": {
+  "pickLead": "Before the Comet, you lived on Talus. Choose who you were, then live the last day of that life. How you answer shapes your Style.",
+  "namePrompt": "Warm light gathers you up. A kind voice, far above: \"Rest now, little light. When you wake, what will they call you?\"",
+  "nameNote": "Two to eighteen letters. You can change it later in the castle.",
+  "future": "Warm light. Then stone under your back, and the smell of old wood. Somebody nearby is trying very hard to whisper.",
+  "mirrorFirst": "Your first life is filled in. Change anything you like: this is your new, enhanced self."
+ }
+}

@@ -71,6 +71,7 @@ namespace LightKeeper.Game.Dialog
             Box.Build(canvas, new DialogRunner(Data, State, new Mulberry32Dice(seed), Charm));
             Box.HeroSkin = () => skin;
             Box.Exit -= OnExit; Box.Exit += OnExit;
+            Box.Closed -= KeepTalk; Box.Closed += KeepTalk;
             RefreshJournal();
         }
 
@@ -83,8 +84,22 @@ namespace LightKeeper.Game.Dialog
             return field;
         }
 
+        /// <summary>Use the Keeper from your save (the opening, Scenes/Start) instead of the Inspector fields, when there is one.</summary>
+        [Tooltip("Talk as the Keeper you built in the opening (your save), when there is one.")]
+        public bool useSave = true;
+        Story.GameSave save;
+
         void NewState()
         {
+            save = useSave && Story.GameSave.Exists ? Story.GameSave.Load() : null;
+            if (save != null && save.heroName != null)
+            {
+                heroName = save.heroName; lifeform = save.lifeform; role = save.role; skin = save.skin; style = save.style ?? "";
+                State = save.DialogState();
+                if (farluckDone) State.Flags.Add("farluckDone");
+                return;
+            }
+            save = null;
             State = new DialogState { Name = heroName, Lifeform = lifeform, Role = role, Style = string.IsNullOrEmpty(style) ? null : style };
             if (farluckDone) State.Flags.Add("farluckDone");
         }
@@ -97,6 +112,9 @@ namespace LightKeeper.Game.Dialog
             if (rules.Roles.TryGetValue(role, out var r)) c += r.Bonus.C;
             return c;
         }
+
+        /// <summary>Keeps what talking changed in your save.</summary>
+        void KeepTalk() { if (save == null) return; save.Take(State); save.Save(); }
 
         void OnExit(string go)
         {
@@ -141,7 +159,7 @@ namespace LightKeeper.Game.Dialog
             Talk("The Kitchen", () => ("kitchen", "start"));
             Talk("Barracks Boutique", () => ("boutique", "start"));
             Talk("Your room", () => ("you", "start"));
-            Small(left, "Start over (no Style)", () => { style = ""; NewState(); Box.Close(); Setup(); });
+            Small(left, "Start over (no Style)", () => { style = ""; useSave = false; NewState(); Box.Close(); Setup(); });
 
             // The Journal.
             var right = Panel(root, "Journal", new Vector2(1, 1), new Vector2(-18, -110), 300);

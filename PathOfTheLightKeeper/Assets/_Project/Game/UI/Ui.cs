@@ -116,7 +116,7 @@ namespace LightKeeper.Game.UI
             var b = Box(parent, name, fill);
             Outline(b, 1, edge);
             var content = HBox(b, 6, pad ?? new RectOffset(10, 10, 6, 7)); Stretch(content);
-            var lg = b.gameObject.AddComponent<HorizontalLayoutGroup>(); lg.childControlWidth = lg.childControlHeight = true; lg.childForceExpandWidth = true; lg.childForceExpandHeight = false;
+            var lg = b.gameObject.AddComponent<HorizontalLayoutGroup>(); lg.childControlWidth = lg.childControlHeight = true; lg.childForceExpandWidth = false; lg.childForceExpandHeight = false;
             var btn = b.gameObject.AddComponent<Button>(); btn.targetGraphic = b.GetComponent<Image>();
             if (click != null) btn.onClick.AddListener(() => click());
             return (b, content, btn);

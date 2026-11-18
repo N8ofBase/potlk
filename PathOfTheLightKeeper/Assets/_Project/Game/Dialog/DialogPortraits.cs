@@ -42,11 +42,20 @@ namespace LightKeeper.Game.Dialog
             if (face != "you" && data.Cast.TryGetValue(face, out var c)) { sprite = KeeperArt.Cast(face); lf = c.Lifeform; }
             else { lf = hero.Lifeform ?? "Sapien"; sprite = KeeperArt.Get(lf, hero.Role ?? "Champion", heroSkin); }
             string hue = data.People.TryGetValue(face, out var p) ? p.Hue : "#4a3c2b";
+            Head(box, sprite, lf, hue, P);
+        }
+
+        /// <summary>
+        /// A head-and-shoulders crop of a baked figure (faceSVG's viewBox: x -34..38, y from -126*size, 64*size+8 tall,
+        /// sliced into the square box) on a radial background in hue. Used by talk portraits and the pick cards.
+        /// </summary>
+        public static void Head(RectTransform box, Sprite sprite, string lifeform, string hue, float px = -1)
+        {
+            if (box.GetComponent<RectMask2D>() == null) box.gameObject.AddComponent<RectMask2D>();
+            float P = px > 0 ? px : Mathf.Max(8, box.rect.width > 1 ? box.rect.width : 84);
             var bg = Ui.Raw(box, "Back", Back(hue)); Ui.Stretch(bg.rectTransform);
             if (sprite == null) return;
-
-            // faceSVG: viewBox "-34 top 72 h" with top = -126*size, h = 64*size + 8, sliced into the square.
-            float size = SizeOf(lf), top = -126 * size, h = 64 * size + 8, cx = 2, cy = top + h / 2;
+            float size = SizeOf(lifeform), top = -126 * size, h = 64 * size + 8, cx = 2, cy = top + h / 2;
             float s = P * Mathf.Max(1 / 72f, 1 / h); // px per drawing unit
             var img = new GameObject("Face", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
             img.transform.SetParent(box, false); img.sprite = sprite; img.raycastTarget = false; img.preserveAspect = false;

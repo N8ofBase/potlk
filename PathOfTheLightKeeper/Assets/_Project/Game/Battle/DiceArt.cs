@@ -90,12 +90,15 @@ namespace LightKeeper.Game.Battle
         static Color A(Color c, float a) { c.a = a; return c; }
 
         /// <summary>A die body (no number). value only matters for d6 pips.</summary>
-        public static Texture2D Die(int sides, int value, bool teamA)
+        public static Texture2D Die(int sides, int value, bool teamA) => Die(sides, value, teamA ? BodyA : BodyB, NumberColor(teamA));
+
+        /// <summary>A die in any body color (your Crit Dice look from the long mirror).</summary>
+        public static Texture2D Die(int sides, int value, Color body, Color num)
         {
             if (sides != 6) value = 0;
-            string key = $"{sides}/{value}/{teamA}";
+            string key = $"{sides}/{value}/{ColorUtility.ToHtmlStringRGB(body)}/{ColorUtility.ToHtmlStringRGB(num)}";
             if (cache.TryGetValue(key, out var t) && t != null) return t;
-            var body = teamA ? BodyA : BodyB; var num = NumberColor(teamA); var ed = A(Shade(body, .55f), 1);
+            var ed = A(Shade(body, .55f), 1);
             var L = new List<Layer>();
             if (sides == 20)
             {
