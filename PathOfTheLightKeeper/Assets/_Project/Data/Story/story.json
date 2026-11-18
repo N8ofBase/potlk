@@ -565,7 +565,7 @@
   },
   "Lucky": {
    "action": "Fate's Favor",
-   "text": "Reroll any one die, twice a fight; a natural 1 also rolls an Enhancement"
+   "text": "Reroll any one die; a natural 1 also rolls an Enhancement"
   },
   "Gentle": {
    "action": "Kind Hands",

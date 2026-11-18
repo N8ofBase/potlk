@@ -222,7 +222,7 @@ Lifeforms have no battle moves of their own. They shape a Hero's stats, size and
 | Collector | Lucky Find: one extra find on each dig and after each fight; a third Ready slot |
 | Mysterious | Shadowstep: Vanish, then reappear up to 4 hexes away with +2 to hit; foes can't target you in round 1 |
 | Perceptive | Weak Point: one hit that ignores cover and guard; you see every foe's Life and Defense, and spot hidden clues |
-| Lucky | Fate's Favor: reroll any one die, twice a fight; a natural 1 also rolls an Enhancement |
+| Lucky | Fate's Favor: reroll any one die; a natural 1 also rolls an Enhancement |
 | Gentle | Kind Hands: heal yourself or an ally 1d6, and -1 Fear |
 | Hardy | Tough: +4 Life, and Plagued and poison can't touch you |
 | Brave | Courage: -2 Fear and +1 to hit for 2 rounds |
