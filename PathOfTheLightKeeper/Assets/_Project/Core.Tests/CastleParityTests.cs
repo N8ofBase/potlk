@@ -43,7 +43,7 @@ namespace LightKeeper.Core.Tests
             Assert.AreEqual(8, data.Rooms.Count);
             Assert.AreEqual(5, data.Sections.Count);
             Assert.AreEqual(5, data.Recipes.Count);
-            Assert.AreEqual(11, data.PlotCount);
+            Assert.AreEqual(12, data.PlotCount, "4 stream plots, 8 in the field"); Assert.AreEqual(4, data.FarmCellLevels.Count(l => l == 1), "4 plots at Farm level 1");
             CollectionAssert.AreEquivalent(new[] { "barracks", "scrap", "training" }, data.StartBuilt);
             Assert.AreEqual(4, data.RoomInfo("farm").Cost.First(c => c.Key == "stone").Value);
             Assert.AreEqual("farm", data.RoomInfo("kitchen").Needs);
@@ -59,15 +59,18 @@ namespace LightKeeper.Core.Tests
         static string Snap(CastleState s) =>
             $"day {s.day} buckets {s.buckets} coins {s.coins} shards {s.shards} firstMeal {s.firstMeal}\n" +
             $"mats {Counts(s.mats.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\nseeds {Counts(s.seeds.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\ncrops {Counts(s.crops.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\n" +
-            $"dishes {string.Join(",", s.dishes)}\nplots {string.Join(" ", s.plots.Select(p => p.Empty ? "-" : $"{p.crop}:{p.nights}:{p.wet}:{(p.watered ? 1 : 0)}{(p.stream ? 1 : 0)}{(p.ready ? 1 : 0)}"))}";
+            $"dishes {string.Join(",", s.dishes)}\nlevels {Counts(s.levels.Select(c => new KeyValuePair<string, int>(c.k, c.n)))}\n" +
+            $"plots {string.Join(" ", s.plots.Select(p => $"{(p.plowed ? "P" : "r")}{p.crop}:{p.nights}:{p.dry}:{p.age}:{(p.watered ? 1 : 0)}{(p.stream ? 1 : 0)}{(p.ready ? 1 : 0)}{(p.wilted ? 1 : 0)}"))}";
         static string Snap(Dictionary<string, object> a)
         {
             IEnumerable<KeyValuePair<string, int>> C(string k) => D(a[k]).Select(kv => new KeyValuePair<string, int>(kv.Key, I(kv.Value)));
             return $"day {I(a["day"])} buckets {I(a["buckets"])} coins {I(a["coins"])} shards {I(a["shards"])} firstMeal {(bool)a["firstMeal"]}\n" +
                 $"mats {Counts(C("mats"))}\nseeds {Counts(C("seeds"))}\ncrops {Counts(C("crops"))}\n" +
-                $"dishes {string.Join(",", L(a["dishes"]).Cast<string>())}\nplots {string.Join(" ", L(a["plots"]).Select(o => o == null ? "-" : PlotSnap(D(o))))}";
+                $"dishes {string.Join(",", L(a["dishes"]).Cast<string>())}\nlevels {Counts(C("levels"))}\n" +
+                $"plots {string.Join(" ", L(a["plots"]).Select(o => PlotSnap(D(o))))}";
         }
-        static string PlotSnap(Dictionary<string, object> p) => $"{p["crop"]}:{I(p["nights"])}:{I(p["wet"])}:{((bool)p["watered"] ? 1 : 0)}{((bool)p["stream"] ? 1 : 0)}{((bool)p["ready"] ? 1 : 0)}";
+        static string PlotSnap(Dictionary<string, object> p) =>
+            $"{((bool)p["plowed"] ? "P" : "r")}{p["crop"]}:{I(p["nights"])}:{I(p["dry"])}:{I(p["age"])}:{((bool)p["watered"] ? 1 : 0)}{((bool)p["stream"] ? 1 : 0)}{((bool)p["ready"] ? 1 : 0)}{((bool)p["wilted"] ? 1 : 0)}";
 
         [Test]
         public void WalksMatchThePrototype()
@@ -82,6 +85,9 @@ namespace LightKeeper.Core.Tests
                 foreach (var kv in D(setup["seeds"])) s.SetSeeds(kv.Key, I(kv.Value));
                 foreach (var kv in D(setup["crops"])) s.SetCrop(kv.Key, I(kv.Value));
                 s.recipes = L(setup["recipes"]).Cast<string>().ToList();
+                foreach (var kv in D(setup["levels"])) s.SetLevel(kv.Key, I(kv.Value));
+                foreach (var kv in D(setup["mats"])) s.AddM(kv.Key, I(kv.Value));
+                s.farluckDone = (bool)setup["farluckDone"]; s.buckets = I(setup["buckets"]);
                 var warm = L(setup["warm"]).Cast<string>().ToList();
                 var rules = new CastleRules(data, s);
                 int gi = 0;
@@ -112,6 +118,13 @@ namespace LightKeeper.Core.Tests
                             {
                                 var st = D(so); steps++;
                                 if (st.ContainsKey("rest")) { rules.Rest(); farm = new FarmGame(rules, dice, warm.Contains("faux")); }
+                                else if (st.ContainsKey("upgrade"))
+                                {
+                                    Assert.IsNotNull(farm.Up, where + " an upgrade to buy");
+                                    bool bought = farm.Upgrade(); var said = farm.Message;
+                                    if (bought) farm = new FarmGame(rules, dice, warm.Contains("faux"));
+                                    Assert.AreEqual(Expected(st["out"]), Said(null, said), where + " upgrade");
+                                }
                                 else
                                 {
                                     if (st["seed"] is string seed) farm.PickSeed(seed);
@@ -175,17 +188,43 @@ namespace LightKeeper.Core.Tests
         }
 
         [Test]
-        public void RestGrowsAndRefills()
+        public void RestGrowsWaitsAndWilts()
         {
             var s = CastleState.New(data); var r = new CastleRules(data, s);
             s.buckets = 0;
-            s.plots.Add(new Plot { crop = "gorgrain", stream = true });
-            s.plots.Add(new Plot { crop = "meloon" });
-            Assert.AreEqual(1, r.Rest());
+            s.plots.Add(new Plot { plowed = true, crop = "gorgrain", stream = true });
+            s.plots.Add(new Plot { plowed = true, crop = "meloon" });
+            Assert.AreEqual(1, r.Rest(out int wilted)); Assert.AreEqual(0, wilted);
             Assert.AreEqual(2, s.day); Assert.AreEqual(3, s.buckets);
-            Assert.IsTrue(s.plots[0].ready); Assert.AreEqual(1, s.plots[0].wet);
-            Assert.IsFalse(s.plots[1].ready); Assert.AreEqual(0, s.plots[1].wet, "a dry plot nobody watered");
+            Assert.IsTrue(s.plots[0].ready, "the stream waters it");
+            Assert.AreEqual(0, s.plots[1].nights, "a dry plot waits"); Assert.AreEqual(1, s.plots[1].dry);
             Assert.AreEqual("You rest a night and wake on day 2. 1 plot is ready to harvest.", CastleRules.RestMessage(s.day, 1));
+            r.Rest(); Assert.AreEqual(1, s.plots[0].age); Assert.IsFalse(s.plots[0].wilted, "one night to spare");
+            r.Rest(out wilted); Assert.AreEqual(1, wilted); Assert.IsTrue(s.plots[0].wilted, "left 2 nights, it wilts");
+            Assert.AreEqual("You rest a night and wake on day 4. 1 plot has wilted.", CastleRules.RestMessage(s.day, 0, wilted));
+        }
+
+        [Test]
+        public void FarmStartsSmallAndUpgrades()
+        {
+            var s = CastleState.New(data); var r = new CastleRules(data, s);
+            var farm = new FarmGame(r, new Mulberry32Dice(3), false);
+            Assert.AreEqual(4, Enumerable.Range(0, s.plots.Count).Count(farm.Open), "level 1: 4 plots");
+            Assert.IsFalse(Enumerable.Range(0, s.plots.Count).Any(i => farm.Open(i) && farm.Stream[i]), "no stream at first");
+            Assert.AreEqual("Farm level 2: Clear 4 more plots of land (4 Wood, 4 Stone)", farm.UpgradeLabel);
+            Assert.IsFalse(farm.Upgrade()); StringAssert.StartsWith("You need", farm.Message);
+            s.AddM("wood", 7); s.AddM("stone", 10); s.AddM("taroil", 2);
+            Assert.IsTrue(farm.Upgrade()); farm = new FarmGame(r, new Mulberry32Dice(3), false);
+            Assert.AreEqual(8, Enumerable.Range(0, s.plots.Count).Count(farm.Open));
+            Assert.IsFalse(farm.Upgrade(), "the stream waits for Cecil"); StringAssert.Contains("Cecil", farm.Message);
+            s.farluckDone = true;
+            Assert.IsTrue(farm.Upgrade()); farm = new FarmGame(r, new Mulberry32Dice(3), false);
+            Assert.AreEqual(12, Enumerable.Range(0, s.plots.Count).Count(farm.Open));
+            Assert.IsNull(farm.Up, "the top level for now");
+            // a plot by the stream needs no bucket
+            int i = farm.Stream.IndexOf(true); s.SetSeeds("gorgrain", 1); farm.PickSeed("gorgrain");
+            farm.Tap(i); Assert.IsTrue(s.plots[i].plowed); farm.Tap(i); Assert.AreEqual("gorgrain", s.plots[i].crop);
+            Assert.AreEqual(FarmGame.Tapped.Growing, farm.Tap(i));
         }
 
         [Test]

@@ -12,8 +12,11 @@ namespace LightKeeper.Core.Castle
     [Serializable]
     public sealed class Plot
     {
-        public string crop; public int nights, wet; public bool watered, stream, ready;
+        // newPlot(): rough ground until plowed; a crop grows a night when watered (or by the stream), waits when dry,
+        // and wilts 2 nights after it's ready.
+        public bool plowed; public string crop; public int nights, dry, age; public bool watered, stream, ready, wilted;
         public bool Empty => string.IsNullOrEmpty(crop);
+        public static Plot Rough(bool stream) => new Plot { stream = stream };
     }
 
     /// <summary>A Ready slot in your loadout: a stack of up to 3 dishes.</summary>
@@ -33,6 +36,8 @@ namespace LightKeeper.Core.Castle
         /// <summary>Open plot → the section built on it.</summary>
         public List<Pair> sections = new List<Pair>();
         public List<ReadySlot> ready = new List<ReadySlot> { new ReadySlot(), new ReadySlot() };
+        /// <summary>Room levels (S.levels): a room not listed is level 1.</summary>
+        public List<Count> levels = new List<Count>();
         public bool farluckDone, trained, trainWon, firstMeal, started;
 
         static int Get(List<Count> l, string k) { foreach (var c in l) if (c.k == k) return c.n; return 0; }
@@ -45,6 +50,9 @@ namespace LightKeeper.Core.Castle
         public int Crop(string k) => Get(crops, k);
         public void SetCrop(string k, int n) => Set(crops, k, n);
         public bool IsBuilt(string id) => built.Contains(id);
+        /// <summary>lvl(id): a room's level, 1 until upgraded.</summary>
+        public int Level(string id) => Math.Max(1, Get(levels, id));
+        public void SetLevel(string id, int n) => Set(levels, id, n);
         public string SectionOn(string plot) => sections.FirstOrDefault(p => p.k == plot)?.v;
 
         /// <summary>A new castle: the prototype's START (Barracks, Scrap Yard and Training Ground built, 3 buckets, day 1).</summary>
@@ -108,22 +116,29 @@ namespace LightKeeper.Core.Castle
             return true;
         }
 
-        /// <summary>rest(): the day turns, crops grow, buckets refill. Returns how many plots became ready.</summary>
-        public int Rest()
+        /// <summary>
+        /// rest(): the day turns and the buckets refill. A watered plot (or one by the stream) grows a night; a dry one
+        /// waits; a ready crop left 2 nights wilts. Returns how many plots became ready; Wilted says how many wilted.
+        /// </summary>
+        public int Rest() => Rest(out _);
+        public int Rest(out int wilted)
         {
             S.day++; S.buckets = 3;
-            int grown = 0;
+            int grown = 0; wilted = 0;
             foreach (var p in S.plots)
             {
-                if (p == null || p.Empty) continue;
-                p.nights++; if (p.watered || p.stream) p.wet++; p.watered = false;
-                if (p.nights >= Data.Crop(p.crop).Nights && !p.ready) { p.ready = true; grown++; }
+                if (p == null || p.Empty || p.wilted) continue;
+                if (p.ready) { p.age++; if (p.age >= 2) { p.wilted = true; wilted++; } }
+                else if (p.watered || p.stream) { p.nights++; if (p.nights >= Data.Crop(p.crop).Nights) { p.ready = true; grown++; } }
+                else p.dry++;
+                p.watered = false;
             }
             return grown;
         }
 
-        public static string RestMessage(int day, int grown) =>
-            $"You rest a night and wake on day {day}.{(grown > 0 ? $" {grown} {(grown == 1 ? "plot is" : "plots are")} ready to harvest." : "")}";
+        public static string RestMessage(int day, int grown, int wilted = 0) =>
+            $"You rest a night and wake on day {day}.{(grown > 0 ? $" {grown} {(grown == 1 ? "plot is" : "plots are")} ready to harvest." : "")}" +
+            (wilted > 0 ? $" {wilted} {(wilted == 1 ? "plot has" : "plots have")} wilted." : "");
 
         /// <summary>discover(t): a new region of Talus, with two of each new thing to start (seeds for crops).</summary>
         public void Discover(int t)

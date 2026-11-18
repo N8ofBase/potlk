@@ -221,7 +221,8 @@
   },
   "sections": {},
   "trained": false,
-  "gear": []
+  "gear": [],
+  "levels": {}
  },
  "perks": {
   "bruxanna": "Bruxanna gives you a jar of Tar Oil she was saving.",
@@ -248,7 +249,7 @@
    "id": "farm",
    "name": "Farm",
    "who": "faux",
-   "text": "Soil plots beside a little stream, open to the sky. Grow real food, so nobody has to eat nutrient paste again.",
+   "text": "Soil plots open to the sky, with the castle well close by. Grow real food, so nobody has to eat nutrient paste again.",
    "game": "farm",
    "cost": {
     "stone": 4,
@@ -866,7 +867,7 @@
   {
    "name": "Farm",
    "who": "Faux",
-   "text": "Plant seeds on hex plots by the stream; a D20 for each harvest."
+   "text": "Plow, plant and water hex plots; a D20 for each harvest."
   },
   {
    "name": "Kitchen",
@@ -921,18 +922,98 @@
    "water",
    "water",
    "water",
-   "water",
    "stream",
    "stream",
    "stream",
    "stream",
-   "stream",
+   "dry",
+   "dry",
    "dry",
    "dry",
    "dry",
    "dry",
    "dry",
    "dry"
-  ]
+  ],
+  "levels": [
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   3,
+   2,
+   1,
+   1,
+   2,
+   1,
+   1,
+   2,
+   2
+  ],
+  "upgrades": [
+   {
+    "level": 2,
+    "cost": {
+     "wood": 4,
+     "stone": 4
+    },
+    "text": "Clear 4 more plots of land"
+   },
+   {
+    "level": 3,
+    "cost": {
+     "stone": 6,
+     "wood": 3,
+     "taroil": 2
+    },
+    "needs": "farluck",
+    "text": "Dig a channel from the comet's ice spring"
+   }
+  ],
+  "x": [
+   38.91,
+   104.73,
+   170.54,
+   236.36,
+   302.18,
+   71.82,
+   137.64,
+   203.45,
+   269.27,
+   38.91,
+   104.73,
+   170.54,
+   236.36,
+   71.82,
+   137.64,
+   203.45,
+   269.27
+  ],
+  "y": [
+   44,
+   44,
+   44,
+   44,
+   44,
+   101,
+   101,
+   101,
+   101,
+   158,
+   158,
+   158,
+   158,
+   215,
+   215,
+   215,
+   215
+  ],
+  "size": 38,
+  "w": 341.09,
+  "h": 259
  }
 }

@@ -12,7 +12,7 @@ Prototype: `prototypes/html/castle-comet.html` (also runs the full intro: world-
 |---|---|---|
 | Barracks | you | Common room with a long wooden table. Your own room formed itself from your memories. |
 | Scrap Yard | Shnee | The crumbling outer wall. Dig for useful stone. No loot if the star isn't found. |
-| Farm | Faux | Soil plots by a stream. Grow real food (plant Cecil's seeds). |
+| Farm | Faux | Farmville-style hex plots: plow, plant, water from the well, harvest before it wilts. Upgrades clear more land, then dig a stream channel (after Farluck). See docs/minigame-plan.md. |
 | Kitchen | Bruxanna | Hearth and pot. Cook dishes that heal and help on Talus (Cecil's Char Bean Soup first). |
 | Training Ground | Treywind | Sandy yard with dummies. Practice battles (`training-ground.html`). |
 | Open plots | you choose | After the Kitchen, pick which section to build on each plot. |

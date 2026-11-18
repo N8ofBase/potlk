@@ -734,7 +734,7 @@
     ]
    },
    "how": {
-    "t": "Plant a seed in a plot, then rest a night in the Barracks. Plots by the stream drink on their own. The rest need a bucket of water each day. When a plot glows, harvest it and roll.",
+    "t": "Plow a plot, plant a seed, and give it a bucket from the well each day. Rest a night in the Barracks and it grows. When a plot glows, harvest it within two days or it wilts. One day we can dig a channel from the ice spring.",
     "c": [
      {
       "t": "Let's plant.",

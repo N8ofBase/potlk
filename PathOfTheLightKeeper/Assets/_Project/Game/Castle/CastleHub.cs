@@ -161,8 +161,8 @@ namespace LightKeeper.Game.Castle
 
         public void DoRest()
         {
-            int grown = Rules.Rest(); Keep();
-            Box.ShowToast(CastleRules.RestMessage(S.day, grown));
+            int grown = Rules.Rest(out int wilted); Keep();
+            Box.ShowToast(CastleRules.RestMessage(S.day, grown, wilted));
             if (Screen == "farm") ShowFarm(); else RefreshSide();
         }
 
@@ -198,7 +198,8 @@ namespace LightKeeper.Game.Castle
         {
             var holder = Ui.Box(main, "Scene " + key); Ui.Size(holder, 1040, 390);
             var frame = Ui.Box(holder, "Frame", Ui.Hex("#17120e")); Ui.Pin(frame, new Vector2(0, 1), Vector2.zero, new Vector2(1040, 390));
-            var img = Ui.Raw(frame, "Painting", Resources.Load<Texture2D>("Scenes/room-" + key)); Ui.Stretch(img.rectTransform);
+            var paint = key == "farm" && S.Level("farm") >= 3 ? "farm-stream" : key; // the spring channel runs once it is dug
+            var img = Ui.Raw(frame, "Painting", Resources.Load<Texture2D>("Scenes/room-" + paint)); Ui.Stretch(img.rectTransform);
             if (img.texture == null) Debug.LogWarning("No painted room " + key + ". Rebake with tools/make_scene_art.mjs.");
             Ui.Outline(frame, 2, Color.black); Ui.Outline(frame, 2, Edge, -2);
             layer = Ui.Box(frame, "Layer"); Ui.Pin(layer, new Vector2(0, 1), Vector2.zero, new Vector2(800, 300)); layer.localScale = new Vector3(1.3f, 1.3f, 1);

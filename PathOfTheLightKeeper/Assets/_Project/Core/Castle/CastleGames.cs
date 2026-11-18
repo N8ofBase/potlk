@@ -97,16 +97,24 @@ namespace LightKeeper.Core.Castle
     }
 
     /// <summary>
-    /// The Farm (castle-comet.html farm()): a stream row on top, plots that water themselves beside it, and a dry row
-    /// that needs a bucket each day. Plant, water, rest, then tap a gold plot to harvest with a D20.
+    /// The Farm (castle-comet.html farm(), N8 Nov 17: Farmville-style). Tap rough ground to plow it (a D20 of 15+ turns
+    /// up a Stone), tap a plowed plot to plant, tap a growing plot to water it from the well (3 buckets a day). Rest:
+    /// watered plots grow, dry ones wait. A gold plot is harvested with a D20 (+4 if it was watered every day); left 2
+    /// nights it wilts, and tapping it clears it for 1 seed back. Level 1 has 4 plots; level 2 clears 4 more; level 3
+    /// digs the channel from the ice spring, and the plots along it water themselves.
     /// </summary>
     public sealed class FarmGame
     {
-        public enum Tapped { Planted, OutOfSeed, Growing, NoBuckets, Watered, Harvested }
+        public enum Tapped { Locked, Plowed, Cleared, Planted, OutOfSeed, Growing, NoBuckets, Watered, Harvested }
 
         readonly CastleRules rules; readonly IDice dice; readonly bool fauxWarm;
         /// <summary>For each plot, whether it sits by the stream.</summary>
         public readonly List<bool> Stream;
+        /// <summary>For each plot, the Farm level that opens it.</summary>
+        public readonly List<int> OpensAt;
+        public readonly int Level;
+        /// <summary>The next upgrade, or null at the top level.</summary>
+        public readonly UpgradeInfo Up;
         /// <summary>The seed you plant with (the first one you own, until you pick another).</summary>
         public string Seed { get; private set; }
         public string Message { get; private set; }
@@ -115,54 +123,99 @@ namespace LightKeeper.Core.Castle
         public FarmGame(CastleRules rules, IDice dice, bool fauxWarm)
         {
             this.rules = rules; this.dice = dice; this.fauxWarm = fauxWarm;
-            Stream = rules.Data.FarmCells.Where(c => c != "water").Select(c => c == "stream").ToList();
-            while (rules.S.plots.Count < Stream.Count) rules.S.plots.Add(new Plot());
+            var cells = rules.Data.FarmCells.Select((c, i) => (c, lv: rules.Data.FarmCellLevels[i])).Where(x => x.c != "water").ToList();
+            Stream = cells.Select(x => x.c == "stream").ToList();
+            OpensAt = cells.Select(x => x.lv).ToList();
+            var S = rules.S;
+            // plots from before the Farmville-style farm: give back the seeds and start over on rough ground
+            if (S.plots.Count > Stream.Count || S.plots.Select((p, i) => p == null || (!p.Empty && !p.plowed) || p.stream != Stream[i]).Any(bad => bad))
+            {
+                foreach (var p in S.plots) if (p != null && !p.Empty) S.SetSeeds(p.crop, S.Seeds(p.crop) + 1);
+                S.plots.Clear();
+            }
+            while (S.plots.Count < Stream.Count) S.plots.Add(Plot.Rough(Stream[S.plots.Count]));
+            Level = S.Level("farm");
+            Up = rules.Data.FarmUpgrades.FirstOrDefault(u => u.Level == Level + 1);
             Seed = FirstSeed();
         }
 
         string FirstSeed() => rules.Data.Crops.Select(c => c.Key).FirstOrDefault(k => rules.S.Seeds(k) > 0);
         public List<string> OwnedSeeds() => rules.Data.Crops.Select(c => c.Key).Where(k => rules.S.Seeds(k) > 0).ToList();
         public void PickSeed(string k) => Seed = k;
+        public bool Open(int i) => OpensAt[i] <= Level;
 
-        /// <summary>The little line under a plot: stream, dry, harvest, growing or thirsty.</summary>
+        /// <summary>farmSub: the little line under a plot.</summary>
         public string Sub(int i)
         {
             var p = rules.S.plots[i];
-            return p.Empty ? (Stream[i] ? "stream" : "dry") : p.ready ? "harvest" : (Stream[i] || p.watered) ? "growing" : "thirsty";
+            if (!Open(i)) return Stream[i] ? "creek bank" : "wild";
+            return !p.plowed ? "rough" : p.Empty ? "plowed" : p.wilted ? "wilted" : p.ready ? (p.age > 0 ? "wilting!" : "harvest") : (p.watered || p.stream) ? "growing" : "thirsty";
         }
 
         public Tapped Tap(int i)
         {
-            var S = rules.S; var p = S.plots[i]; bool stream = Stream[i];
+            var S = rules.S; var p = S.plots[i];
             Message = null; Result = null;
+            if (!Open(i)) return Tapped.Locked;
+            if (!p.plowed)
+            {
+                p.plowed = true; bool stone = dice.Roll(20) >= 15; if (stone) S.AddM("stone", 1);
+                Message = $"You plow the plot{(stone ? " and dig out <b>1 Stone</b>" : "")}. Ready for a seed.";
+                return Tapped.Plowed;
+            }
+            if (p.wilted)
+            {
+                var k = p.crop; S.plots[i] = Plot.Rough(p.stream); S.SetSeeds(k, S.Seeds(k) + 1);
+                Message = $"You clear the wilted {rules.Data.Crop(k).Name} and save <b>1 seed</b>. Plow the plot again to plant.";
+                return Tapped.Cleared;
+            }
             if (p.Empty)
             {
                 if (Seed == null || S.Seeds(Seed) == 0) { Message = "You're out of that seed. The Scrap Yard's old supply crates sometimes have more."; return Tapped.OutOfSeed; }
                 S.SetSeeds(Seed, S.Seeds(Seed) - 1);
-                S.plots[i] = new Plot { crop = Seed, stream = stream };
+                p.crop = Seed; p.nights = 0; p.dry = 0; p.watered = false; p.ready = false; p.age = 0;
                 if (S.Seeds(Seed) == 0) Seed = FirstSeed();
                 return Tapped.Planted;
             }
             if (p.ready) { Harvest(i); return Tapped.Harvested; }
             var name = rules.Data.Crop(p.crop).Name;
-            if (stream || p.watered) { Message = $"The {name} is growing. Rest a night to help it along."; return Tapped.Growing; }
+            if (p.stream || p.watered) { Message = $"The {name} is growing. Rest a night to help it along."; return Tapped.Growing; }
             if (S.buckets < 1) { Message = "No buckets left today. Rest a night and the well refills."; return Tapped.NoBuckets; }
             S.buckets--; p.watered = true;
             return Tapped.Watered;
         }
 
+        /// <summary>Quick crops (1 night) give about 2, slow ones (2 or 3 nights) about 4 or 6. Watered every day: +4 on the roll.</summary>
         void Harvest(int i)
         {
             var S = rules.S; var p = S.plots[i]; var crop = rules.Data.Crop(p.crop);
-            bool wellFed = p.wet >= crop.Nights;
-            int bonus = (wellFed ? 4 : 0) + (fauxWarm ? 2 : 0), roll = dice.Roll(20), total = roll + bonus;
-            var lead = $"Harvest roll: D20{(bonus > 0 ? $" + {bonus}" : "")}{(wellFed ? " (well watered)" : " (it went thirsty)")}...";
-            int n = roll == 1 ? 0 : total >= 20 ? 4 : total >= 15 ? 3 : total >= 9 ? 2 : 1;
-            int back = total >= 10 ? 1 : 0;
-            S.SetCrop(p.crop, S.Crop(p.crop) + n); if (n > 0) S.coins += 1; S.SetSeeds(p.crop, S.Seeds(p.crop) + back); S.plots[i] = new Plot();
-            var text = roll == 1 ? "A natural 1. A plague gremlin got there first and the plot is bare. Faux sighs and hands you a sympathetic leaf."
-                : $"You rolled {roll}{(bonus > 0 ? $", total {total}" : "")}. You pick <b>{n} {crop.Name}</b>{(back > 0 ? " and save <b>1 seed</b>" : "")}.{(roll == 20 ? " A natural 20, a golden harvest!" : "")}";
+            int baseN = crop.Nights * 2; bool fed = p.dry == 0;
+            int bonus = (fed ? 4 : 0) + (fauxWarm ? 2 : 0), roll = dice.Roll(20), total = roll + bonus;
+            var lead = $"Harvest roll: D20{(bonus > 0 ? $" + {bonus}" : "")}{(fed ? " (watered every day)" : $" ({p.dry} dry {(p.dry == 1 ? "day" : "days")})")}...";
+            int n = roll == 1 ? baseN / 2 : baseN + (total >= 20 ? 2 : total >= 15 ? 1 : total < 8 ? -1 : 0);
+            int back = total >= 10 ? (crop.Nights >= 2 && total >= 18 ? 2 : 1) : 0;
+            S.SetCrop(p.crop, S.Crop(p.crop) + n); S.coins += 1; S.SetSeeds(p.crop, S.Seeds(p.crop) + back); S.plots[i] = Plot.Rough(p.stream);
+            var text = (roll == 1 ? $"A natural 1. A plague gremlin nibbled half the crop. You still pick <b>{n} {crop.Name}</b>."
+                : $"You rolled {roll}{(bonus > 0 ? $", total {total}" : "")}. You pick <b>{n} {crop.Name}</b>{(back > 0 ? $" and save <b>{back} {(back == 1 ? "seed" : "seeds")}</b>" : "")}.{(roll == 20 ? " A natural 20, a golden harvest!" : "")}")
+                + " The plot needs plowing again.";
             Result = new GameResult { Lead = lead, Text = text, Roll = roll, Total = total };
+        }
+
+        /// <summary>The upgrade button: "Farm level 2: Clear 4 more plots of land (4 Wood, 4 Stone)".</summary>
+        public string UpgradeLabel => Up == null ? null : $"Farm level {Up.Level}: {Up.Text} ({string.Join(", ", Up.Cost.Select(c => $"{c.Value} {rules.Data.MatName(c.Key)}"))})";
+
+        /// <summary>Buy the next Farm level. Make a new FarmGame afterwards (the prototype redraws the farm).</summary>
+        public bool Upgrade()
+        {
+            var S = rules.S; Message = null; Result = null;
+            if (Up == null) return false;
+            if (Up.Needs == "farluck" && !S.farluckDone) { Message = "Cecil of Farluck Farm knows how to bring water to a field. Help him first, and he'll show you."; return false; }
+            if (!rules.CanAfford(Up.Cost)) { Message = $"You need {string.Join(", ", Up.Cost.Select(c => $"{c.Value} {rules.Data.MatName(c.Key)}"))}. Salvage in the Scrap Yard for more."; return false; }
+            foreach (var c in Up.Cost) S.AddM(c.Key, -c.Value);
+            S.SetLevel("farm", Up.Level);
+            Message = Up.Level == 3 ? "Shnee and Faux dig the channel, and cold spring water runs past the top row. Those plots water themselves now."
+                : "You clear the weeds and stones from 4 more plots. Plow them to plant.";
+            return true;
         }
     }
 

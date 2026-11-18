@@ -18,6 +18,8 @@ namespace LightKeeper.Core.Castle
     public sealed class SectionInfo { public string Key, Name, Who, Talk, Text; public List<KeyValuePair<string, int>> Cost = new List<KeyValuePair<string, int>>(); }
     public sealed class RecipeInfo { public string Id, Name, Effect; public bool Cecil; public List<KeyValuePair<string, int>> Needs = new List<KeyValuePair<string, int>>(); }
     public sealed class CorridorInfo { public string Name, Who, Text; }
+    /// <summary>A room upgrade (FARM_UPGRADES): the level it reaches, its cost, what it needs first ("farluck") and what it does.</summary>
+    public sealed class UpgradeInfo { public int Level; public string Needs, Text; public List<KeyValuePair<string, int>> Cost = new List<KeyValuePair<string, int>>(); }
     public sealed class GearInfo
     {
         public string Id, Name, Slot, Stat; public List<string> Roles = new List<string>();
@@ -48,6 +50,12 @@ namespace LightKeeper.Core.Castle
         public List<GearInfo> Forge = new List<GearInfo>();
         /// <summary>The farm's hexes in drawing order: water (the stream), stream (plots that water themselves), dry.</summary>
         public List<string> FarmCells = new List<string>();
+        /// <summary>The Farm level each cell opens at (water and stream cells at 3).</summary>
+        public List<int> FarmCellLevels = new List<int>();
+        public List<UpgradeInfo> FarmUpgrades = new List<UpgradeInfo>();
+        /// <summary>Where each farm hex sits in the prototype's drawing (FARM_LAYOUT), and the drawing's size.</summary>
+        public List<float> FarmX = new List<float>(), FarmY = new List<float>();
+        public float FarmSize = 38, FarmW, FarmH;
         public List<string> StartBuilt = new List<string>();
 
         Dictionary<string, string> matNames;
@@ -104,7 +112,12 @@ namespace LightKeeper.Core.Castle
                         DiceCount = dice != null ? (int)(double)dice[0] : 0, DiceSides = dice != null ? (int)(double)dice[1] : 0, Range = I(g, "range"), Def = I(g, "def"), Spd = I(g, "spd"),
                     };
                 }).ToList();
-            d.FarmCells = L(D(root["farm"])["cells"]).Cast<string>().ToList();
+            var farm = D(root["farm"]);
+            d.FarmCells = L(farm["cells"]).Cast<string>().ToList();
+            d.FarmCellLevels = L(farm["levels"]).Select(o => (int)(double)o).ToList();
+            d.FarmX = L(farm["x"]).Select(o => (float)(double)o).ToList(); d.FarmY = L(farm["y"]).Select(o => (float)(double)o).ToList();
+            d.FarmSize = (float)(double)farm["size"]; d.FarmW = (float)(double)farm["w"]; d.FarmH = (float)(double)farm["h"];
+            d.FarmUpgrades = L(farm["upgrades"]).Select(D).Select(u => new UpgradeInfo { Level = I(u, "level"), Needs = S(u, "needs"), Text = S(u, "text"), Cost = Counts(u, "cost") }).ToList();
             d.StartBuilt = D(D(root["start"])["built"]).Where(kv => kv.Value is bool b && b).Select(kv => kv.Key).ToList();
             return d;
         }

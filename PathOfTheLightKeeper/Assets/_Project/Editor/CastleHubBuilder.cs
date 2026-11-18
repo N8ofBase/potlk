@@ -97,10 +97,15 @@ namespace LightKeeper.EditorTools
                 hub.Rules.Build("farm"); hub.Rules.Build("kitchen");
                 S.SetSeeds("gorgrain", 4); S.SetSeeds("charbean", 3); S.tier = 1; S.SetSeeds("jeewa", 2);
                 hub.ShowFarm();
-                hub.Farm.PickSeed("gorgrain"); hub.Farm.Tap(0); hub.Farm.Tap(1); hub.Farm.PickSeed("jeewa"); hub.Farm.Tap(6); hub.Farm.Tap(6);
-                hub.DoRest(); hub.Farm.PickSeed("charbean"); hub.Farm.Tap(7); hub.ShowFarm(); Shot("07-farm");
-                hub.Farm.Tap(0); hub.ShowFarm(); var res = hub.Farm.Result;
-                hub.ShowFarm(); Shot("08-farm-grown");
+                var open = Enumerable.Range(0, S.plots.Count).Where(hub.Farm.Open).ToList();   // level 1: 4 dry plots
+                foreach (var i in open) hub.Farm.Tap(i);                                         // plow them all
+                hub.Farm.PickSeed("gorgrain"); hub.Farm.Tap(open[0]); hub.Farm.Tap(open[1]); hub.Farm.PickSeed("jeewa"); hub.Farm.Tap(open[2]);
+                hub.Farm.Tap(open[0]); hub.Farm.Tap(open[2]);                                    // water two of the three
+                hub.DoRest(); hub.Farm.Tap(open[1]); hub.ShowFarm(); Shot("07-farm");
+                hub.Farm.Tap(open[0]); var res = hub.Farm.Result; hub.RedrawFarm(); Shot("08-farm-grown");
+                S.AddM("stone", 10); S.AddM("wood", 7); S.AddM("taroil", 2); S.farluckDone = true;
+                hub.Farm.Upgrade(); hub.ShowFarm(); hub.Farm.Upgrade(); hub.ShowFarm(); Shot("08b-farm-stream");
+                hub.ShowRoom("farm"); Shot("08c-farm-room");
                 S.SetCrop("gorgrain", 4); S.SetCrop("charbean", 3);
                 hub.ShowKitchen(); Shot("09-kitchen");
                 hub.StartCook(hub.Data.Recipe("porridge"));

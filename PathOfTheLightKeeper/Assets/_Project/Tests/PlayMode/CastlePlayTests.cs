@@ -51,12 +51,17 @@ namespace LightKeeper.PlayModeTests
                 Assert.IsTrue(hub.Rules.Build("farm"));
                 hub.S.SetSeeds("gorgrain", 2);
                 hub.ShowFarm(); yield return null;
-                hub.Farm.PickSeed("gorgrain"); hub.Farm.Tap(0);
-                Assert.AreEqual("gorgrain", hub.S.plots[0].crop);
+                int plot = Enumerable.Range(0, hub.S.plots.Count).First(hub.Farm.Open);
+                Assert.IsFalse(hub.Farm.Stream[plot], "no stream at Farm level 1");
+                hub.Farm.PickSeed("gorgrain");
+                Assert.AreEqual(LightKeeper.Core.Castle.FarmGame.Tapped.Plowed, hub.Farm.Tap(plot));
+                Assert.AreEqual(LightKeeper.Core.Castle.FarmGame.Tapped.Planted, hub.Farm.Tap(plot));
+                Assert.AreEqual("gorgrain", hub.S.plots[plot].crop);
+                Assert.AreEqual(LightKeeper.Core.Castle.FarmGame.Tapped.Watered, hub.Farm.Tap(plot));
                 hub.DoRest(); yield return null;
-                Assert.IsTrue(hub.S.plots[0].ready, "Gorgrain grows in one night by the stream");
-                hub.Farm.Tap(0); yield return null;
-                Assert.IsTrue(hub.S.plots[0].Empty, "harvested");
+                Assert.IsTrue(hub.S.plots[plot].ready, "watered Gorgrain grows in one night");
+                hub.Farm.Tap(plot); yield return null;
+                Assert.IsTrue(hub.S.plots[plot].Empty && !hub.S.plots[plot].plowed, "harvested, and the plot needs plowing again");
                 Assert.IsNotNull(hub.Farm.Result);
 
                 Assert.IsTrue(hub.Rules.Build("kitchen"));

@@ -20,7 +20,7 @@ const tables = [
   line('const d20 ='), line('const pick ='), line('const COLORS ='),
   upTo('const CROP = {', '\n};'), line('const MATS ='), line('COLORS.forEach(c => { MATS['),
   upTo('const TIERS = [', '\n];'), line('const tierOf ='), line('const known ='), line('const itemName ='),
-  upTo('const START = {', 'gear: [] };'),
+  upTo('const START = {', 'levels: {} };'), line('const lvl ='),
   line('const M = k =>'), line('const C = k =>'),
   upTo('const PERKS = {', '\n};'),
   upTo('const ROOMS = [', '\n];'), line('const room = id =>'), line('const canAfford ='),
@@ -84,7 +84,7 @@ const harness = new Function(...Object.keys(env), `
   function showHub() {} function showRoom() {}
   ${fnAt('rest')}
   ${games}
-  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, COOK_SECONDS, FARM_LAYOUT, known, dig, farm, kitchen, rest };
+  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, COOK_SECONDS, FARM_LAYOUT, FARM_UPGRADES, known, dig, farm, kitchen, rest };
 `)(...Object.values(env));
 
 // ---------------------------------------------------------------- 1. the data
@@ -105,7 +105,8 @@ const data = {
   gameNames: H.GAME_NAME,
   forge: H.FORGE,
   corridors: H.CORRIDORS.map(([name, who, text]) => ({ name, who, text })),
-  farm: { cells: H.FARM_LAYOUT.cells.map(c => c.water ? 'water' : c.stream ? 'stream' : 'dry') },
+  farm: { cells: H.FARM_LAYOUT.cells.map(c => c.water ? 'water' : c.stream ? 'stream' : 'dry'), levels: H.FARM_LAYOUT.cells.map(c => c.level), upgrades: H.FARM_UPGRADES,
+    x: H.FARM_LAYOUT.cells.map(c => +c.x.toFixed(2)), y: H.FARM_LAYOUT.cells.map(c => +c.y.toFixed(2)), size: H.FARM_LAYOUT.size, w: +H.FARM_LAYOUT.W.toFixed(2), h: +H.FARM_LAYOUT.H.toFixed(2) },
 };
 mkdirSync(dirname(outData), { recursive: true });
 writeFileSync(outData, JSON.stringify(data, null, 1));
@@ -114,7 +115,8 @@ console.log(`${outData}: ${Object.keys(data.crops).length} crops, ${Object.keys(
 // ---------------------------------------------------------------- 2. seeded walks
 const nz = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v));
 const snap = () => { const S = H.S; return { day: S.day, buckets: S.buckets, coins: S.coins, shards: S.shards, mats: nz(S.mats), seeds: nz(S.seeds), crops: nz(S.crops), dishes: [...S.dishes], firstMeal: !!S.met.firstMeal,
-  plots: S.plots.map(p => p ? { crop: p.crop, nights: p.nights, wet: p.wet, watered: !!p.watered, stream: !!p.stream, ready: !!p.ready } : null) }; };
+  levels: { ...S.levels },
+  plots: S.plots.map(p => ({ plowed: p.plowed, crop: p.crop, nights: p.nights, dry: p.dry, watered: !!p.watered, stream: !!p.stream, ready: !!p.ready, age: p.age, wilted: !!p.wilted })) }; };
 const text = el => el.innerHTML.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 const said = () => [text($('#res')), text($('#out'))].filter(Boolean).join(' / ');
 const cube = (c, r) => { const q = c - (r - (r & 1)) / 2; return [q, r, -q - r]; };
@@ -146,25 +148,33 @@ function farmSession(pr) {
   H.farm();
   const plotsN = H.FARM_LAYOUT.cells.filter(c => !c.water).length;
   const seedBtn = k => $('#seeds').querySelectorAll('button').find(b => b.dataset.k === k);
-  const tap = i => { const g = $('#field').querySelectorAll('g[data-i]').find(x => +x.dataset.i === i); click(g); };
-  const n = 2 + Math.floor(pr() * 6);
+  const tap = i => { const g = $('#field').querySelectorAll('g[data-i]').find(x => +x.dataset.i === i); if (g) click(g); };
+  // a lazy farmer plants and rests but never tends or harvests (so crops wilt); others tend as they go
+  const lazy = pr() < .3, n = (lazy ? 8 : 3) + Math.floor(pr() * 10);
+  const open = i => H.FARM_LAYOUT.cells.filter(c => !c.water)[i].level <= (H.S.levels.farm || 1);
   for (let s = 0; s < n; s++) {
-    const kind = pr();
+    const kind = lazy ? (pr() < .5 ? .3 : .9) : pr();
     $('#res').innerHTML = '';
-    if (kind < .45) { // plant (maybe switching seed first)
+    if (kind < .06) { // try the upgrade button, if there is one
+      const b = $('#upBtn'); if (!b.onclick) continue;
+      click(b); steps.push({ upgrade: true, out: said(), after: snap() });
+    } else if (kind < .5) { // plow or plant (maybe switching seed first) // plant (maybe switching seed first)
       const owned = Object.keys(H.CROP).filter(k => H.S.seeds[k] > 0);
       const k = owned.length && pr() < .6 ? owned[Math.floor(pr() * owned.length)] : null;
       if (k) click(seedBtn(k));
-      const i = Math.floor(pr() * plotsN); tap(i);
+      const ready = H.S.plots.map((p, i) => p.plowed && !p.crop && open(i) ? i : -1).filter(i => i >= 0);
+      const i = ready.length && pr() < .7 ? ready[Math.floor(pr() * ready.length)] : Math.floor(pr() * plotsN); tap(i);
       steps.push({ seed: k, tap: i, out: said(), after: snap() });
-    } else if (kind < .75) { // tap a planted plot: water, grow note or harvest
-      const planted = H.S.plots.map((p, i) => p ? i : -1).filter(i => i >= 0);
+    } else if (kind < .6) { // water everything planted, one tap each (runs out of buckets)
+      H.S.plots.forEach((p, i) => { if (p.crop && open(i)) { $('#res').innerHTML = ''; tap(i); steps.push({ seed: null, tap: i, out: said(), after: snap() }); } });
+    } else if (kind < .8) { // tap a planted plot: water, grow note, harvest or clear a wilted one
+      const planted = H.S.plots.map((p, i) => p.crop ? i : -1).filter(i => i >= 0);
       const i = planted.length ? planted[Math.floor(pr() * planted.length)] : Math.floor(pr() * plotsN);
       tap(i); steps.push({ seed: null, tap: i, out: said(), after: snap() });
     } else { click($('#restBtn')); steps.push({ rest: true, after: snap() }); }
   }
-  // harvest everything that's ready
-  H.S.plots.forEach((p, i) => { if (p && p.ready) { $('#res').innerHTML = ''; tap(i); steps.push({ seed: null, tap: i, out: said(), after: snap() }); } });
+  // harvest everything that's ready, and clear what wilted
+  H.S.plots.forEach((p, i) => { if ((p.ready || p.wilted) && open(i)) { $('#res').innerHTML = ''; tap(i); steps.push({ seed: null, tap: i, out: said(), after: snap() }); } });
   return { game: 'farm', steps };
 }
 
@@ -195,12 +205,14 @@ for (let w = 0; w < 80; w++) {
   const S = structuredClone(H.START);
   S.tier = w % 6; S.day = 1 + (w % 4);
   if (w % 3 === 0) S.warm = { shnee: true, faux: true };
-  S.seeds = { gorgrain: 2 + w % 3, charbean: 2 }; if (S.tier >= 1) { S.seeds.jeewa = 2; S.seeds.pinclover = 1; }
+  S.seeds = { gorgrain: 4 + w % 3, charbean: 3 }; if (S.tier >= 1) { S.seeds.jeewa = 3; S.seeds.pinclover = 1; } if (S.tier >= 2) S.seeds.meloon = 2;
+  if (w % 5 === 2) S.buckets = 1;
   S.crops = { gorgrain: w % 4 + 1, charbean: w % 5 }; if (S.tier >= 1) { S.crops.jeewa = 2; S.crops.pinclover = 1; } if (S.tier >= 2) S.crops.meloon = 1 + w % 2;
   S.recipes = w % 2 ? ['soup'] : [];
   if (w % 7 === 3) S.met.firstMeal = true;
+  S.levels = { farm: 1 + w % 3 }; S.farluckDone = w % 2 === 0; if (w % 4 === 1) S.mats = { stone: 6, wood: 5, taroil: 2 };
   H.S = S;
-  const setup = { tier: S.tier, day: S.day, warm: Object.keys(S.warm), seeds: { ...S.seeds }, crops: { ...S.crops }, recipes: [...S.recipes], firstMeal: !!S.met.firstMeal };
+  const setup = { tier: S.tier, day: S.day, warm: Object.keys(S.warm), seeds: { ...S.seeds }, crops: { ...S.crops }, recipes: [...S.recipes], firstMeal: !!S.met.firstMeal, levels: { ...S.levels }, farluckDone: S.farluckDone, mats: { ...S.mats }, buckets: S.buckets };
   const games = [];
   const plays = 2 + Math.floor(pr() * 3);
   for (let p = 0; p < plays; p++) {

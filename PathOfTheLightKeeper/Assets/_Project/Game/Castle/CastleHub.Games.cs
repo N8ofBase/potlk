@@ -20,7 +20,8 @@ namespace LightKeeper.Game.Castle
         public CookGame Cook { get; private set; }
 
         static readonly Color HexSand = Ui.Hex("#9a8a64"), HexDug = Ui.Hex("#4a3a26"), HexFound = Ui.Hex("#e8c260"), HexWater = Ui.Hex("#3f7fa6"), HexSoil = Ui.Hex("#6a4a2a"),
-            HexWet = Ui.Hex("#4a321c"), HexLine = Ui.Hex("#1d140c");
+            HexWet = Ui.Hex("#4a321c"), HexLine = Ui.Hex("#1d140c"),
+            HexRough = Ui.Hex("#8a7a54"), HexWilted = Ui.Hex("#5a4a3a"), HexCreek = Ui.Hex("#5e4a36"), HexWild = new Color(.24f, .35f, .18f, .55f);
         static Texture2D hexTex;
 
         public void StartGame(string game)
@@ -184,11 +185,14 @@ namespace LightKeeper.Game.Castle
             DrawFarm(null);
         }
 
+        /// <summary>Draws the farm again as it stands, with the last tap's result or message.</summary>
+        public void RedrawFarm() => DrawFarm(Farm.Message);
+
         void DrawFarm(string message)
         {
             Clear("farm");
             GameShell("farm", "Tend the plots");
-            Words(main, "Pick a seed and click an empty plot to plant. The row beside the stream waters itself. The far row needs a bucket each day (click a planted plot). Rest a night to let things grow. When a plot glows gold, click it to harvest.", 15, Soft);
+            Words(main, "Click rough ground to plow it, pick a seed, then click the plot to plant. A planted plot needs a bucket from the well each day, or it waits a night without growing. Rest a night in the Barracks. When a plot glows gold, harvest it within 2 days or it wilts.", 15, Soft);
             var seeds = Row(main, 1020, 6);
             var owned = Farm.OwnedSeeds();
             if (owned.Count == 0) Words(seeds, "No seeds yet. Find the cache in the Scrap Yard: the old supply crates hold seed pouches.", 14, Soft);
@@ -200,35 +204,45 @@ namespace LightKeeper.Game.Castle
                 Ui.Label(content, $"{crop.Name} <b>{S.Seeds(k)}</b>", 14, Ink).horizontalOverflow = HorizontalWrapMode.Overflow;
                 Ui.Label(content, $"{crop.Nights} {(crop.Nights == 1 ? "night" : "nights")}", 12, Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
             }
-            Words(main, $"Day <b>{S.day}</b>     Buckets left today: <b>{S.buckets}</b>", 16, Soft);
+            Words(main, $"Farm level <b>{Farm.Level}</b>     Day <b>{S.day}</b>     Buckets left today: <b>{S.buckets}</b>", 16, Soft);
 
-            float size = 38, w = Mathf.Sqrt(3) * size;
-            var board = Board(w * 6 + 12, size * 5 + 12);
-            int pi = 0, col = 0; string last = null;
+            float size = Data.FarmSize;
+            var board = Board(Data.FarmW, Data.FarmH);
+            int pi = 0;
             for (int i = 0; i < Data.FarmCells.Count; i++)
             {
-                var kind = Data.FarmCells[i];
-                if (kind != last) { col = 0; last = kind; }
-                float x = kind == "stream" ? w * (col + .5f) + w / 2 + 6 : w * col + w / 2 + 6;
-                float y = kind == "water" ? size + 6 : kind == "stream" ? size * 2.5f + 6 : size * 4 + 6;
-                col++;
-                if (kind == "water") { HexCell(board, x, y, size, HexWater, null); continue; }
+                float x = Data.FarmX[i], y = Data.FarmY[i];
+                if (Data.FarmCells[i] == "water") { HexCell(board, x, y, size, Farm.Level >= 3 ? HexWater : HexCreek, null); continue; }
                 int plot = pi++; var p = S.plots[plot];
-                var fill = p.Empty ? HexSoil : p.ready ? HexSoil : (p.watered || Farm.Stream[plot]) ? HexWet : HexSoil;
+                if (!Farm.Open(plot))
+                {
+                    var wild = HexCell(board, x, y, size, HexWild, null);
+                    wild.sub.text = Farm.Sub(plot); Ui.Pin(wild.sub.rectTransform, new Vector2(.5f, .5f), new Vector2(0, -4), new Vector2(size * 1.8f, 16));
+                    continue;
+                }
+                var sub = Farm.Sub(plot);
+                var fill = sub == "rough" ? HexRough : sub == "wilted" ? HexWilted : sub == "growing" ? HexWet : HexSoil;
                 var cell = HexCell(board, x, y, size, fill, () => TapPlot(plot));
                 if (!p.Empty)
                 {
                     var icon = IconImage(cell.img.rectTransform, p.crop, p.ready ? 34 : 22);
                     var ir = icon.rectTransform; ir.anchorMin = ir.anchorMax = new Vector2(.5f, .5f); ir.anchoredPosition = new Vector2(0, p.ready ? 12 : 9); ir.sizeDelta = Vector2.one * (p.ready ? 34 : 22);
-                    if (!p.ready) icon.color = new Color(1, 1, 1, .75f);
+                    if (p.wilted) icon.color = new Color(1, 1, 1, .35f); else if (!p.ready) icon.color = new Color(1, 1, 1, .75f);
                     cell.label.text = Data.Crop(p.crop).Name; cell.label.fontSize = 12;
                     Ui.Pin(cell.label.rectTransform, new Vector2(.5f, .5f), new Vector2(0, -8), new Vector2(size * 1.8f, 16));
                 }
-                if (p.ready) { var ring = Ui.Outline(cell.img.rectTransform, 3, Comet, 6); ring.SetAsFirstSibling(); }
-                else if (!p.Empty && (p.watered || Farm.Stream[plot])) { var ring = Ui.Outline(cell.img.rectTransform, 2, Ui.Hex("#2f6f9a"), 8); ring.SetAsFirstSibling(); }
-                cell.sub.text = Farm.Sub(plot);
+                if (p.ready && !p.wilted) { var ring = Ui.Outline(cell.img.rectTransform, 3, Comet, 6); ring.SetAsFirstSibling(); }
+                else if (sub == "growing") { var ring = Ui.Outline(cell.img.rectTransform, 2, Ui.Hex("#2f6f9a"), 8); ring.SetAsFirstSibling(); }
+                cell.sub.text = sub;
             }
-            Btn(Row(main), "Rest a night", DoRest);
+            var btns = Row(main);
+            Btn(btns, "Rest a night", DoRest);
+            if (Farm.Up != null) Btn(btns, Farm.UpgradeLabel, () =>
+            {
+                bool bought = Farm.Upgrade(); var said = Farm.Message; Keep();
+                if (bought) { Farm = new FarmGame(Rules, Dice, Save.warm.Contains("faux")); RefreshSide(); }
+                DrawFarm(said);
+            });
             if (Farm.Result != null) ResultLine(Farm.Result, ShowFarm, "Keep farming");
             else if (message != null) Words(main, message, 16, Ink);
         }

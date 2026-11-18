@@ -121,10 +121,7 @@ Each Trade is a short game, and how well you do sets the gear's quality (Plain, 
 - **★ Both:** the Tavern has room for both (brews by day, a show at night). They could unlock one after the other.
 
 ### Barracks Boutique (Bruxanna)
-This is a shop, so its game is light.
-- **★ A. Dice polishing.** Polish a new Crit Dice set by rubbing it in circles until it shines. It's a calm, 10-second toy. A Perfect polish gives a sparkle trail when that die rolls 20. It's purely for looks.
-- **B. Decorating.** No minigame: place the furniture and banners you buy around the Comet's rooms (like Animal Crossing). Bigger, but very sticky.
-- **C. Both:** polish at level 1, then decorating unlocks at level 2.
+**Just decorating (N8, Nov 17).** No minigame. Buy Crit Dice styles, furniture and banners with Icosa Coins, and place the decorations around the Comet's rooms. Each Boutique level stocks more to buy.
 
 ### Mystic (Meya): enchanting and the Elixerist
 - **★ A. Elixer mixing (puzzle).** Pour colored liquids between flasks to hit the recipe's color and amount (a water-sort puzzle). Harder levels add more flasks and mixes that bubble over. It makes potions for the Ready slots.

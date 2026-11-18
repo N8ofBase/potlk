@@ -178,7 +178,7 @@ Pulled from prototypes/html/castle-comet.html. Each node has a line, then the pl
       - I have a gift with plants. They love me.  → smug
         - s: Smug
   - **how**
-    - Plant a seed in a plot, then rest a night in the Barracks. Plots by the stream drink on their own. The rest need a bucket of water each day. When a plot glows, harvest it and roll.
+    - Plow a plot, plant a seed, and give it a bucket from the well each day. Rest a night in the Barracks and it grows. When a plot glows, harvest it within two days or it wilts. One day we can dig a channel from the ice spring.
       - Let's plant.  → play:farm
   - **warm**
     - (Faux beams.) Then I'll tell you the secret: talk to them. Your harvests will be better for it.

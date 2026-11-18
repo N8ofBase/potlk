@@ -22,7 +22,7 @@ const ccCode = [
   between(cc, 'function shade(c,f)', '/* ---------- classic character art'),
   ...['const SKIN =', 'const ROLE_LOOK =', 'const LF_COLORS=', 'const FOLK_CLOTH=', 'const SIZE =', 'const specs', 'const WS'].map(k => line(cc, k)),
   block(cc, 'const WEAR = {'), block(cc, 'const FOLK_WEAR = {'), block(cc, 'const CAST = {'),
-  line(cc, 'const OLs ='),
+  line(cc, 'const lvl ='), line(cc, 'const OLs ='),
   fnAt(cc, 'artRnd'), fnAt(cc, 'artStars'), line(cc, 'const ART_OL ='), line(cc, 'const artArch ='),
   fnAt(cc, 'sceneWall'), line(cc, 'const floorBand'), fnAt(cc, 'torchAt'), line(cc, 'const hot ='), fnAt(cc, 'sceneSVG'),
   block(cc, 'const PEOPLE = {'), ...cc.split('\n').filter(l => /^PEOPLE\.\w+ = \{.*\};$/.test(l)),
@@ -58,6 +58,7 @@ html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
 </style></head><body><svg id="art" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice"></svg><div id="over"></div>
 <script>
 const $ = id => document.getElementById(id);
+let S = null; // the save: only the Farm level matters here (room-farm-stream draws the dug channel)
 ${ccCode}
 const heroSVG = L => charSVG(L);
 const charAt = () => "", ROOMS = [];
@@ -75,6 +76,7 @@ else if (k === "cp-pick") svg = sky("s","#2a2440","#7a4a5a","#c06a4a") + stars(5
 // create-past shows its story scenes shifted up 80 (show(): translate(0 -80)); the paintings carry on below, so view y 80..620 instead of leaving an empty strip.
 else if (k === "cp-name") { vb = "0 80 960 540"; svg = sky("nm","#3a2a4a","#c98a5a","#ffe6a0") + '<rect y="540" width="960" height="80" fill="#ffe6a0"/>' + stars(5,90,201) + goldEnd() + '<rect y="540" width="960" height="80" fill="#ffe6a0" opacity=".6"/>'; }
 else if (k.startsWith("cp-")) { const [, role, s] = k.match(/^cp-(.+)-(\\d)$/); step = +s; LK = { lf: "Sapien", role }; vb = "0 80 960 540"; svg = ART[role](step === 4 ? 3 : step) + (step === 4 ? goldEnd() + '<rect y="540" width="960" height="80" fill="#f2d48a" opacity=".55"/>' : ""); }
+else if (k === "room-farm-stream") { vb = "0 0 800 300"; S = { levels: { farm: 3 } }; svg = sceneSVG("farm").replace(/^<svg[^>]*>/, "").replace(/<\\/svg>$/, ""); }
 else if (k.startsWith("room-")) { vb = "0 0 800 300"; svg = sceneSVG(k.slice(5)).replace(/^<svg[^>]*>/, "").replace(/<\\/svg>$/, ""); }
 else if (k === "hall") { vb = "0 0 " + HALL_W + " 400"; svg = hallSvg(); }
 const clear = () => { document.documentElement.style.background = document.body.style.background = "transparent"; };
@@ -98,7 +100,7 @@ const roles = ['Brawler', 'Champion', 'Maverick', 'Soul Seer', 'Whisper'];
 const jobs = [...Array(9).keys()].map(i => ['wi-' + i, 1920, 1080])
   .concat([['cp-pick', 1920, 1080], ['cp-name', 1920, 1080]])
   .concat(roles.flatMap(r => [1, 2, 3, 4].map(s => [`cp-${r}-${s}`, 1920, 1080])))
-  .concat(['barracks', 'scrap', 'farm', 'kitchen', 'training', 'yard', 'georgia', 'tata', 'meya', 'sloan', 'bruxanna'].map(r => ['room-' + r, 1600, 600]))
+  .concat(['barracks', 'scrap', 'farm', 'farm-stream', 'kitchen', 'training', 'yard', 'georgia', 'tata', 'meya', 'sloan', 'bruxanna'].map(r => ['room-' + r, 1600, 600]))
   .concat([['hall', 4020, 600], ['door-built', 528, 952], ['door-buildable', 528, 952], ['door-open', 528, 952], ['icons', 768, 480]])
   .filter(([k]) => !only || k.startsWith(only));
 fs.mkdirSync(out, { recursive: true });
