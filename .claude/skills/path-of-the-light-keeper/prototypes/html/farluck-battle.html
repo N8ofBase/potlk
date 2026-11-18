@@ -1675,10 +1675,18 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
 //   "cloaks": two Red Cloaks (12 Life, Defense 10, Ember Lash 1d6 + Energy 2 at range 2; tuned Nov 18 to about 51% to 57%
 //     solo wins at level 2, Fear 2 to 7, tools/sim_farluck_fights.mjs) by the Legion's seal, on a cave map:
 //     lava cracks (end a turn on one and it burns, 1 damage), Glowvine (slow going) and the seal (a wall) at the back.
+// Your Keeper's Feature (cfg.feature), N8's picks of Nov 18. Each action is once a fight and costs 1 action:
+//   Powerful  Heavy Blow: a weapon hit with +1d6 that shoves the foe 2 hexes.   Perceptive  Weak Point: a weapon attack that ignores cover and Defend.
+//   Deadeye   Steady Aim: a weapon attack that can't miss (and can't crit).     Brave       Courage: -2 Fear, +1 to hit for 2 rounds.
+//   Gentle    Kind Hands: heal 1d6, -1 Fear.                                     Organic     Herbal Poultice: heal 1d8 and cure Plagued.
+//   Mysterious  Shadowstep: vanish and reappear up to 4 hexes away, +2 to hit for the rest of the turn; and Unseen: foes can't attack you in round 1.
+// Always on: Hardy +4 Life and no Plagued; Agile Dodge (the first hit that lands: Speed vs 10 to take none of it); Lucky Fate's Favor (the first
+// D20 under 10 is rerolled, and a natural 1 rolls an Enhancement too); Wise Foresight (a Calamity is rolled twice, keep the milder).
+// Mystical's Inner Light works outside fights. The computer playing your side uses the action the first time it fits.
 (() => {
   let cfg = null; try { cfg = JSON.parse(decodeURIComponent(location.hash.slice(1))); } catch (e) {}
   if (!cfg || !cfg.role) return;
-  const FIGHT = cfg.fight || 'shed';
+  const FIGHT = cfg.fight || 'shed', FEAT = cfg.feature || null;
   const T = cfg.tune || {}; // for tools/sim_farluck_fights.mjs: try other numbers for Rotfang without editing this file
   const TEXT = {
     shed: { title: 'Battle at the seed shed', open: 'Plague gremlins burst out of the seed shed! Bring each one to 0 Life and it gives up and scurries off.',
@@ -1714,6 +1722,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
   buildUnit = (sp, team, i) => {
     const u = baseBuild(sp, team, i);
     if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; if (LEVEL >= 2) u.life = u.max = ROLES[sp.role].life + ROLES[sp.role].grow; else { u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life; }
+      if (FEAT === 'Hardy') u.life = u.max = u.max + 4;
       if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.color) u.color = sp.color; }
     else if (FIGHT === 'rotfang' && i === 0) { // the boss
       // tuned Nov 18: 20 Life and +2 to hit (tools/sim_farluck_fights.mjs)
@@ -1829,11 +1838,90 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
       }
       const lives = new Map(G.units.filter(x => x.team === 'A').map(x => [x, x.life]));
       await baseAi(u);
-      for (const [x, l] of lives) if (x.alive && x.life < l && !x.fx.dot) { x.fx.dot = [...(T.plague || [1, 3])]; log(u, [`The Rotting Bite leaves ${x.name} <b>Plagued</b>: ${x.fx.dot[0]} Life a turn for ${x.fx.dot[1]} turns.`]); }
+      for (const [x, l] of lives) if (x.alive && x.life < l && !x.fx.dot && !(FEAT === 'Hardy' && x.team === 'A')) { x.fx.dot = [...(T.plague || [1, 3])]; log(u, [`The Rotting Bite leaves ${x.name} <b>Plagued</b>: ${x.fx.dot[0]} Life a turn for ${x.fx.dot[1]} turns.`]); }
       if (!G.called && u.life < u.max / 2) {
         G.called = true; neighbors(u.c, u.r).filter(([c, r]) => !ter(c, r).block && !occupied(c, r)).slice(0, T.summon ?? 2).forEach(([c, r]) => addGremlin(c, r));
         const L = ['Rotfang squeals, and <b>two gremlins</b> come running to help it!']; say(u, L); log(u, L); draw(); await beat(1400, true);
       }
+    };
+  }
+
+  // ---------- your Keeper's Feature
+  const youOf = () => G.units.find(u => u.team === 'A');
+  const MILD = [8, 4, 11, 6, 10, 9, 2, 3, 5, 7, 12, 1]; // Calamities from mildest to worst, for Foresight
+  if (FEAT === 'Lucky' || FEAT === 'Wise') {
+    const baseCal = calamity;
+    calamity = u => {
+      if (u !== youOf()) return baseCal(u);
+      if (FEAT === 'Lucky') return baseCal(u) + ' ' + enhancement(u);
+      const a = rng(12), b = rng(12), keep = MILD.indexOf(a) <= MILD.indexOf(b) ? a : b, mr = Math.random;
+      Math.random = () => { Math.random = mr; return (keep - .5) / 12; }; // the kept roll
+      return `Foresight (${a} or ${b}, the milder): ` + baseCal(u);
+    };
+  }
+  if (FEAT === 'Lucky') {
+    const baseD20 = d20;
+    d20 = (u, lines) => { let r = baseD20(u, lines); const y = youOf(); if (u === y && !y.lucky1 && r < 10) { y.lucky1 = 1; lines.push(`Fate's Favor: ${u.name} rerolls the ${r}.`); r = baseD20(u, lines); } return r; };
+  }
+  if (FEAT === 'Agile') {
+    const baseHurt2 = hurt;
+    hurt = (t, n, src) => {
+      if (t !== youOf() || t.dodged || !src || src.team === t.team || n <= 0) return baseHurt2(t, n, src);
+      t.dodged = 1; const r = rng(20), sp = stat(t, 'S'), tot = r + sp;
+      if (tot >= 10) return [`Dodge! ${t.name} rolls Speed ${r} + ${sp} = ${tot} vs 10 and takes none of it`];
+      return [`Dodge fails (Speed ${r} + ${sp} = ${tot} vs 10)`, ...baseHurt2(t, n, src)];
+    };
+  }
+  if (FEAT === 'Mysterious') {
+    const baseMods2 = mods;
+    mods = (att, tgt, statKey, o = {}) => { const m = baseMods2(att, tgt, statKey, o); if (att.fx.shadow) { m.sum += 2; m.parts.push('+2 Shadowstep'); } return m; };
+    const baseTick2 = endTurnTick;
+    endTurnTick = u => { baseTick2(u); delete u.fx.shadow; };
+    const baseRound2 = nextRound;
+    nextRound = async () => { if (G.round === 0) log(null, ['Unseen: the foes can’t find you this round.']); return baseRound2(); };
+  }
+  const ACT = { Powerful: 'Heavy Blow', Perceptive: 'Weak Point', Deadeye: 'Steady Aim', Brave: 'Courage', Gentle: 'Kind Hands', Organic: 'Herbal Poultice', Mysterious: 'Shadowstep' }[FEAT];
+  // the Feature's action, once a fight (the player's button, and the computer's turn below)
+  const useFeature = window.useFeature = async (u, t, spot) => {
+    u.featUsed = 1; const L = [];
+    if (ACT === 'Heavy Blow' || ACT === 'Weak Point' || ACT === 'Steady Aim') {
+      const sp = { ...weaponSpec(u), label: ACT };
+      if (ACT === 'Heavy Blow') sp.dice = [...sp.dice, [1, 6]];
+      if (ACT === 'Steady Aim') { sp.sure = true; sp.critMin = 99; }
+      if (ACT === 'Weak Point') sp.noCover = true;
+      const guard = ACT === 'Weak Point' && t.fx.guard; if (guard) delete t.fx.guard;
+      const res = await strike(u, t, sp); L.push(...res.lines);
+      if (guard && t.alive && !t.fx.guard) t.fx.guard = guard;
+      if (ACT === 'Heavy Blow' && res.hit && t.alive) L.push(`${t.name}: ${shove(u, t, 2, 1)}.`);
+    } else if (ACT === 'Courage') { addFear(-2); u.fx.hitUp = timed(u, [1, 2]); L.push(`Courage: +1 to hit for 2 rounds${CAVE ? `, and Fear eases to ${G.fear}` : ''}.`); }
+    else if (ACT === 'Kind Hands') { const h = healUnit(u, rng(6)); addFear(-1); L.push(`Kind Hands: heals ${h}${CAVE ? `, and Fear eases to ${G.fear}` : ''}.`); }
+    else if (ACT === 'Herbal Poultice') { const h = healUnit(u, rng(8)), sick = !!u.fx.dot; delete u.fx.dot; L.push(`Herbal Poultice: heals ${h}${sick ? ' and cures the Plagued' : ''}.`); }
+    else if (ACT === 'Shadowstep') { const d = dist(pos(u), spot); [u.c, u.r] = spot; u.fx.shadow = 1; L.push(`Shadowstep: vanishes and reappears ${d} hex${d > 1 ? 'es' : ''} away, +2 to hit this turn.`); }
+    return L;
+  };
+  // where Shadowstep can land: up to 4 hexes away, open and empty, with a foe in weapon reach from there (nearest first, then row by row)
+  const shadowSpots = window.shadowSpots = u => {
+    const out = [], [c0, r0] = [u.c, u.r];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      const d = dist([c0, r0], [c, r]); if (d < 1 || d > 4 || ter(c, r).block || occupied(c, r)) continue;
+      u.c = c; u.r = r; const ok = weaponTargets(u).length > 0; u.c = c0; u.r = r0;
+      if (ok) out.push({ c, r, d });
+    }
+    return out.sort((a, b) => a.d - b.d);
+  };
+  if (ACT || FEAT === 'Mysterious') {
+    const baseAi2 = aiTurn;
+    aiTurn = async u => {
+      if (FEAT === 'Mysterious' && G.round === 1 && u.team === 'B') u.actions = 0; // Unseen: foes can't attack you in round 1
+      if (ACT && u.team === 'A' && !u.featUsed && u.actions > 0) {
+        const T = weaponTargets(u); let L = null;
+        if ((ACT === 'Kind Hands' || ACT === 'Herbal Poultice') && (u.life <= u.max / 2 || (ACT === 'Herbal Poultice' && u.fx.dot))) L = await useFeature(u);
+        else if (ACT === 'Courage' && T.length) L = await useFeature(u);
+        else if ((ACT === 'Heavy Blow' || ACT === 'Weak Point' || ACT === 'Steady Aim') && T.length) L = await useFeature(u, T[0]);
+        else if (ACT === 'Shadowstep' && !T.length) { const S = shadowSpots(u); if (S.length) L = await useFeature(u, null, [S[0].c, S[0].r]); }
+        if (L) { say(u, L); log(u, L); u.actions--; draw(); await beat(900, true); if (checkEnd()) return; }
+      }
+      return baseAi2(u);
     };
   }
 

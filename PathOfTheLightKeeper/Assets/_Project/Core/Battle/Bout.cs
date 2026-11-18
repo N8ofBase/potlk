@@ -149,7 +149,7 @@ namespace LightKeeper.Core.Battle
         // ================================================================ small helpers
         public int Stat(Unit u, Stat k) => Math.Max(0, u.St[k] + (k == Battle.Stat.C && u.Fx.Charm.HasValue ? u.Fx.Charm.Value.Value : 0));
         /// <summary>A buff on the unit whose turn it is lasts through its next turn too.</summary>
-        Timed TimedFor(Unit t, Timed v) => new Timed(v.Value, v.Rounds + (t == Current ? 1 : 0));
+        public Timed TimedFor(Unit t, Timed v) => new Timed(v.Value, v.Rounds + (t == Current ? 1 : 0));
         public static int Dist(Unit a, Unit b) => HexGrid.Distance(a.Pos, b.Pos);
         public Unit Occupied(Hex h, Unit except = null) => Units.FirstOrDefault(u => u.Alive && u != except && u.Pos == h);
         public List<Unit> EnemiesOf(Unit u) => Units.Where(x => x.Alive && x.Team != u.Team).ToList();
@@ -169,7 +169,17 @@ namespace LightKeeper.Core.Battle
             return faces.Sum(f => f.value);
         }
 
-        public int RollD20(Unit u, List<string> lines)
+        /// <summary>After each D20 (Lucky's Fate's Favor rerolls a low one): the unit, the roll, the lines; returns the roll to use.</summary>
+        public Func<Unit, int, List<string>, int> AfterD20;
+        /// <summary>In place of a Calamity (Wise rolls twice, Lucky adds an Enhancement); null = the usual one.</summary>
+        public Func<Unit, string> CalamityHook;
+        /// <summary>Before a hurt lands (Agile's Dodge): the target, the damage, who did it, the notes so far; true = it doesn't land.</summary>
+        public Func<Unit, int, Unit, List<string>, bool> BeforeHurt;
+
+        public int RollD20(Unit u, List<string> lines) { int r = RollD20Base(u, lines); return AfterD20 != null ? AfterD20(u, r, lines) : r; }
+
+        /// <summary>d20(): Lucky Star, the Die Curse and the Die Blessing included.</summary>
+        public int RollD20Base(Unit u, List<string> lines)
         {
             int r = Dice.Roll(20);
             if (r == 1 && u.Fx.Lucky > 0) { u.Fx.Lucky--; lines.Add($"Lucky Star: {u.Name} rerolls the 1."); r = Dice.Roll(20); }
@@ -178,9 +188,12 @@ namespace LightKeeper.Core.Battle
             return r;
         }
 
-        public string Calamity(Unit u)
+        public string Calamity(Unit u) => CalamityHook?.Invoke(u) ?? Calamity(u, null);
+
+        /// <summary>A Calamity: <paramref name="forced"/> is the number when it was already rolled (Foresight's kept roll).</summary>
+        public string Calamity(Unit u, int? forced)
         {
-            int n = Dice.Roll(12);
+            int n = forced ?? Dice.Roll(12);
             Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (12, n) }, Fumble = true, Label = "Calamity" });
             string name, text;
             switch (n)
@@ -273,6 +286,7 @@ namespace LightKeeper.Core.Battle
         public List<string> Hurt(Unit t, int n, Unit src)
         {
             var notes = new List<string>(); bool was = t.Alive;
+            if (BeforeHurt != null && BeforeHurt(t, n, src, notes)) return notes;
             if (src != null && src.Team != t.Team) t.LastHitBy = src;
             t.Life = Math.Max(0, t.Life - n);
             if (t.Life == 0) { t.Alive = false; t.Out = "ko"; notes.Add($"{t.Name} is inspired and gives up"); }
@@ -818,6 +832,9 @@ namespace LightKeeper.Core.Battle
             if (target == null || !valid.Contains(target)) throw new InvalidOperationException(K.Combo.Name + " can't target that");
             return Finish(u, PerformCombo(u, K, target), 1);
         }
+
+        /// <summary>An action done outside the usual ones (a Farluck Feature): its lines, paid for like any action.</summary>
+        public List<string> Act(Unit u, List<string> lines, int cost = 1) { NeedAction(u); return Finish(u, lines, cost); }
 
         /// <summary>Ends u's turn. quiet: no log line (the computer's turns just stop).</summary>
         public List<string> EndTurn(Unit u, bool quiet = false)

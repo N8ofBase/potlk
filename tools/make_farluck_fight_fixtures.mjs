@@ -43,12 +43,14 @@ return { G, OUT, MAP };`;
 function mulberry32(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const ROLES = ['Brawler', 'Champion', 'Maverick', 'Soul Seer', 'Whisper'], LFS = ['Lizerus', 'Sapien', 'Leyf', 'Dimoneesh', 'Melkin'];
 const bouts = []; let map = null;
+const FEATS = [null, 'Powerful', 'Hardy', 'Brave', 'Lucky', 'Gentle', 'Perceptive', 'Deadeye', 'Agile', 'Mystical', 'Organic', 'Wise', 'Mysterious'];
 for (const fight of ['shed', 'well', 'garden', 'rotfang', 'nest', 'cloaks'])
   for (let k = 0; k < 25; k++) {
     const role = ROLES[k % 5], lf = LFS[(k * 3 + 1) % 5], seed = 20261118 + bouts.length * 97;
     const cave = fight === 'nest' || fight === 'cloaks';
     // the caves: level 2, a Fear meter from 0 to 9, and now and then the Fear sigil's curse
-    const CFG = { lf, role, fight, ab: (k >> 2) & 1, ...(cave ? { level: 2, fear: (k * 3) % 10, curse: k % 4 === 0 } : {}) };
+    const feature = FEATS[(k + bouts.length) % FEATS.length]; // the 12 starting Features, and none
+    const CFG = { lf, role, fight, ab: (k >> 2) & 1, ...(feature ? { feature } : {}), ...(cave ? { level: 2, fear: (k * 3) % 10, curse: k % 4 === 0 } : {}) };
     Math.random = mulberry32(seed);
     // the plots are inside the Farluck section's closure: read them back off the log ("N left in the garden")
     const H = new Function('CFG', harness.replace('const PLOTS = [', 'const PLOTS = globalThis.__PLOTS = ['))(CFG);

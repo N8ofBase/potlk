@@ -82,8 +82,9 @@ namespace LightKeeper.Core.Battle
         /// <param name="name">Your Keeper's name; "You (Brawler)" when empty.</param>
         /// <param name="level">1, or 2 after Rotfang.</param>
         /// <param name="fear">The caves' Fear meter coming in (0 to 10); <paramref name="curse"/>: the Fear sigil's -1 to hit.</param>
-        public FarluckFight(RulesData rules, Bout bout, KeeperSpec me, string kind = "shed", string name = null, int level = 1, int fear = 0, bool curse = false)
+        public FarluckFight(RulesData rules, Bout bout, KeeperSpec me, string kind = "shed", string name = null, int level = 1, int fear = 0, bool curse = false, string feature = null)
         {
+            Feature = feature;
             Rules = rules; B = bout; Kind = Text.ContainsKey(kind ?? "") ? kind : "shed"; Says = Text[Kind];
             if (Cave) { Fear = Math.Max(0, Math.Min(10, fear)); this.curse = curse; }
             // you, at level 1 (or 2)
@@ -91,6 +92,7 @@ namespace LightKeeper.Core.Battle
             You.Abilities = new[] { You.Abilities[0] }; You.Cooldown = new[] { 0 };
             var R = rules.Roles[me.Role];
             if (level >= 2) You.Life = You.Max = R.Life + R.Grow; else { You.St[me.Level2] -= 1; You.Life = You.Max = R.Life; }
+            if (Feature == "Hardy") You.Life = You.Max = You.Max + 4;
             You.Name = string.IsNullOrEmpty(name) ? $"You ({me.Role})" : (name.Length > 18 ? name.Substring(0, 18) : name);
             B.Units.Add(You);
             // the gremlins (and Rotfang)
@@ -116,6 +118,7 @@ namespace LightKeeper.Core.Battle
             }
             if (Kind == "garden") foreach (var (c, r) in new[] { (6, 5), (7, 5), (6, 6), (7, 6) }) Plots.Add(new Plot { At = new Hex(c, r) });
             B.Log.Add(new LogEntry { Text = Says.Open });
+            if (Feature == "Mysterious") B.Log.Add(new LogEntry { Text = "Unseen: the foes can’t find you this round." });
             if (Kind == "garden") B.BeforeRound = GardenRound;
             if (Kind == "rotfang") B.AfterHurt = CecilWatches;
             if (Cave)
@@ -123,6 +126,104 @@ namespace LightKeeper.Core.Battle
                 B.MoreHitMods = CaveHit; B.AfterHurt = CaveHurt; B.BeforeRound = CaveRound;
                 if (Kind == "cloaks") B.AfterTurnTick = LavaBurns;
             }
+            if (Feature == "Mysterious")
+            {
+                var hit0 = B.MoreHitMods; B.MoreHitMods = (a, t) => (hit0 != null ? hit0(a, t) : Enumerable.Empty<(int, string)>()).Concat(shadow.Contains(a) ? new[] { (2, "Shadowstep") } : new (int, string)[0]).ToList();
+                var tick0 = B.AfterTurnTick; B.AfterTurnTick = u => { tick0?.Invoke(u); shadow.Remove(u); };
+            }
+            if (Feature == "Lucky" || Feature == "Wise") B.CalamityHook = KeepersCalamity;
+            if (Feature == "Lucky") B.AfterD20 = FatesFavor;
+            if (Feature == "Agile") B.BeforeHurt = Dodge;
+        }
+
+        // ---------------------------------------------------------------- your Keeper's Feature (N8's picks, Nov 18)
+        /// <summary>Your Keeper's Feature, and its once-a-fight action (null for the Features that are always on).</summary>
+        public readonly string Feature;
+        public string FeatureAction => Feature switch
+        {
+            "Powerful" => "Heavy Blow", "Perceptive" => "Weak Point", "Deadeye" => "Steady Aim", "Brave" => "Courage",
+            "Gentle" => "Kind Hands", "Organic" => "Herbal Poultice", "Mysterious" => "Shadowstep", _ => null,
+        };
+        /// <summary>"foe" (a weapon attack on a foe in reach), "spot" (Shadowstep: a hex), or "self".</summary>
+        public string FeatureAim => FeatureAction switch { "Heavy Blow" => "foe", "Weak Point" => "foe", "Steady Aim" => "foe", "Shadowstep" => "spot", _ => "self" };
+        public bool FeatureUsed { get; private set; }
+        public bool FeatureReady(Unit u) => u == You && FeatureAction != null && !FeatureUsed && u.Actions > 0;
+        readonly HashSet<Unit> shadow = new HashSet<Unit>();
+        bool lucky1, dodged;
+        static readonly int[] Mild = { 8, 4, 11, 6, 10, 9, 2, 3, 5, 7, 12, 1 };   // Calamities from mildest to worst
+
+        string KeepersCalamity(Unit u)
+        {
+            if (u != You) return null;
+            if (Feature == "Lucky") return B.Calamity(u, null) + " " + B.Enhancement(u);
+            int a = B.Dice.Roll(12), b = B.Dice.Roll(12), keep = Array.IndexOf(Mild, a) <= Array.IndexOf(Mild, b) ? a : b;
+            return $"Foresight ({a} or {b}, the milder): " + B.Calamity(u, keep);
+        }
+
+        int FatesFavor(Unit u, int r, List<string> lines)
+        {
+            if (u != You || lucky1 || r >= 10) return r;
+            lucky1 = true; lines.Add($"Fate's Favor: {u.Name} rerolls the {r}."); return B.RollD20Base(u, lines);
+        }
+
+        bool Dodge(Unit t, int n, Unit src, List<string> notes)
+        {
+            if (t != You || dodged || src == null || src.Team == t.Team || n <= 0) return false;
+            dodged = true; int r = B.Dice.Roll(20), sp = B.Stat(t, Stat.S), tot = r + sp;
+            if (tot >= 10) { notes.Add($"Dodge! {t.Name} rolls Speed {r} + {sp} = {tot} vs 10 and takes none of it"); return true; }
+            notes.Add($"Dodge fails (Speed {r} + {sp} = {tot} vs 10)"); return false;
+        }
+
+        /// <summary>Where Shadowstep can land: up to 4 hexes away, open and empty, with a foe in weapon reach from there (nearest first, then row by row).</summary>
+        public List<Hex> ShadowSpots(Unit u)
+        {
+            var out_ = new List<(Hex h, int d)>(); var at = u.Pos;
+            for (int r = 0; r < B.Grid.Rows; r++)
+                for (int c = 0; c < B.Grid.Cols; c++)
+                {
+                    var h = new Hex(c, r); int d = HexGrid.Distance(at, h);
+                    if (d < 1 || d > 4 || B.Grid.Terrain(h).Block || B.Occupied(h) != null) continue;
+                    u.Pos = h; bool ok = B.WeaponTargets(u).Count > 0; u.Pos = at;
+                    if (ok) out_.Add((h, d));
+                }
+            return out_.OrderBy(x => x.d).Select(x => x.h).ToList();
+        }
+
+        /// <summary>The Feature's action (useFeature): its lines. The caller pays the action.</summary>
+        public List<string> UseFeature(Unit u, Unit t = null, Hex? spot = null)
+        {
+            FeatureUsed = true; var L = new List<string>(); var act = FeatureAction;
+            if (FeatureAim == "foe")
+            {
+                var sp = B.WeaponSpec(u); sp.Label = act;
+                if (act == "Heavy Blow") sp.Dice.Add(new DiceSpec(1, 6));
+                if (act == "Steady Aim") { sp.Sure = true; sp.CritMin = 99; }
+                if (act == "Weak Point") sp.NoCover = true;
+                bool guard = act == "Weak Point" && t.Fx.Guard; if (guard) t.Fx.Guard = false;
+                var res = B.Strike(u, t, sp); L.AddRange(res.Lines);
+                if (guard && t.Alive && !t.Fx.Guard) t.Fx.Guard = true;
+                if (act == "Heavy Blow" && res.Hit && t.Alive) L.Add($"{t.Name}: {B.Shove(u, t, 2, 1)}.");
+            }
+            else if (act == "Courage") { AddFear(-2); u.Fx.HitUp = B.TimedFor(u, new Timed(1, 2)); L.Add($"Courage: +1 to hit for 2 rounds{(Cave ? $", and Fear eases to {Fear}" : "")}."); }
+            else if (act == "Kind Hands") { int h = B.HealUnit(u, B.Dice.Roll(6)); AddFear(-1); L.Add($"Kind Hands: heals {h}{(Cave ? $", and Fear eases to {Fear}" : "")}."); }
+            else if (act == "Herbal Poultice") { int h = B.HealUnit(u, B.Dice.Roll(8)); bool sick = u.Fx.Dot.HasValue; u.Fx.Dot = null; L.Add($"Herbal Poultice: heals {h}{(sick ? " and cures the Plagued" : "")}."); }
+            else if (act == "Shadowstep" && spot.HasValue) { int d = HexGrid.Distance(u.Pos, spot.Value); u.Pos = spot.Value; shadow.Add(u); L.Add($"Shadowstep: vanishes and reappears {d} hex{(d > 1 ? "es" : "")} away, +2 to hit this turn."); }
+            return L;
+        }
+
+        /// <summary>The computer playing your Keeper uses the action the first time it fits (and the player's button does it the same way).</summary>
+        bool CpuFeature(Unit u)
+        {
+            if (!FeatureReady(u)) return false;
+            var T = B.WeaponTargets(u); var act = FeatureAction; List<string> L = null;
+            if ((act == "Kind Hands" || act == "Herbal Poultice") && (u.Life <= u.Max / 2.0 || (act == "Herbal Poultice" && u.Fx.Dot.HasValue))) L = UseFeature(u);
+            else if (act == "Courage" && T.Count > 0) L = UseFeature(u);
+            else if (FeatureAim == "foe" && T.Count > 0) L = UseFeature(u, T[0]);
+            else if (act == "Shadowstep" && T.Count == 0) { var S = ShadowSpots(u); if (S.Count > 0) L = UseFeature(u, null, S[0]); }
+            if (L == null) return false;
+            B.Say(u, L); u.Actions--;
+            if (B.CheckEnd()) { B.EndTurnTick(u); phase = 3; }
+            return true;
         }
 
         // ---------------------------------------------------------------- the caves
@@ -201,8 +302,10 @@ namespace LightKeeper.Core.Battle
             if (turnKey != (B.Round, B.Turn)) { turnKey = (B.Round, B.Turn); phase = 0; steps = 0; lives = null; }
             if (phase == 0)
             {
-                phase = 1;
                 if (B.Over || !u.Alive || B.TurnDone) { phase = 3; return false; }
+                if (Feature == "Mysterious" && B.Round == 1 && u.Team == "B") u.Actions = 0;   // Unseen: foes can't attack you in round 1
+                phase = 1;
+                if (CpuFeature(u)) return true;
                 if (Pre(u)) return true;
             }
             if (phase == 1)
@@ -264,7 +367,7 @@ namespace LightKeeper.Core.Battle
             foreach (var kv in lives)
             {
                 var x = kv.Key;
-                if (x.Alive && x.Life < kv.Value && x.Fx.Dot == null) { x.Fx.Dot = new Timed(1, 3); B.Say(u, new[] { $"The Rotting Bite leaves {x.Name} Plagued: 1 Life a turn for 3 turns." }); }
+                if (x.Alive && x.Life < kv.Value && x.Fx.Dot == null && !(Feature == "Hardy" && x.Team == "A")) { x.Fx.Dot = new Timed(1, 3); B.Say(u, new[] { $"The Rotting Bite leaves {x.Name} Plagued: 1 Life a turn for 3 turns." }); }
             }
             if (!called && u.Life < u.Max / 2.0)
             {

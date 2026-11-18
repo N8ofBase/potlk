@@ -34,11 +34,11 @@ namespace LightKeeper.Core.Tests
             grid = new HexGrid(L(fx["map"]).Cast<string>().ToList());
         }
 
-        internal static (Bout b, FarluckFight f) Play(RulesData rules, HexGrid grid, string lf, string role, string fight, int ab, int seed, int level = 1, int fear = 0, bool curse = false)
+        internal static (Bout b, FarluckFight f) Play(RulesData rules, HexGrid grid, string lf, string role, string fight, int ab, int seed, int level = 1, int fear = 0, bool curse = false, string feature = null)
         {
             var b = new Bout(rules, FarluckFight.UsesCaveMap(fight) ? new HexGrid(FarluckFight.CaveMap.ToList()) : grid, new Mulberry32Dice(seed));
             var R = rules.Roles[role];
-            var f = new FarluckFight(rules, b, new KeeperSpec(lf, role, R.Branches[0], ab, 0, R.Main), fight, null, level, fear, curse);
+            var f = new FarluckFight(rules, b, new KeeperSpec(lf, role, R.Branches[0], ab, 0, R.Main), fight, null, level, fear, curse, feature);
             var cpu = new CpuAi(b);
             int guard = 0;
             for (var u = b.Advance(); u != null && guard++ < 2000; u = b.Advance()) f.TakeTurn(u, cpu);
@@ -56,7 +56,7 @@ namespace LightKeeper.Core.Tests
                 string fight = (string)cfg["fight"], where = $"{fight} seed {seed} ({cfg["role"]})";
                 if (e["map"] is List<object> mp) CollectionAssert.AreEqual(mp.Cast<string>().ToList(), FarluckFight.CaveMap, where + " cave map");
                 var (b, f) = Play(rules, grid, (string)cfg["lf"], (string)cfg["role"], fight, I(cfg["ab"]), seed,
-                    cfg.TryGetValue("level", out var lv) ? I(lv) : 1, cfg.TryGetValue("fear", out var fr) ? I(fr) : 0, cfg.TryGetValue("curse", out var cu) && (bool)cu);
+                    cfg.TryGetValue("level", out var lv) ? I(lv) : 1, cfg.TryGetValue("fear", out var fr) ? I(fr) : 0, cfg.TryGetValue("curse", out var cu) && (bool)cu, cfg.TryGetValue("feature", out var ft) ? ft as string : null);
                 var want = L(e["log"]).Select(x => { var d = D(x); return (d["u"] as string ?? "") + ": " + Norm((string)d["t"]); }).ToList();
                 var got = b.Log.Select(x => (x.Unit?.Name ?? "") + ": " + Norm(x.Text)).ToList();
                 bouts++; lines += want.Count;
