@@ -192,17 +192,22 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
     - **Chalk arrows:** Treywind's chalk arrows. Some have been smudged or turned by the Legion, so a few point the wrong way. A Shy Keeper notices the smudges.
   - **The cave map:** a sketch in your Journal fills in with each chamber you've seen, with its exits and anything you found. Chambers you only glimpsed in the dark show as "?".
   - **The layout** (14 chambers; the right way is the double line):
-    \`\`\`
-                         [Seal Chamber]
-                               ║
-         [Ice Slide]──[Trey's Hollow]──[Sigil Wall]
-              │                ║                │
-         [Chasm Ledge]   [Glow Grotto]══[Twin Passage A]──[Squeeze]
-                               ║                              │
-      [Rockfall]──[Twin Passage B]══[Fork Hall]──[Drip Room]──[Gremlin Nest]
-                                       ║
-                                [Boulder Gap]  (the hidden way in)
-    \`\`\`
+    ```
+                          [Seal Chamber]
+                                ║
+       [Ice Slide]────────[Trey's Hollow]────────[Sigil Wall]
+            │                   ║                     │
+       [Chasm Ledge]       [Glow Grotto]          [Squeeze]
+            │                   ║                     │
+       [Rockfall]          [Twin Passage A]           │
+            │                   ║                     │
+       [Twin Passage B]────[Fork Hall]────────────[Drip Room]────[Gremlin Nest]
+                                ║
+                          [Boulder Gap]  (the hidden way in)
+    ```
+    - **The right way** (double lines) runs straight up the middle.
+    - **The west loop:** Twin Passage B (where the turned arrow is), the Rockfall, the Chasm Ledge, the Ice Slide, then Trey's Hollow.
+    - **The east loop:** the Drip Room (glowmoss), the Squeeze, the Sigil Wall, then Trey's Hollow. The Gremlin Nest is a dead end.
   - **Each chamber:**
     | Chamber | What's there |
     | --- | --- |
