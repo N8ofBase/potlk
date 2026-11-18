@@ -32,7 +32,11 @@ The script reads the hex code out of the HTML by its section markers, so rerun i
    dig(), farm(), kitchen(), cook() and rest() on 80 seeded walks with a stubbed page and a fake clock for the cooking
    bar (`castle.json`: each dig, plant, tap, rest, bellows frame and stir is recorded). `CastleParityTests` makes the same
    choices with DigGame, FarmGame, CookGame and CastleRules: every result line and the castle after each step must match.
-7. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
+7. **Farluck Farm**: `tools/make_farluck_data.mjs` plays farluck-adventure.html itself in headless Edge, inside a frame so its
+   mission messages come out, with seeded verbs, spots, answers, fight results and Return Shard breaks (`farluck.json`).
+   `FarluckParityTests` makes the same moves with FarluckAdventure: the narration, dialog box, toasts, mission message,
+   and the scene, flags, Pack and Journal after every step must match.
+8. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
    `prototypes/sim/report-test2.txt` (the adopted rules). Port `data.mjs` and `sim.mjs` call for call: the order of
    `d()` calls is part of the result.
 

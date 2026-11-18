@@ -36,6 +36,8 @@ namespace LightKeeper.Game.Farluck
         public static FarluckAdventure Trip;
         /// <summary>How the last trip ended, for the castle.</summary>
         public static FarluckResult Finished;
+        /// <summary>A toast to show on arrival ("Wexler presses a Return Shard into your hand.").</summary>
+        public static string Note;
 
         const float K = 1.25f, W = 960, H = 540;   // the stage: the prototype's 960 x 540 drawing, 1.25 times
         static readonly Color Ink = Ui.Hex("#f3ead6"), Soft = Ui.Hex("#c9bda5"), Comet = Ui.Hex("#e8c260"), Dark = Ui.Hex("#17120e"), Parch = Ui.Hex("#f1e4c4"), ParchInk = Ui.Hex("#3a2a18"), Line = Ui.Hex("#6b5634");
@@ -74,6 +76,7 @@ namespace LightKeeper.Game.Farluck
                 SparringBattle.ReturnScene = null; SparringBattle.Lead = null; SparringBattle.Farluck = false;
                 Trip.BattleClosed(won); heroPos = new Vector2(Trip.HeroX, Trip.HeroY);
             }
+            if (!string.IsNullOrEmpty(Note)) { toastQueue.Enqueue(("Return Shard", Note)); Note = null; }
             lastInput = Time.unscaledTime;
             Refresh();
         }
@@ -131,7 +134,9 @@ namespace LightKeeper.Game.Farluck
             // the dialog box sits low in the stage
             boxPanel = Ui.HBox(stage, 14, new RectOffset(16, 16, 14, 14), TextAnchor.UpperLeft); boxPanel.gameObject.AddComponent<Image>().color = Parch;
             Ui.Outline(boxPanel, 3, Line); boxPanel.anchorMin = new Vector2(0, 0); boxPanel.anchorMax = new Vector2(1, 0); boxPanel.pivot = new Vector2(.5f, 0);
-            boxPanel.offsetMin = new Vector2(30, 18); boxPanel.offsetMax = new Vector2(-30, 18 + 250); boxPanel.gameObject.SetActive(false);
+            boxPanel.offsetMin = new Vector2(30, 18); boxPanel.offsetMax = new Vector2(-30, 18 + 160);
+            var fit = boxPanel.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;   // as tall as its words
+            boxPanel.gameObject.SetActive(false);
 
             toastPanel = Ui.VBox(root, 2, new RectOffset(14, 14, 10, 12)); toastPanel.gameObject.AddComponent<Image>().color = new Color(.09f, .07f, .05f, .92f);
             Ui.Outline(toastPanel, 2, Comet); Ui.Pin(toastPanel, new Vector2(1, 1), new Vector2(-24, -30), new Vector2(380, 80)); toastPanel.pivot = new Vector2(1, 1);
@@ -268,7 +273,7 @@ namespace LightKeeper.Game.Farluck
         {
             lastInput = Time.unscaledTime;
             if (packWin != null) { Ui.Kill(packWin.gameObject); packWin = null; return; }
-            packWin = Ui.VBox(root, 8, new RectOffset(20, 20, 16, 18)); packWin.gameObject.AddComponent<Image>().color = new Color(.09f, .07f, .05f, .96f);
+            packWin = Ui.VBox(root, 8, new RectOffset(20, 20, 16, 18)); packWin.gameObject.AddComponent<Image>().color = Ui.Hex("#17120e");
             Ui.Outline(packWin, 2, Comet); Ui.Pin(packWin, new Vector2(.5f, .5f), Vector2.zero, new Vector2(760, 420)); packWin.pivot = new Vector2(.5f, .5f);
             Ui.Label(packWin, "Pack", 22, Comet, FontStyle.Bold);
             var grid = Ui.HBox(packWin, 8, new RectOffset(0, 0, 0, 0));
@@ -306,6 +311,12 @@ namespace LightKeeper.Game.Farluck
         }
 
         public void Answer(int i) { lastInput = Time.unscaledTime; Adv.Answer(i); Refresh(); }
+        public void SetVerb(string v) { Verb = v; PaintVerbs(); }
+        public bool PackOpen => packWin != null;
+        public void TogglePack() => OpenPack();
+        /// <summary>Back from the shed fight without the battle scene (screenshots and tests).</summary>
+        public void BackFromFight(bool won) { StopAllCoroutines(); leaving = false; Adv.BattleClosed(won); heroPos = new Vector2(Adv.HeroX, Adv.HeroY); Refresh(); }
+        public bool Leaving => leaving;
 
         void WalkTo(Vector2 p, Action arrive)
         {

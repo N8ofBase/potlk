@@ -5,9 +5,11 @@ using LightKeeper.Core.Castle;
 using LightKeeper.Core.Data;
 using LightKeeper.Core.Dialog;
 using LightKeeper.Core.Dice;
+using LightKeeper.Core.Farluck;
 using LightKeeper.Core.Hero;
 using LightKeeper.Game.Battle;
 using LightKeeper.Game.Dialog;
+using LightKeeper.Game.Farluck;
 using LightKeeper.Game.Story;
 using LightKeeper.Game.UI;
 using UnityEngine;
@@ -81,6 +83,7 @@ namespace LightKeeper.Game.Castle
             BuildCanvas(seed);
             var go = Pending; Pending = null;
             if (SparringBattle.ReturnScene == SceneName) { BackFromBattle(); return; }
+            if (FarluckView.Finished != null) { var r = FarluckView.Finished; FarluckView.Finished = null; BackFromFarluck(r); return; }
             ShowHall();
             if (!string.IsNullOrEmpty(go) && go != "close") Route(go);
         }
@@ -153,7 +156,7 @@ namespace LightKeeper.Game.Castle
                 case "yard": ShowCourtyard(); return;
                 case "weapons": ShowRack(); return;
                 case "battle": Battle(); return;
-                case "trip": ShowTrip(); return;
+                case "trip": if (S.farluckDone) ShowTrip(); else StartFarluck(false); return;
                 case "avatar": Mirror(); return;
             }
             Box.ShowToast("That isn't in Unity yet: " + go);
@@ -757,21 +760,84 @@ namespace LightKeeper.Game.Castle
             Btn(row, "Talk to Bruxanna", () => OpenTalk("bruxanna"), true);
             Btn(row, "Talk to Wexler", () => OpenTalk("wexler"));
             Btn(row, S.farluckDone ? "Go back down to Talus" : "Begin the Farluck Farm mission", () => { if (S.farluckDone) ShowTrip(); else OpenTalk("wexler", "mission"); }, true);
+            if (S.anchors.Contains(FarluckHearth)) Btn(row, "To Cecil's hearth", () => StartFarluck(true));
             Btn(row, "Back to the castle", ShowHall);
         }
 
-        /// <summary>Farluck Farm is the next thing to port: for now the crystals say so.</summary>
+        /// <summary>After Farluck Farm: the rest of Talus isn't built yet, but Cecil's hearth is a way back down.</summary>
         void ShowTrip()
         {
             Clear("trip");
             Eyebrow(main, "Teleportation Station");
-            Heading(main, "Mission: Farluck Farm");
-            Words(main, "Help the farmer save the crops from the plague gremlins, and find out what is hammering under the hill.");
-            Words(main, "Farluck Farm is the next part to build in Unity. Your loadout is ready for it:", 15, Soft);
+            Heading(main, "Go down to Talus");
+            Words(main, S.anchors.Contains(FarluckHearth) ? "Cecil's hearth glows on the far side of the crystals. The rest of Talus is still to come." : "The rest of Talus is still to come.");
             LoadoutCard();
             var row = Row(main);
+            if (S.anchors.Contains(FarluckHearth)) Btn(row, "Step through to Cecil's hearth", () => StartFarluck(true), true);
             Btn(row, "Change loadout in the Barracks", ShowLoadout);
-            Btn(row, "Back to the Courtyard", ShowCourtyard, true);
+            Btn(row, "Back to the Courtyard", ShowCourtyard, !S.anchors.Contains(FarluckHearth));
+        }
+
+        // ================================================================ Farluck Farm (showFarluck and the castle's mission messages)
+        const string FarluckHearth = "farluck-hearth";
+
+        /// <summary>Wexler's beam sets you down on Farluck Farm (or at Cecil's hearth, on a return trip).</summary>
+        public void StartFarluck(bool atHearth)
+        {
+            CloseTalk();
+            if (S.returnShards < 1) { S.returnShards = 1; FarluckView.Note = "Wexler presses a Return Shard into your hand."; }
+            Keep();
+            FarluckView.StartAtHearth = atHearth && S.anchors.Contains(FarluckHearth); FarluckView.Trip = null; FarluckView.Finished = null;
+            SceneManager.LoadScene(FarluckView.SceneName);
+        }
+
+        /// <summary>A Pack item that came home: crops to the crops, materials to the materials (unpack).</summary>
+        void Unpack(List<KeyValuePair<string, int>> pack)
+        {
+            foreach (var kv in pack)
+            {
+                var crop = Data.Crops.FirstOrDefault(c => c.Key == kv.Key || c.Name == kv.Key);
+                if (crop != null) { S.SetCrop(crop.Key, S.Crop(crop.Key) + kv.Value); continue; }
+                var mat = Data.Mats.FirstOrDefault(m => m.Key == kv.Key || m.Value == kv.Key);
+                if (mat.Key != null) S.AddM(mat.Key, kv.Value);
+            }
+        }
+
+        /// <summary>farluckGifts: Cecil's seeds, his soup and his recipe card, the first time you help him.</summary>
+        string FarluckGifts(FarluckResult r)
+        {
+            S.farluckDone = true; S.tier = Math.Max(S.tier, 1);
+            S.SetSeeds("gorgrain", S.Seeds("gorgrain") + r.Gorgrain); S.SetSeeds("charbean", S.Seeds("charbean") + r.Charbean);
+            for (int i = 0; i < r.Soups; i++) S.dishes.Add("Cecil's Char Bean Soup");
+            if (!S.recipes.Contains("soup")) S.recipes.Add("soup");
+            var card = "Cecil's recipe card: Char Bean Soup, the way his family makes it.";
+            if (!Save.clues.Contains(card)) Save.clues.Add(card);
+            return $"Cecil's thank-you gifts: {r.Gorgrain} Gorgrain seeds, {r.Charbean} Char Bean seeds, {r.Soups} bowls of his Char Bean Soup, and his recipe card.";
+        }
+
+        void BackFromFarluck(FarluckResult r)
+        {
+            if (r.Type == "ko")
+            {
+                bool dropped = r.Pack.Count > 0; Keep();
+                ShowRoom("barracks");
+                Box.ShowToast($"You wake on your bed in the Barracks with your loadout.{(dropped ? " Your Pack is still on Farluck Farm." : "")}");
+                return;
+            }
+            Unpack(r.Pack); S.returnShards = r.ReturnShards;
+            foreach (var a in r.Anchors) if (!S.anchors.Contains(a)) S.anchors.Add(a);
+            if (r.Type == "close")
+            {
+                Keep(); ShowCourtyard();
+                Box.ShowToast(r.Via == "shard" ? "Your Return Shard cracks, and the Comet pulls you home. Farluck Farm still needs you." : "Back on the Comet.");
+                return;
+            }
+            foreach (var c in r.Clues) if (!Save.clues.Contains(c)) Save.clues.Add(c);
+            bool first = !S.farluckDone;
+            var msg = (r.Via == "hearth" ? "You step out of Cecil's hearth glow and onto the Comet. " : "Your Return Shard cracks, and the Comet pulls you home. ") + (first ? FarluckGifts(r) : "");
+            Keep(); ShowCourtyard();
+            Box.ShowToast(msg.Trim());
+            if (first) OpenTalk("bruxanna", "salvage1");
         }
 
         // ================================================================ loadout, weapon rack, practice battle, mirror
