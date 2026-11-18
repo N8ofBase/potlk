@@ -80,6 +80,10 @@ namespace LightKeeper.Core.Battle
         /// BattleParityTests swaps in SimpleSpotValue to match its fixed-policy fixtures.
         /// </summary>
         public Func<Unit, Hex, double> SpotValue;
+        /// <summary>Called at the end of every hurt (after thorns), with its notes: Farluck's Cecil throws his salve here.</summary>
+        public Action<Unit, List<string>> AfterHurt;
+        /// <summary>Called before each new round starts (the prototype's nextRound overrides). True ends the bout instead.</summary>
+        public Func<bool> BeforeRound;
 
         public Bout(RulesData rules, HexGrid grid, IDice dice)
         {
@@ -149,7 +153,7 @@ namespace LightKeeper.Core.Battle
         static string Signed(int n) => (n > 0 ? "+" : "") + n;
         static readonly Dictionary<Stat, string> StatName = new Dictionary<Stat, string>
             { [Battle.Stat.P] = "Power", [Battle.Stat.E] = "Energy", [Battle.Stat.S] = "Speed", [Battle.Stat.C] = "Charm" };
-        void Say(Unit u, IEnumerable<string> lines) { foreach (var l in lines) Log.Add(new LogEntry { Unit = u, Text = l }); }
+        public void Say(Unit u, IEnumerable<string> lines) { foreach (var l in lines) Log.Add(new LogEntry { Unit = u, Text = l }); }
 
         // ================================================================ dice, Calamities, Enhancements
         /// <summary>Rolls dice for u (toward t) and shows them, like DiceMath.Sum: same rolls in the same order.</summary>
@@ -272,6 +276,7 @@ namespace LightKeeper.Core.Battle
                 notes.Add($"thorns sting {src.Name} for {d}");
                 notes.AddRange(Hurt(src, d, null));
             }
+            AfterHurt?.Invoke(t, notes);
             return notes;
         }
 
@@ -323,7 +328,7 @@ namespace LightKeeper.Core.Battle
         }
 
         public StrikeSpec WeaponSpec(Unit u) => new StrikeSpec
-        { Label = u.Weapon, Dice = new List<DiceSpec> { new DiceSpec(1, 6) }, StatKey = u.Main, DmgStat = u.Main, Bonus = u.RoleDamage };
+        { Label = u.Weapon, Dice = u.WeaponDice != null ? new List<DiceSpec>(u.WeaponDice) : new List<DiceSpec> { new DiceSpec(1, 6) }, StatKey = u.Main, DmgStat = u.Main, Bonus = u.RoleDamage };
 
         // ================================================================ effects
         public List<string> ApplyOn(Unit src, Unit t, OnHit on)
@@ -658,6 +663,9 @@ namespace LightKeeper.Core.Battle
 
         static Timed? Tick(Timed? t) { if (!t.HasValue) return null; var v = t.Value; v.Rounds--; return v.Rounds <= 0 ? (Timed?)null : v; }
 
+        /// <summary>The current unit's turn is over without a log line (Farluck's gremlins after a nibble).</summary>
+        public void EndTurnQuietly(Unit u) { EndTurnTick(u); TurnDone = true; }
+
         public void EndTurnTick(Unit u)
         {
             var fx = u.Fx;
@@ -700,7 +708,7 @@ namespace LightKeeper.Core.Battle
             {
                 if (CheckEnd()) return null;
                 Turn++;
-                if (Turn >= Order.Count) { NextRound(); continue; }
+                if (Turn >= Order.Count) { if (BeforeRound != null && BeforeRound()) return null; NextRound(); continue; }
                 var u = Order[Turn];
                 if (!u.Alive) continue;
                 var pre = StartOfTurn(u);
@@ -717,6 +725,9 @@ namespace LightKeeper.Core.Battle
         }
 
         public string Winner { get; private set; }
+
+        /// <summary>Ends the bout now (Farluck's garden: the plots lasted 4 rounds).</summary>
+        public void EndBout(string winner) { Over = true; Winner = winner; }
 
         public bool CheckEnd()
         {

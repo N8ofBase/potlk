@@ -62,9 +62,19 @@ namespace LightKeeper.Core.Battle
         /// One step of the computer's turn (one aiTurn pass). True if it did something; false once the turn is over
         /// (it then ends the turn itself, quietly, like the prototype).
         /// </summary>
+        /// <summary>A whole computer step in place of CpuAi's (Farluck's gremlins and Rotfang); it ends the turn itself.</summary>
+        public Func<Unit, bool> CustomStep;
+
         public bool CpuStep()
         {
             var u = Current; LastPath = null;
+            if (CustomStep != null && u != null)
+            {
+                var from0 = u.Pos; var path0 = WalkPath(u);
+                bool did = CustomStep(u);
+                if (did && u.Pos != from0 && path0 != null && path0.Contains(u.Pos)) LastPath = path0.PathTo(u.Pos);
+                return did;
+            }
             if (u == null || !u.Alive || B.Over || B.TurnDone) return false;
             if (cpuSteps < CpuAi.MaxSteps)
             {

@@ -45,6 +45,8 @@ namespace LightKeeper.Core.Battle
         /// <summary>"ko" when brought to 0 Life, "talk" when talked down.</summary>
         public string Out;
         public int Life, Max, Def, WeaponRange, RoleDamage;
+        /// <summary>The weapon's damage dice (u.wDice; Rotfang's Rotting Bite is 2d6). Null is the usual 1d6.</summary>
+        public List<DiceSpec> WeaponDice;
         public Stat Main;
         public StatBlock St;
         public AbilityData[] Abilities;
