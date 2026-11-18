@@ -90,27 +90,27 @@
  "cast": {
   "bruxanna": {
    "lf": "Melkin",
-   "role": "Soul Seer"
+   "role": "Folk"
   },
   "wexler": {
    "lf": "Dimoneesh",
-   "role": "Soul Seer"
+   "role": "Folk"
   },
   "shnee": {
    "lf": "Leyf",
-   "role": "Brawler"
+   "role": "Folk"
   },
   "faux": {
    "lf": "Lizerus",
-   "role": "Maverick"
+   "role": "Folk"
   },
   "treywind": {
    "lf": "Sapien",
-   "role": "Brawler"
+   "role": "Folk"
   },
   "georgia": {
    "lf": "Lizerus",
-   "role": "Champion"
+   "role": "Folk"
   },
   "tata": {
    "lf": "Sapien",
@@ -118,11 +118,11 @@
   },
   "meya": {
    "lf": "Dimoneesh",
-   "role": "Soul Seer"
+   "role": "Folk"
   },
   "sloan": {
    "lf": "Leyf",
-   "role": "Soul Seer"
+   "role": "Folk"
   }
  },
  "perks": {
