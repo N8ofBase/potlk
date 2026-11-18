@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using LightKeeper.Core.Castle;
@@ -751,7 +751,7 @@ namespace LightKeeper.Game.Castle
             SceneBox("yard", out var layer);
             SceneSpots(layer, "yard", new Dictionary<string, Action> { ["tdown"] = ShowTrip, ["tw"] = () => OpenTalk("wexler"), ["tb"] = () => OpenTalk("bruxanna") });
             Heading(main, "Courtyard");
-            Words(main, "An open courtyard on the pale gray rock of the comet, with the Nebrom system hanging overhead. In the middle, a circle of blue crystals hums: the Teleportation Station.");
+            Words(main, "An open courtyard inside the castle walls, with Talus big in the sky. In the middle, a ring of blue crystals hums on a stone dais: the Teleportation Station.");
             var row = Row(main);
             Btn(row, "Talk to Bruxanna", () => OpenTalk("bruxanna"), true);
             Btn(row, "Talk to Wexler", () => OpenTalk("wexler"));

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using LightKeeper.Game.Battle;
 using LightKeeper.Game.Map.Prototype;

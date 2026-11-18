@@ -111,10 +111,10 @@
    {
     "btn": "tdown",
     "label": "The Teleportation Station",
-    "x": 298,
-    "y": 175,
-    "w": 204,
-    "h": 80
+    "x": 250,
+    "y": 150,
+    "w": 300,
+    "h": 122
    }
   ]
  },

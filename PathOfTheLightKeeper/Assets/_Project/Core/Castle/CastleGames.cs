@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using LightKeeper.Core.Dice;
@@ -49,7 +49,7 @@ namespace LightKeeper.Core.Castle
             return Math.Max(Math.Abs(A.q - B.q), Math.Max(Math.Abs(A.r - B.r), Math.Abs(A.s - B.s)));
         }
 
-        public static string Mark(Feel f) => f == Feel.Found ? "â˜…" : f == Feel.Hot ? "!!!" : f == Feel.Warm ? "?" : "...";
+        public static string Mark(Feel f) => f == Feel.Found ? "★" : f == Feel.Hot ? "!!!" : f == Feel.Warm ? "?" : "...";
 
         /// <summary>Digs one patch. Null if the game is over or it was dug already.</summary>
         public Feel? Dig(int c, int r)

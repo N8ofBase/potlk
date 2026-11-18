@@ -174,11 +174,18 @@ function hillsP(y,amp,seed){ const r=rnd(seed); let d=`M0 ${y}`; for(let x=0;x<=
 const FOLK_CLOTH={Sapien:"#7a8a5a",Lizerus:"#5a6a8a",Leyf:"#8a6a3a",Dimoneesh:"#3f5a7a",Melkin:"#6a8a9a"};
 const L=(lf,role)=>({lf,role,skin:SKIN[lf],cloak:role==="Folk"?FOLK_CLOTH[lf]:ROLE_LOOK[role],size:lf==="Melkin"?.62:lf==="Dimoneesh"?.9:1});
 function redCloak(x,y,s,face){ return `<g transform="translate(${x} ${y}) scale(${face*s} ${s})"><ellipse cx="0" cy="0" rx="20" ry="5" fill="#000" opacity=".35"/><path d="M-16 0 Q-20 -60 -4 -96 Q8 -104 16 -92 Q22 -60 18 0Z" fill="#7a1410" stroke="#1d0806" stroke-width="2"/><path d="M-4 -96 Q8 -104 16 -92 Q14 -80 4 -80 Q-4 -82 -4 -96Z" fill="#1a0a08"/><circle cx="9" cy="-88" r="1.6" fill="#ff5a3a" class="flick"/><path d="M-10 -60 Q-12 -30 -10 0 M6 -70 Q8 -36 8 0" stroke="#4a0c08" stroke-width="2" fill="none"/></g>`; }
-function castleOnRock(x,y,s){ return `<g transform="translate(${x} ${y}) scale(${s})">
-  <path d="M-90 10 Q-60 60 0 70 Q60 62 96 8 Q40 -4 -90 10Z" fill="#3a3448" stroke="#14111c" stroke-width="2"/>
-  <path d="M-70 10 L-70 -40 L-58 -40 L-58 -52 L-46 -52 L-46 -40 L-30 -40 L-30 -70 L-14 -84 L2 -70 L2 -40 L22 -40 L22 -58 L34 -58 L34 -40 L60 -40 L60 -60 L74 -72 L88 -60 L88 10Z" fill="#5a5470" stroke="#14111c" stroke-width="2"/>
-  ${[[-50,-24],[-20,-50],[-8,-20],[28,-24],[70,-40],[48,-14]].map(([a,b])=>`<rect x="${a}" y="${b}" width="6" height="10" rx="3" fill="#ffd27a" class="flick" style="animation-delay:${(a+90)/90}s"/>`).join("")}
-  <path d="M-14 -84 L-14 -100 L0 -96 L-14 -92" fill="#c99a3c"/><path d="M74 -72 L74 -86 L86 -82 L74 -78" fill="#c99a3c"/></g>`; }
+/* the castle on its comet (N8 2026-11-17, art lab comet B): a layered rock with blue crystals under it, a keep and towers with blue roofs and gold flags, lit windows, the Teleportation Station's beam */
+function castleOnRock(cx,cy,k){ const OL='stroke="#14111c" stroke-width="2.5" stroke-linejoin="round"';
+  let s=`<path d="M${cx-170*k} ${cy} Q${cx-130*k} ${cy+90*k} ${cx-20*k} ${cy+130*k} Q${cx+80*k} ${cy+110*k} ${cx+180*k} ${cy-4*k} Q${cx} ${cy-30*k} ${cx-170*k} ${cy}Z" fill="#4a4660" ${OL}/>`;
+  s+=`<path d="M${cx-150*k} ${cy+20*k} Q${cx-60*k} ${cy+40*k} ${cx+160*k} ${cy+12*k}" stroke="#2c2a3c" stroke-width="3" fill="none"/><path d="M${cx-110*k} ${cy+64*k} Q${cx} ${cy+80*k} ${cx+110*k} ${cy+50*k}" stroke="#2c2a3c" stroke-width="3" fill="none"/>`;
+  for(const [dx,dy,h] of [[-80,92,40],[-40,112,54],[10,118,46],[60,100,36],[-110,70,30]]) s+=`<path d="M${cx+(dx-8)*k} ${cy+dy*k} L${cx+dx*k} ${cy+(dy+h)*k} L${cx+(dx+8)*k} ${cy+dy*k}Z" fill="#82cbd9" ${OL}/>`;
+  const t=(x,y,w,h,roof)=>`<rect x="${cx+x*k}" y="${cy+y*k}" width="${w*k}" height="${h*k}" fill="#6a6880" ${OL}/>`+(roof?`<path d="M${cx+(x-5)*k} ${cy+y*k} L${cx+(x+w/2)*k} ${cy+(y-h*.55)*k} L${cx+(x+w+5)*k} ${cy+y*k}Z" fill="#3a3a6a" ${OL}/><path d="M${cx+(x+w/2)*k} ${cy+(y-h*.55)*k} v${-16*k} l${14*k} ${5*k} l${-14*k} ${5*k}" fill="#c99a3c" stroke="#14111c" stroke-width="1"/>`
+    :[...Array(Math.floor(w/10))].map((_,i)=>`<rect x="${cx+(x+i*10+1)*k}" y="${cy+(y-7)*k}" width="${6*k}" height="${7*k}" fill="#6a6880" ${OL}/>`).join(""));
+  s+=t(-140,-30,280,34)+t(-120,-70,40,74,true)+t(80,-64,36,68,true)+t(-40,-120,54,124,true)+t(-70,-56,30,60)+t(30,-50,40,54);
+  s+=`<path d="M${cx-16*k} ${cy+4*k} V${cy-18*k} Q${cx-2*k} ${cy-32*k} ${cx+12*k} ${cy-18*k} V${cy+4*k}Z" fill="#2a2434" ${OL}/>`;
+  for(const [x,y] of [[-108,-50],[-96,-30],[-28,-100],[-6,-100],[-17,-74],[92,-44],[-60,-40],[40,-36],[56,-36],[-130,-16],[118,-16]]) s+=`<rect x="${cx+x*k}" y="${cy+y*k}" width="${6*k}" height="${10*k}" rx="${3*k}" fill="#ffd27a" class="flick" style="animation-delay:${((x+140)/90).toFixed(2)}s"/>`;
+  s+=`<path d="M${cx-40*k} ${cy-34*k} L${cx-10*k} ${cy-250*k} L${cx+14*k} ${cy-250*k} L${cx+40*k} ${cy-34*k}Z" fill="#bff0ff" opacity=".08"/>`;
+  return s; }
 function dragon(x,y,s){ return `<g transform="translate(${x} ${y}) scale(${s})">
   <path d="M0 0 Q-120 -120 -330 -90 Q-240 -60 -220 -10 Q-170 -40 -140 0 Q-110 -30 -80 10 Q-50 -10 -20 20Z" fill="#0c0808" stroke="#3a0a08" stroke-width="3"/>
   <path d="M0 0 Q120 -120 330 -90 Q240 -60 220 -10 Q170 -40 140 0 Q110 -30 80 10 Q50 -10 20 20Z" fill="#0c0808" stroke="#3a0a08" stroke-width="3"/>
@@ -229,10 +236,16 @@ const SC=[
    <path d="M0 470 L60 430 L120 460 L200 410 L280 450 L360 420 L440 455 L520 415 L600 450 L700 410 L800 455 L880 425 L960 450 V540 H0Z" fill="#0c0606"/>
    ${[80,230,380,520,690,850].map((x,i)=>`<path d="M${x} 460 q-10 -30 4 -50 q4 20 14 26 q8 -24 -2 -44 q24 20 16 60Z" fill="#ff8a2a" opacity=".8" class="flick" style="animation-delay:${i*.27}s"/>`).join("")}</g>` },
  { t:"Love never forces, so the Celestials will not reach down and fix it. Free will must stay free. But high above, a <b>comet</b> circles Talus, and on it stands a tired old stone castle.",
-   art:()=>`<rect width="960" height="540" fill="#05060f"/>${stars(13,240)}
-   <g class="drift"><circle cx="840" cy="560" r="230" fill="#1f4f88" opacity=".9"/><circle cx="840" cy="560" r="236" fill="none" stroke="#7fc8ff" stroke-width="6" opacity=".35"/>
-   <g class="streak"><path d="M380 230 Q200 260 -40 350 L-40 400 Q220 310 400 260Z" fill="#bfe4ff" opacity=".25"/><path d="M380 236 Q240 260 40 330" stroke="#e8f6ff" stroke-width="3" opacity=".5" fill="none"/>
-   ${castleOnRock(440,230,1)}</g></g>` },
+   art:()=>{ const r=rnd(66); let dust=""; for(let i=0;i<40;i++){ const x=330-r()*360, y=300+(330-x)*(.2+r()*.35)+(r()-.5)*40; dust+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(r()*2+.6).toFixed(1)}" fill="#e8f6ff" opacity="${(r()*.8).toFixed(2)}"/>`; }
+   return `<defs><radialGradient id="cmb" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="#141a44"/><stop offset="1" stop-color="#05060f"/></radialGradient>
+   <linearGradient id="cmt" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#e8f6ff" stop-opacity=".7"/><stop offset=".4" stop-color="#9fd8ff" stop-opacity=".3"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/></linearGradient>
+   <radialGradient id="cms" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".7" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient><clipPath id="cmc"><circle cx="840" cy="580" r="260"/></clipPath></defs>
+   <rect width="960" height="540" fill="url(#cmb)"/>${stars(13,240)}
+   <g class="drift"><circle cx="840" cy="580" r="268" fill="#7fc8ff" opacity=".18"/><circle cx="840" cy="580" r="260" fill="url(#cms)" stroke="#14111c" stroke-width="2.5"/>
+   <g clip-path="url(#cmc)"><path d="M658 528 q78 -104 156 -52 q52 78 -26 130Z" fill="#6f9a44"/><path d="M866 658 q104 -52 156 26 q-26 104 -130 78Z" fill="#8aa05a"/><path d="M580 580 q260 -39 520 0" stroke="#fff" stroke-width="20" opacity=".3" fill="none"/><circle cx="970" cy="710" r="260" fill="#000" opacity=".4"/></g>
+   <g class="streak"><path d="M330 300 Q160 320 -40 420 L-40 520 Q200 380 340 350Z" fill="url(#cmt)"/><path d="M340 280 Q180 270 -40 300 L-40 340 Q200 300 340 310Z" fill="url(#cmt)" opacity=".6"/>${dust}
+   ${castleOnRock(470,300,1.15)}</g>
+   <circle cx="300" cy="200" r="7" fill="#6c6f8f" stroke="#14111c" stroke-width="2.5"/><circle cx="640" cy="240" r="5" fill="#6c6f8f" stroke="#14111c" stroke-width="2.5"/></g>`; } },
  { t:"Those who pass on while doing good wake up there, on the <b>Castle Comet</b>. They choose a new self and go back down to carry Love where Fear has taken root, and to wake the silent Guardians. They are the <b>Light Keepers</b>.",
    art:()=>`<defs><radialGradient id="lk" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#fff2c8"/><stop offset=".35" stop-color="#e8b85a"/><stop offset="1" stop-color="#1a1208"/></radialGradient></defs>
    <rect width="960" height="540" fill="url(#lk)"/>

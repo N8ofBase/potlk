@@ -23,17 +23,13 @@ const ccCode = [
   ...['const SKIN =', 'const ROLE_LOOK =', 'const LF_COLORS=', 'const FOLK_CLOTH=', 'const SIZE =', 'const specs', 'const WS'].map(k => line(cc, k)),
   block(cc, 'const WEAR = {'), block(cc, 'const FOLK_WEAR = {'), block(cc, 'const CAST = {'),
   line(cc, 'const OLs ='),
+  fnAt(cc, 'artRnd'), fnAt(cc, 'artStars'), line(cc, 'const ART_OL ='), line(cc, 'const artArch ='),
   fnAt(cc, 'sceneWall'), line(cc, 'const floorBand'), fnAt(cc, 'torchAt'), line(cc, 'const hot ='), fnAt(cc, 'sceneSVG'),
   block(cc, 'const PEOPLE = {'), ...cc.split('\n').filter(l => /^PEOPLE\.\w+ = \{.*\};$/.test(l)),
-  line(cc, 'const ICON ='), line(cc, 'const HALL_ORDER ='), line(cc, 'const HALL_GAP ='), fnAt(cc, 'hallSpot'), fnAt(cc, 'figure'), fnAt(cc, 'hallDoor'),
+  line(cc, 'const ICON ='), line(cc, 'const HALL_ORDER ='), line(cc, 'const HALL_GAP ='), fnAt(cc, 'hallSpot'), fnAt(cc, 'figure'), fnAt(cc, 'hallDoor'), fnAt(cc, 'doorArt'), fnAt(cc, 'hallWall'),
 ].join('\n');
-// the hall: castle-comet's showHall() wall, windows and floor (the doors and people are drawn by Unity)
-const hallSrc = fnAt(cc, 'showHall');
-const hallWindows = between(hallSrc, 'let windows = "";', '$("#view")');
-const hallDefs = /<defs>[\s\S]*?<\/defs>/.exec(hallSrc)[0];
-const hallBody = between(hallSrc, '<rect x="0" y="0" width="${W}"', '${HALL_ORDER.map');
-const hallCode = `function hallSvg() { const W = HALL_START * 2 + (HALL_ORDER.length - 1) * HALL_GAP; ${hallWindows}
-  return \`${hallDefs}${hallBody}\` + hallDoor("yard"); }
+// the hall: castle-comet's hallWall() (rock, portholes, lanterns, floor) and the Courtyard arch; the doors and people are drawn by Unity
+const hallCode = `function hallSvg() { return hallWall(HALL_W) + hallDoor("yard"); }
 const HALL_W = HALL_START * 2 + (HALL_ORDER.length - 1) * HALL_GAP;`;
 // Where the clickable things are in each room scene: boxes for the drawn ones (measured in the page), spots for the people.
 const sceneSrc = fnAt(cc, 'sceneSVG');
@@ -112,6 +108,7 @@ const slug = s => s.toLowerCase().replace(/\s+/g, '-');
 for (const [k, w, h] of jobs) {
   const file = path.join(path.resolve(out), slug(k) + '.png');
   const url = 'file:///' + path.resolve(bakePath).replace(/\\/g, '/') + '#' + encodeURIComponent(k);
+  if (fs.existsSync(file)) fs.unlinkSync(file); // so the wait below can't mistake the old picture for the new one
   execFileSync(edge, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${w},${h}`, '--default-background-color=00000000',
     '--virtual-time-budget=15000', '--run-all-compositor-stages-before-draw', `--user-data-dir=${prof}-${slug(k)}`, `--screenshot=${file}`, url], { stdio: process.env.KEEP_BAKE ? 'inherit' : 'ignore' });
   // Edge's launcher can return before the screenshot is written: wait for the file, up to 40 seconds.

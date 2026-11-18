@@ -641,10 +641,25 @@ function sceneSVG(id) {
       [220, 560].map(x => `<rect x="${x - 34}" y="214" width="68" height="34" rx="6" fill="#e2c46a" ${OLs}/><path d="M${x - 30} 226 h60 M${x - 30} 238 h60" stroke="#b08a2a" stroke-width="2"/>`).join("");
     folk = hot("talk", "Talk to Treywind", charAt("treywind", 330, 262, 1.1)) + hot("spar", "Practice battle", charAt("you", 470, 262, 1.1, true));
   } else if (id === "yard") {
-    bg = `<rect width="800" height="300" fill="#121630"/>${Array.from({ length: 30 }, (_, i) => `<circle cx="${(i * 137) % 800}" cy="${(i * 61) % 150}" r="${1 + i % 2}" fill="#fff" opacity=".8"/>`).join("")}` +
-      `<circle cx="120" cy="70" r="38" fill="#e88a3a" opacity=".85" ${OLs}/><ellipse cx="120" cy="70" rx="62" ry="10" fill="none" stroke="#e8c260" stroke-width="3"/><circle cx="680" cy="56" r="20" fill="#82cbd9" ${OLs}/>` +
-      `<path d="M0 200 Q400 170 800 200 V300 H0Z" fill="#a8a6bd" ${OLs}/><ellipse cx="400" cy="236" rx="170" ry="34" fill="#6c6f8f" ${OLs}/>` +
-      hot("tdown", "The Teleportation Station", [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4 - Math.PI / 2, x = 400 + 92 * Math.cos(a), y = 236 + 17 * Math.sin(a); return [y, `<path d="M${x.toFixed(0)} ${(y - 44).toFixed(0)} l10 26 l-10 20 l-10 -20z" fill="#82cbd9" ${OLs}/>`]; }).sort((p, q) => p[0] - q[0]).map(p => p[1]).join("") + `<ellipse cx="400" cy="236" rx="60" ry="11" fill="#82cbd9" opacity=".25"/>`);
+    // inside the walls (N8 2026-11-17, art lab yard B): Talus big in the sky beside the Nebrom sun, towers and walls, planters, the raised crystal dais
+    const k = 1, cx = 400, cy = 236, R = 70, tx = 640, ty = 70;
+    bg = `<defs><linearGradient id="ySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1030"/><stop offset="1" stop-color="#3a3466"/></linearGradient>
+      <radialGradient id="yTalus" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".7" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient><clipPath id="yTalusC"><circle cx="${tx}" cy="${ty}" r="${R}"/></clipPath></defs>
+      <rect width="800" height="300" fill="url(#ySky)"/>${artStars(31, 60, 0, 0, 800, 170)}
+      <circle cx="${tx}" cy="${ty}" r="${R + 8}" fill="#7fc8ff" opacity=".18"/><circle cx="${tx}" cy="${ty}" r="${R}" fill="url(#yTalus)" ${OLs}/>
+      <g clip-path="url(#yTalusC)"><path d="M${tx - 49} ${ty - 14} q21 -28 42 -14 q14 21 -7 35Z" fill="#6f9a44"/><path d="M${tx + 7} ${ty + 21} q28 -14 42 7 q-7 28 -35 21Z" fill="#8aa05a"/><path d="M${tx - 70} ${ty} q70 -10 140 0" stroke="#fff" stroke-width="5.6" opacity=".3" fill="none"/><circle cx="${tx + 35}" cy="${ty + 35}" r="${R}" fill="#000" opacity=".4"/></g>
+      <circle cx="150" cy="56" r="20" fill="#e88a3a" ${OLs}/><ellipse cx="150" cy="56" rx="34" ry="6" fill="none" stroke="#e8c260" stroke-width="2.5"/>` +
+      `<path d="M0 170 V120 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 V170Z" fill="#5d5b72" ${OLs}/><path d="M640 170 V128 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 V170Z" fill="#5d5b72" ${OLs}/>` +
+      `<rect x="20" y="70" width="44" height="100" fill="#6a6880" ${OLs}/><path d="M14 72 L42 30 L70 72Z" fill="#3a3a5a" ${OLs}/><path d="M42 30 V14 l14 5 l-14 5" fill="#c99a3c" stroke="#14111c" stroke-width="1"/><rect x="36" y="98" width="10" height="16" rx="5" fill="#ffd27a"/>` +
+      `<rect x="736" y="80" width="40" height="90" fill="#6a6880" ${OLs}/><path d="M730 82 L756 44 L782 82Z" fill="#3a3a5a" ${OLs}/><rect x="751" y="104" width="10" height="16" rx="5" fill="#ffd27a"/>` +
+      `<path d="M0 170 Q400 150 800 170 V300 H0Z" fill="#a8a6bd" ${OLs}/>` +
+      (() => { const r = artRnd(8); let s = ""; for (let i = 0; i < 40; i++) { const x = r() * 800, y = 180 + r() * 110; s += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(14 + r() * 16).toFixed(0)}" ry="${(5 + r() * 4).toFixed(0)}" fill="#8d8aa0" opacity=".55"/>`; } return s; })() +
+      [130, 690].map(x => `<rect x="${x - 26}" y="214" width="52" height="22" rx="3" fill="#7a5634" ${OLs}/><path d="M${x - 16} 214 q4 -16 0 -22 M${x} 214 q-4 -18 2 -26 M${x + 14} 214 q4 -12 -2 -18" stroke="#6f9a44" stroke-width="5" fill="none" stroke-linecap="round"/>`).join("") +
+      `<path d="M${cx - 90 * k} ${cy} L${cx - 40 * k} ${cy - 200} L${cx + 40 * k} ${cy - 200} L${cx + 90 * k} ${cy}Z" fill="#bff0ff" opacity=".10"/>` +
+      hot("tdown", "The Teleportation Station", `<ellipse cx="${cx}" cy="${cy + 6}" rx="${150 * k}" ry="${30 * k}" fill="#3a3c58" ${OLs}/><ellipse cx="${cx}" cy="${cy}" rx="${150 * k}" ry="${30 * k}" fill="#8d8aa0" ${OLs}/><ellipse cx="${cx}" cy="${cy}" rx="${118 * k}" ry="${22 * k}" fill="#6c6f8f"/>` +
+        `<ellipse cx="${cx}" cy="${cy}" rx="${96 * k}" ry="${17 * k}" fill="none" stroke="#82cbd9" stroke-width="3" opacity=".9"/><ellipse cx="${cx}" cy="${cy}" rx="${60 * k}" ry="${10 * k}" fill="none" stroke="#bff0ff" stroke-width="2" stroke-dasharray="6 5"/>` +
+        [...Array(8)].map((_, i) => { const a = i * Math.PI / 4 - Math.PI / 2; return [cx + 128 * k * Math.cos(a), cy + 24 * k * Math.sin(a)]; }).sort((a, b) => a[1] - b[1])
+          .map(([x, y]) => `<path d="M${(x - 7).toFixed(1)} ${y.toFixed(1)} L${(x - 4).toFixed(1)} ${(y - 48).toFixed(1)} L${x.toFixed(1)} ${(y - 62).toFixed(1)} L${(x + 4).toFixed(1)} ${(y - 48).toFixed(1)} L${(x + 7).toFixed(1)} ${y.toFixed(1)}Z" fill="#82cbd9" ${OLs}/><path d="M${(x - 1).toFixed(1)} ${(y - 50).toFixed(1)} L${x.toFixed(1)} ${(y - 60).toFixed(1)}" stroke="#e8f8ff" stroke-width="2"/>`).join(""));
     folk = hot("tw", "Talk to Wexler", charAt("wexler", 225, 262, 1.1)) + hot("tb", "Talk to Bruxanna", charAt("bruxanna", 580, 262, 1.2, true));
   } else {
     const p = PEOPLE[id] || { hue: "#c99a3c" };
@@ -1053,6 +1068,69 @@ function showRing() {
 /* Hall view: walk left and right along the castle's main hall. Doors open off it; the Courtyard arch is in the middle. */
 const HALL_ORDER = ["training", "barracks", "scrap", "yard", "farm", "kitchen", "open2", "open3", "open4"];
 const HALL_GAP = 280, HALL_START = 220, FLOOR = 330;
+/* ---------- castle art (N8 2026-11-17, from docs/art-lab/castle.html): comet-crystal doors (C) on a comet-rock hall (C) */
+function artRnd(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function artStars(seed, n, x0, y0, w, h) { const r = artRnd(seed); let s = ""; for (let i = 0; i < n; i++) s += `<circle cx="${(x0 + r() * w).toFixed(1)}" cy="${(y0 + r() * h).toFixed(1)}" r="${(r() * 1.4 + .3).toFixed(2)}" fill="#fff" opacity="${(.35 + r() * .6).toFixed(2)}"/>`; return s; }
+const ART_OL = 'stroke="#14111c" stroke-width="2.5" stroke-linejoin="round"';
+const artArch = (x0, x1, top, base, spring) => `M${x0} ${base} V${spring} Q${(x0 + x1) / 2} ${top} ${x1} ${spring} V${base}Z`;
+/** A hall door in its 132 x 238 box (center x 66, floor y 234): built, buildable (a door of light still forming) or open (sealed rock). */
+function doorArt(state, key) {
+  const x0 = 24, x1 = 108, top = 34, spring = 80, base = 234, id = "dg" + key, gl = "dl" + key;
+  let s = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a5a"/><stop offset="1" stop-color="#1b1a3a"/></linearGradient>
+    <radialGradient id="${gl}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#82cbd9" stop-opacity="0"/></radialGradient></defs>`;
+  s += `<path d="${artArch(x0 - 10, x1 + 10, top - 12, base, spring)}" fill="#6c6f8f" ${ART_OL}/><path d="${artArch(x0 - 4, x1 + 4, top - 5, base, spring)}" fill="none" stroke="#c99a3c" stroke-width="3"/>`;
+  if (state === "built") {
+    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="url(#${id})" ${ART_OL}/><path d="M66 ${top + 24} V${base}" stroke="#c99a3c" stroke-width="2.5"/>`;
+    const cy = 120;
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, L = i % 2 ? 16 : 26, p = (b, k) => `${(66 + Math.cos(b) * k).toFixed(1)} ${(cy + Math.sin(b) * k).toFixed(1)}`;
+      s += `<path d="M66 ${cy} L${p(a + .18, L * .45)} L${p(a, L)} L${p(a - .18, L * .45)}Z" fill="#82cbd9" stroke="#14111c" stroke-width="1.2"/>`; }
+    s += `<circle cx="66" cy="${cy}" r="22" fill="url(#${gl})"/><circle cx="66" cy="${cy}" r="5" fill="#e8f8ff" ${ART_OL}/>`;
+    s += `<circle cx="56" cy="176" r="3.5" fill="#e8c260" ${ART_OL}/><circle cx="76" cy="176" r="3.5" fill="#e8c260" ${ART_OL}/>`;
+    s += `<circle cx="66" cy="46" r="18" fill="url(#${gl})"/><path d="M58 46 L66 32 L74 46 L66 60Z" fill="#82cbd9" ${ART_OL}/><path d="M63 40 L66 36" stroke="#e8f8ff" stroke-width="2"/>`;
+    s += `<path d="M${x0 + 6} ${base - 1} H${x1 - 6}" stroke="#ffe9a0" stroke-width="3" opacity=".8"/><ellipse cx="66" cy="${base + 1}" rx="46" ry="5" fill="#ffe9a0" opacity=".3"/>`;
+  } else if (state === "buildable") {
+    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="#121530" ${ART_OL}/>`;
+    s += `<path d="${artArch(x0 + 6, x1 - 6, top + 6, base - 2, spring)}" fill="#82cbd9" opacity=".12"/><path d="${artArch(x0 + 6, x1 - 6, top + 6, base - 2, spring)}" fill="none" stroke="#bff0ff" stroke-width="2" stroke-dasharray="3 7" opacity=".9"/>`;
+    const r = artRnd(4); for (let i = 0; i < 16; i++) { const x = (x0 + 10 + r() * 64).toFixed(1), y = top + 20 + r() * 190; s += `<path d="M${x} ${(y - 4).toFixed(1)} l2.5 4 l-2.5 4 l-2.5 -4Z" fill="#bff0ff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`; }
+    s += `<circle cx="66" cy="46" r="5" fill="#f0c04f" ${ART_OL}/><path d="M66 39 v-4 M66 53 v4 M59 46 h-4 M73 46 h4" stroke="#f0c04f" stroke-width="2"/>`;
+  } else {
+    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="#3c3e58" ${ART_OL}/>`;
+    s += `<path d="M30 60 L52 92 L44 130 L70 160 L62 204 L80 232 M52 92 L84 104 L98 140 M44 130 L28 150" stroke="#23243a" stroke-width="2.5" fill="none"/><path d="M84 104 L98 140 L88 176" stroke="#82cbd9" stroke-width="1.6" fill="none" opacity=".55"/>`;
+  }
+  return s;
+}
+/** The hall's wall and floor, W wide: comet rock with glowing crystal veins, round portholes, blue-gold lanterns, a polished floor. */
+function hallWall(W) {
+  const doors = HALL_ORDER.filter(id => id !== "yard").map(hallSpot), yx = hallSpot("yard");
+  let s = `<defs><linearGradient id="hRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c5a"/><stop offset="1" stop-color="#5a5c7a"/></linearGradient>
+    <linearGradient id="hFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2c48"/><stop offset="1" stop-color="#14152a"/></linearGradient>
+    <radialGradient id="hGlow"><stop offset="0" stop-color="#bff0ff" stop-opacity=".4"/><stop offset="1" stop-color="#bff0ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="hTalus" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".8" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a3a"/><stop offset="1" stop-color="#3a3466"/></linearGradient></defs>`;
+  s += `<rect width="${W}" height="${FLOOR}" fill="url(#hRock)"/>`;
+  const r = artRnd(12);
+  for (let i = 0; i < W / 34; i++) { const x = r() * W, y = r() * 300; s += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${(20 + r() * 40).toFixed(0)} ${(-8 + r() * 16).toFixed(0)} l${(10 + r() * 20).toFixed(0)} ${(20 + r() * 20).toFixed(0)} l${(-30 - r() * 30).toFixed(0)} ${(10 + r() * 10).toFixed(0)}Z" fill="#14111c" opacity=".12"/>`; }
+  for (let i = 0; i < W / 130; i++) { let x = 40 + i * 130 + r() * 40, y = 10, d = `M${x.toFixed(0)} ${y}`; for (let k = 0; k < 6; k++) { x += -18 + r() * 36; y += 24 + r() * 26; d += ` L${x.toFixed(0)} ${y.toFixed(0)}`; } s += `<path d="${d}" stroke="#82cbd9" stroke-width="5" fill="none" opacity=".18"/><path d="${d}" stroke="#bff0ff" stroke-width="1.6" fill="none" opacity=".7"/>`; }
+  for (let x = 20; x < W; x += 70 + r() * 40) for (let k = 0; k < 3; k++) { const h = 14 + r() * 22, xx = (x + k * 8).toFixed(0); s += `<path d="M${xx} 0 l4 ${h.toFixed(0)} l4 ${(-h).toFixed(0)}Z" fill="#82cbd9" stroke="#14111c" stroke-width="1.2" opacity=".9"/>`; }
+  // round portholes between the doors (nudged away from the Courtyard arch): stars, Talus, the Nebrom sun
+  for (let i = 0; i < HALL_ORDER.length - 1; i++) {
+    const a = hallSpot(HALL_ORDER[i]), b = hallSpot(HALL_ORDER[i + 1]), x = (a + b) / 2 + (b === yx ? -40 : a === yx ? 40 : 0), kind = i % 3;
+    s += `<circle cx="${x}" cy="150" r="40" fill="#8d8aa0" ${ART_OL}/><circle cx="${x}" cy="150" r="31" fill="#080a1c" ${ART_OL}/>`;
+    if (kind === 1) s += `<circle cx="${x + 7}" cy="159" r="22" fill="url(#hTalus)"/><path d="M${x - 6} 150 q10 -8 20 0 q-8 8 -20 0Z" fill="#6f9a44"/>`;
+    if (kind === 2) s += `<circle cx="${x - 6}" cy="146" r="11" fill="#e88a3a"/><ellipse cx="${x - 6}" cy="146" rx="18" ry="4" fill="none" stroke="#e8c260" stroke-width="2"/>`;
+    s += artStars(x + 3, 8, x - 24, 126, 48, 48) + `<path d="M${x - 31} 150 H${x + 31} M${x} 119 V181" stroke="#8d8aa0" stroke-width="2" opacity=".5"/>`;
+  }
+  // blue-gold lanterns on chains beside each door (not next to the Courtyard arch)
+  for (const d of doors) for (const x of [d - 86, d + 86]) {
+    if (Math.abs(x - yx) < 220) continue;
+    s += `<path d="M${x} 0 V178" stroke="#2a2a38" stroke-width="2"/><circle cx="${x}" cy="194" r="38" fill="url(#hGlow)"/><path d="M${x - 9} 180 h18 l-3 26 h-12z" fill="#2a2a38" ${ART_OL}/><rect x="${x - 6}" y="184" width="12" height="18" fill="#bff0ff" opacity=".85"/><path d="M${x - 11} 180 h22" stroke="#c99a3c" stroke-width="3"/>`;
+  }
+  // polished dark floor with soft reflections
+  s += `<rect y="${FLOOR}" width="${W}" height="70" fill="url(#hFloor)"/><path d="M0 ${FLOOR} H${W}" stroke="#c99a3c" stroke-width="3"/>`;
+  for (const x of doors) s += `<ellipse cx="${x}" cy="350" rx="60" ry="8" fill="#bff0ff" opacity=".07"/>`;
+  for (let x = 0; x < W + 40; x += 90) s += `<path d="M${x} ${FLOOR} L${x - 40} 400" stroke="#3b4370" stroke-width="1.5" opacity=".6"/>`;
+  return s;
+}
 let hallX = null;
 function hallSpot(id) { return HALL_START + HALL_ORDER.indexOf(id) * HALL_GAP; }
 function figure(kind, x, flip) { return CAST[kind] ? charAt(kind, x, FLOOR, .62, flip) : ""; }
@@ -1060,42 +1138,23 @@ function hallDoor(id) {
   const x = hallSpot(id);
   if (id === "yard") {
     let cr = ""; for (let i = 0; i < 5; i++) { const cx = x - 60 + i * 30; cr += `<polygon class="crystal" points="${cx},${FLOOR - 52} ${cx + 7},${FLOOR - 30} ${cx},${FLOOR - 20} ${cx - 7},${FLOOR - 30}"/>`; }
-    return `<g data-door="yard" class="hdoor"><path d="M${x - 120} ${FLOOR} V120 Q${x} 30 ${x + 120} 120 V${FLOOR}z" fill="url(#sky)" stroke="#f0c04f" stroke-width="3"/>
+    return `<g data-door="yard" class="hdoor"><path d="M${x - 132} ${FLOOR} V118 Q${x} 16 ${x + 132} 118 V${FLOOR}z" fill="#6c6f8f" ${ART_OL}/><path d="M${x - 120} ${FLOOR} V120 Q${x} 30 ${x + 120} 120 V${FLOOR}z" fill="url(#sky)" stroke="#c99a3c" stroke-width="3"/>
       <circle cx="${x + 60}" cy="104" r="26" fill="#6c6f8f"/><circle cx="${x + 52}" cy="98" r="26" fill="url(#sky)" opacity=".55"/>
       <g class="crystals">${cr}</g>
       ${figure("bruxanna", x - 88, false)}${figure("wexler", x + 92, true)}</g>`;
   }
   const r = room(id), st = plotState(r);
-  const arch = `M${x - 62} ${FLOOR} V160 Q${x} 104 ${x + 62} 160 V${FLOOR}z`;
-  let body = "";
-  if (st === "built") body = `<path d="${arch}" fill="#5a3e26" stroke="#c99a3c" stroke-width="3"/><line x1="${x}" y1="128" x2="${x}" y2="${FLOOR}" stroke="#3a2818" stroke-width="3"/>
-      <circle cx="${x - 10}" cy="250" r="4" fill="#c9c2b0"/><circle cx="${x + 10}" cy="250" r="4" fill="#c9c2b0"/>`;
-  else if (st === "buildable") body = `<path d="${arch}" fill="#1d2240" stroke="#f0c04f" stroke-width="2.5" stroke-dasharray="8 6"/>
-      <path d="M${x - 50} ${FLOOR} L${x + 50} 180 M${x + 50} ${FLOOR} L${x - 50} 180 M${x - 55} 250 H${x + 55}" stroke="#6d5a2e" stroke-width="4"/>`;
-  else body = `<path d="${arch}" fill="#171b33" stroke="#3b4370" stroke-width="2" stroke-dasharray="6 6"/>`;
+  const body = `<g transform="translate(${x - 66} ${FLOOR - 234})">${doorArt(st, id)}</g>`;
   const npc = st === "built" ? (id === "scrap" ? figure("shnee", x + 96, true) : id === "farm" ? figure("faux", x + 96, true) : "") : "";
   return `<g data-door="${id}" class="hdoor">${body}${npc}</g>`;
 }
 function showHall() {
   const W = HALL_START * 2 + (HALL_ORDER.length - 1) * HALL_GAP;
   if (hallX == null) hallX = hallSpot("barracks");
-  let windows = "";
-  for (let i = 0; i < HALL_ORDER.length - 1; i++) {
-    const yi = HALL_ORDER.indexOf("yard"), x = HALL_START + (i + 0.5) * HALL_GAP + (i === yi - 1 ? -24 : i === yi ? 24 : 0);
-    windows += `<path d="M${x - 26} 230 V150 Q${x} 116 ${x + 26} 150 V230z" fill="#0c0f1f" stroke="#3b4370" stroke-width="3"/>`;
-    for (let k = 0; k < 4; k++) windows += `<circle cx="${x - 16 + ((i * 37 + k * 19) % 32)}" cy="${140 + ((i * 23 + k * 29) % 80)}" r="${k % 2 ? 1 : 1.6}" fill="#ede7d6" opacity=".8"/>`;
-    windows += `<path d="M${x - 14} 260 h28 l-4 14 h-20z" fill="#3a3326"/><path d="M${x} 244 q-8 8 0 16 q8 -8 0 -16z" fill="#f0c04f" class="flame"/>`;
-  }
   $("#view").innerHTML = `<div id="hubOn" style="display:grid;gap:12px">${viewToggle()}
     <div class="hallWrap" id="hallWrap">
       <svg id="hall" preserveAspectRatio="xMidYMid slice" aria-label="The castle's main hall. Walk left or right to reach a door.">
-        <defs>
-          <pattern id="bricks" width="80" height="40" patternUnits="userSpaceOnUse"><rect width="80" height="40" fill="#1b1f3a"/><path d="M0 0 H80 M0 20 H80 M40 0 V20 M0 20 V40 M80 20 V40" stroke="#262c4d" stroke-width="2"/></pattern>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a3a"/><stop offset="1" stop-color="#3a3466"/></linearGradient>
-        </defs>
-        <rect x="0" y="0" width="${W}" height="${FLOOR}" fill="url(#bricks)"/>
-        ${windows}
-        <rect x="0" y="${FLOOR}" width="${W}" height="70" fill="#2a2540"/><line x1="0" y1="${FLOOR}" x2="${W}" y2="${FLOOR}" stroke="#4a4060" stroke-width="3"/>
+        ${hallWall(W)}
         ${HALL_ORDER.map(hallDoor).join("")}
         <g id="hero"><ellipse cx="0" cy="2" rx="18" ry="4" fill="#000" opacity=".35"/><g id="heroBody"><g transform="scale(.62)">${charSVG(lookOf("you"))}</g></g></g>
         <g id="prompt" visibility="hidden"><rect id="promptBg" rx="12" height="28" fill="#f0c04f"/><text id="promptT" class="promptT" y="0"></text></g>
@@ -1157,7 +1216,7 @@ function showCourtyard() {
   stopGame();
   $("#view").innerHTML = `<div class="panel"><div class="eyebrow">The heart of the castle</div>
     ${sceneSVG("yard")}<div class="room solo"><div style="display:grid;gap:10px;min-width:0"><h2>Courtyard</h2>
-      <p>An open courtyard on the pale gray rock of the comet, with the Nebrom system hanging overhead. In the middle, a circle of blue crystals hums: the Teleportation Station.</p>
+      <p>An open courtyard inside the castle walls, with Talus big in the sky. In the middle, a ring of blue crystals hums on a stone dais: the Teleportation Station.</p>
       <div class="btns"><button class="btn primary" type="button" id="tb">Talk to Bruxanna</button><button class="btn" type="button" id="tw">Talk to Wexler</button><button class="btn primary" type="button" id="tdown">${S.trip ? "Back down to " + S.trip.where : S.farluckDone ? "Go back down to Talus" : "Begin the Farluck Farm mission"}</button>${!S.trip && (S.anchors || []).includes("farluck-hearth") ? `<button class="btn" type="button" id="thearth">To Cecil's hearth</button>` : ""}<button class="btn" type="button" id="back">Back to the castle</button></div>
     </div></div></div>`;
   $("#tb").onclick = () => openTalk("bruxanna"); $("#tw").onclick = () => openTalk("wexler"); if ($("#thearth")) $("#thearth").onclick = () => { S.mission = "Farluck Farm"; save(); showFarluck("farluck-hearth"); };
