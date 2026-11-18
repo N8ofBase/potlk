@@ -223,7 +223,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
     | Chasm Ledge | a narrow ledge in the dark. Without light it's a Speed check, or you fall and wake at Cecil's hearth |
     | Ice Slide | slick ice: a Speed check, or you slide back down to the Chasm Ledge |
     | Trey's Hollow | Treywind in the Glowvine, their things, and the lantern. The vines grab at anyone who walks straight in, so Look first |
-    | Seal Chamber | the Legion's seal of Glowvine and ice, the sealed medallion, red cloak threads, and the hammering |
+    | Seal Chamber | the Legion's seal of Glowvine and ice over the sealed medallion, and the hammering. Two red cloaks are at work here: the final fight |
 - **Inside: choose your way.** The cave forks. The right way follows the old creek channel (the dry water marks are the clue: Look at the walls). A wrong turn leads to trouble:
   - A tight squeeze: a **Speed check** (D20 + Speed vs 12) to slip through, or turn back.
   - A rockfall: a **Power check** (D20 + Power vs 12) to heave the stone aside, or turn back.
@@ -260,9 +260,28 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
   - **Sense Fear:** a Keeper with the Mystical Feature sees the meter's next rise coming, and the traps.
 - **Treywind's fate:** deep in, the Keepers find Treywind's remains tangled in a mass of Glowvine. They were caught in the vines and couldn't get free. It's told gently: Treywind passed on while doing good. Beside them are a worn stringbow, their pack, a note to Cecil, and Trey's lantern, still faintly lit among the glowing vines. You take the lantern.
   - [say] "Trey's lantern. It still holds a little light, as if it waited for you."
-- **The block:** past Treywind, the creek's source is choked by Glowvine and ice. It's the Legion's work: red cloak threads, the cold Fear sigil, and the steady hammering. The Keepers clear what they can, but they can't open the seal.
-- **The medallion:** behind the seal lies the Universe Medallion, sealed by the Legion. Only the Lightbringer opens it, later in the book. The Keepers see the sealed door and leave it (canon: they never take the medallion and never meet the Lightbringer).
-- **Back on the Comet:** Treywind wakes at Castle Comet, reborn as a Light Keeper, as every Keeper is. You bring Cecil the news, and Trey's note.
+- **The seal (N8, Nov 18):** past Treywind, the creek's source and the Universe Medallion lie behind the Legion's seal of Glowvine and ice. The steady hammering comes from here. The Keepers can't break the seal, and they don't try for long: it's not theirs to open. The Lightbringer opens it later in the book (canon: the Keepers never take the medallion and never meet the Lightbringer).
+- **Clearing the way for the Lightbringer:** instead, the Keepers make the path safe for whoever comes next:
+  - They clear the gremlin nests.
+  - They rub out the Fear sigils with Cecil's Charm.
+  - They cut back the Glowvine on the passages, so no one else is caught as Trey was.
+  - They fix Treywind's chalk arrows to point the right way.
+  - [note] "The way to the seal is clear now. Someone bright will come for what's behind it. Not us, and that's all right."
+- **The red cloaks:** at the seal, two figures in red cloaks are at work: the hammering is them, chiseling Fear sigils into the ice. It's the final fight of the mission.
+  - **The fight:** a new cave-chamber map, with ice (slick ground), Glowvine (slows) and the seal at the back. Two **Red Cloaks** fight you with cold Fear magic. Their numbers are to set; they're tougher than gremlins, about a level 2 Keeper each.
+    - **Fear in the fight:** their hits raise the Fear meter by 1, as well as doing damage.
+    - **Before it starts:** you can try to talk, but the cloaks only answer with Fear.
+  - **At 0 Life** a cloak is inspired and gives up (canon). Its Fear melts, and for a moment it talks. This is where you learn a little more about them, kept short and vague for now **(check: you asked to be asked before the crystal corruption is written)**. For example:
+    - [ask] Red Cloak: "We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open."
+      - "Who tells you?" → [say] "'I never saw a face. Only a voice, cold as this ice.'"
+      - "Why the Fear?" → [say] "'Fear is fuel. The more Talus is afraid, the closer it comes.' The cloak shivers. 'It. Starvos.'"
+      - (Style answers come with the script.)
+    - The other cloak slips away through a crack in the ice before you can ask anything, leaving a torn red cloak and a cold black token behind. Both go in your Pack as clues for later.
+    - [note] "The red cloaks work for the Legion of Starvos. They sealed the caves and feed Fear into Talus to keep the Rift open. One got away."
+- **Going home:** you choose.
+  - **Walk out to Cecil:** back through the cleared cave, now lit and safe, to the farm. You tell Cecil about Trey and give him Trey's note. It's a quiet, warm scene, and the farm and hearth stay open as before.
+  - **Port home:** break a Return Shard (or use the hearth anchor later) and go straight to the Comet. Cecil's scene waits for your next visit to the farm.
+- **Back on the Comet:** Treywind wakes at Castle Comet, reborn as a Light Keeper, as every Keeper is.
 - **Level 3:** the Training Ground opens. Treywind runs it and trains your Keeper in their second ability there.
 
 ---
