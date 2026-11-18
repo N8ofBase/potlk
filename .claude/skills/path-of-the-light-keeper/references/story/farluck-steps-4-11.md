@@ -165,25 +165,36 @@ The lines are short on purpose. Cecil is a farmer, not a sage.
   - "A spooky cave with a mystery inside? My favorite kind of cave." *(Silly)* ★
   - (Look up the creek bed toward the hills.) *(Shy)* ★
   - "Caves, hammering, a missing friend. Finally, a challenge." *(Smug)*
-- [say] "Cecil nods. 'Brontu knows the way. They live in the woods north of here, with that big woolly friend of theirs. They took Trey up to the caves, that last morning.'"
+- [say] "Cecil points up the creek bed. 'Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.'"
 - [toast] "Quest done: Farluck Farm. The spring runs clean, the garden is saved, and Rotfang is inspired."
 - [toast] "New quest: The Creek Caves. Find out what blocks the creek, and what happened to Treywind."
-- [note] "The creek is still dry. It starts in the caves north of Farluck, where Treywind went. Brontu knows the way."
+- [note] "The creek is still dry. It starts in the caves up the creek bed, where Treywind went and where Rotfang fled."
 
 **Rewards** (from the design):
 - Charm and recipes: Cecil's Charm, the Snarp Root Salve recipe and the Char Bean Soup recipe (you already have the soup).
 - Seeds: Jeewa and Char Bean, for the Comet's Farm.
 - Friend: Cecil. Visit his hearth for a free bowl of soup, a heal, once a day.
-- Next: Brontu and Wooly, met on the way to the caves.
 - Mystery hooks for later: the second red thread, the hammering under the hill, and Treywind.
 
 ## Mission 2: the Creek Caves (outline, N8 Nov 18)
 
-This is an outline only; it gets its own script later.
-- **Getting there:** Brontu and Wooly lead you up the creek bed to the caves. They're the first companions you can recruit.
-- **The block:** deep inside, the creek's source is choked by Glowvine and ice. It's the Legion's work: red cloak threads, a cold Fear sigil, and the steady hammering. The Keepers clear what they can and fight the gremlin nests, but they can't open the seal.
+This is an outline only; it gets its own script later. Brontu and Wooly aren't in it: they come later (N8).
+- **Getting there:** you follow the dry creek bed up into the hills, the way Rotfang went. Rotfang's drag marks and Cecil's directions show the path.
+- **The hidden way in:** the cave mouth is choked with fallen boulders. As you arrive, a figure in a red cloak slips between two boulders and vanishes. Look there and you find the hidden entrance.
+  - [say] "A red cloak, there and gone, between the boulders. Someone knows a way in."
+  - [note] "A figure in a red cloak went into the creek caves through a gap in the boulders."
+- **Inside: choose your way.** The cave forks. The right way follows the old creek channel (the dry water marks are the clue: Look at the walls). A wrong turn leads to trouble:
+  - A tight squeeze: a **Speed check** (D20 + Speed vs 12) to slip through, or turn back.
+  - A rockfall: a **Power check** (D20 + Power vs 12) to heave the stone aside, or turn back.
+  - A chasm: miss your footing and you fall. You're not hurt badly. Everything goes bright, and you wake at Cecil's hearth (your last anchor) to try again. Your Pack comes with you this time.
+- **Traps and things to deal with:**
+  - Patches of Glowvine that grab at your boots. Stepping in costs a turn of untangling, unless you Look first and walk around.
+  - Slick ice where the creek froze: a Speed check, or slide back to the last fork.
+  - Gremlin nests: small fights with plague gremlins (Rotfang's kin), who flee deeper when inspired.
+  - A Fear sigil painted on the stone that chills you: -1 to hit in the next fight unless you rub it out with Cecil's Charm.
+- **Treywind's fate:** deep in, the Keepers find Treywind's remains tangled in a mass of Glowvine. They were caught in the vines and couldn't get free. Beside them are a worn stringbow, their pack and a note to Cecil. It's told gently: Treywind passed on while doing good.
+- **The block:** past Treywind, the creek's source is choked by Glowvine and ice. It's the Legion's work: red cloak threads, the cold Fear sigil, and the steady hammering. The Keepers clear what they can, but they can't open the seal.
 - **The medallion:** behind the seal lies the Universe Medallion, sealed by the Legion. Only the Lightbringer opens it, later in the book. The Keepers see the sealed door and leave it (canon: they never take the medallion and never meet the Lightbringer).
-- **Treywind:** the Keepers find Treywind's remains near the seal: a worn stringbow, their pack, a note to Cecil. It's told gently. Treywind passed on while doing good.
 - **Back on the Comet:** Treywind wakes at Castle Comet, reborn as a Light Keeper, as every Keeper is. You bring Cecil the news, and Trey's note.
 - **Level 3:** the Training Ground opens. Treywind runs it and trains your Keeper in their second ability there.
 
@@ -212,8 +223,10 @@ This is an outline only; it gets its own script later.
 5. **The second red thread:** stays, in Rotfang's nest.
 6. **Length:** keep all three fights.
 7. **Step 11:** the water stays blocked. The Legion has sealed the caves and the Universe Medallion inside; the Lightbringer opens it later in the book.
-8. **Treywind:** Cecil's friend (they/them, as in Project Lightbringer). They died in the caves looking for the medallion. The Keepers find their remains in mission 2, and Treywind then wakes on the Comet. Treywind and the Training Ground unlock only after mission 2.
+8. **Treywind:** Cecil's friend (they/them, as in Project Lightbringer). They died in the caves looking for the medallion, caught in tangling Glowvine. The Keepers find their remains in mission 2, and Treywind then wakes on the Comet. Treywind and the Training Ground unlock only after mission 2.
+9. **No Brontu yet:** Cecil just gives directions: follow the dry creek bed, the way Rotfang went. Brontu and Wooly come later.
+10. **The cave:** a red-cloaked figure slips in through a hidden gap in the boulders that block the cave mouth. Wrong turns bring Power or Speed checks, or a fall down a chasm that sends you back to Cecil's hearth. There are other traps too.
+11. **Cecil is a Lizerus farmer** (as in Project Lightbringer). His drawing changes to match.
 
-**Notes from Project Lightbringer to settle later:**
-- **Cecil:** the book makes him a Lizerus. The game draws him as a farmer in a straw hat.
+**A note from Project Lightbringer to settle later:**
 - **The medallion:** the book's prologue says Umatu holds the Universe Medallion, while Mission 1 has it in the caves.
