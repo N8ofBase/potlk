@@ -38,7 +38,8 @@
      "exit": null,
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "thread",
@@ -56,7 +57,8 @@
      "exit": null,
      "clue": true,
      "glint": null,
-     "hideIf": "thread"
+     "hideIf": "thread",
+     "needs": []
     },
     {
      "id": "east",
@@ -74,7 +76,8 @@
      "exit": "lane",
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     }
    ]
   },
@@ -108,7 +111,8 @@
      "exit": "clearing",
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "crops",
@@ -126,7 +130,8 @@
      "exit": null,
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "scare",
@@ -147,7 +152,8 @@
       662,
       302
      ],
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "prints",
@@ -165,7 +171,8 @@
      "exit": null,
      "clue": true,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "east",
@@ -183,7 +190,8 @@
      "exit": "yard",
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     }
    ]
   },
@@ -217,7 +225,8 @@
      "exit": "lane",
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "house",
@@ -235,7 +244,8 @@
      "exit": null,
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "well",
@@ -253,7 +263,8 @@
      "exit": null,
      "clue": true,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "cecil",
@@ -271,7 +282,8 @@
      "exit": null,
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
     },
     {
      "id": "shed",
@@ -289,7 +301,552 @@
      "exit": null,
      "clue": false,
      "glint": null,
-     "hideIf": null
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "door",
+     "name": "Farmhouse door (the kitchen)",
+     "rect": [
+      180,
+      265,
+      50,
+      90
+     ],
+     "stand": [
+      205,
+      440
+     ],
+     "exit": "kitchen",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": [
+      "ankle"
+     ]
+    },
+    {
+     "id": "east",
+     "name": "Path to the orchard",
+     "rect": [
+      880,
+      300,
+      80,
+      230
+     ],
+     "stand": [
+      930,
+      465
+     ],
+     "exit": "orchard",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": [
+      "ankle"
+     ]
+    },
+    {
+     "id": "corner",
+     "name": "Soft corner of the yard",
+     "rect": [
+      360,
+      440,
+      100,
+      50
+     ],
+     "stand": [
+      410,
+      495
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": "snarp",
+     "needs": [
+      "ankle"
+     ]
+    },
+    {
+     "id": "garden",
+     "name": "Round the back, to the garden",
+     "rect": [
+      20,
+      190,
+      60,
+      110
+     ],
+     "stand": [
+      60,
+      440
+     ],
+     "exit": "garden",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": [
+      "dusk"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "orchard",
+   "name": "The orchard path",
+   "bounds": [
+    40,
+    390,
+    920,
+    515
+   ],
+   "start": [
+    70,
+    460
+   ],
+   "hot": [
+    {
+     "id": "west",
+     "name": "Back to the farmyard",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      460
+     ],
+     "exit": "yard",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "trees",
+     "name": "Apple trees",
+     "rect": [
+      100,
+      200,
+      260,
+      190
+     ],
+     "stand": [
+      230,
+      450
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "brambles",
+     "name": "Bramble patch",
+     "rect": [
+      390,
+      370,
+      170,
+      90
+     ],
+     "stand": [
+      470,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "maple",
+     "name": "Soft leaves by the fence",
+     "rect": [
+      730,
+      430,
+      140,
+      50
+     ],
+     "stand": [
+      790,
+      490
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": "maple",
+     "needs": []
+    },
+    {
+     "id": "east",
+     "name": "On to the spring well",
+     "rect": [
+      880,
+      300,
+      80,
+      230
+     ],
+     "stand": [
+      930,
+      460
+     ],
+     "exit": "spring",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "spring",
+   "name": "The spring well",
+   "bounds": [
+    40,
+    400,
+    900,
+    515
+   ],
+   "start": [
+    70,
+    465
+   ],
+   "hot": [
+    {
+     "id": "west",
+     "name": "Back along the orchard path",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      465
+     ],
+     "exit": "orchard",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "well",
+     "name": "Spring well",
+     "rect": [
+      430,
+      300,
+      100,
+      130
+     ],
+     "stand": [
+      470,
+      470
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "oakbucket",
+     "name": "Bucket on a branch",
+     "rect": [
+      300,
+      200,
+      70,
+      80
+     ],
+     "stand": [
+      330,
+      470
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": "bucketB",
+     "needs": []
+    },
+    {
+     "id": "creekbed",
+     "name": "The dry creek bed",
+     "rect": [
+      760,
+      390,
+      200,
+      150
+     ],
+     "stand": [
+      860,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "name": "Cecil's kitchen",
+   "bounds": [
+    90,
+    420,
+    900,
+    515
+   ],
+   "start": [
+    130,
+    470
+   ],
+   "hot": [
+    {
+     "id": "door",
+     "name": "Back out to the yard",
+     "rect": [
+      20,
+      250,
+      70,
+      170
+     ],
+     "stand": [
+      110,
+      470
+     ],
+     "exit": "yard",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "stove",
+     "name": "Stove",
+     "rect": [
+      610,
+      230,
+      160,
+      180
+     ],
+     "stand": [
+      640,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "table",
+     "name": "Work table",
+     "rect": [
+      300,
+      340,
+      190,
+      80
+     ],
+     "stand": [
+      390,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "shelf",
+     "name": "Grandmother's shelf",
+     "rect": [
+      120,
+      140,
+      150,
+      60
+     ],
+     "stand": [
+      190,
+      470
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "kcecil",
+     "name": "Cecil",
+     "rect": [
+      790,
+      360,
+      70,
+      120
+     ],
+     "stand": [
+      760,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "garden",
+   "name": "The garden",
+   "bounds": [
+    40,
+    410,
+    920,
+    515
+   ],
+   "start": [
+    70,
+    470
+   ],
+   "hot": [
+    {
+     "id": "west",
+     "name": "Back to the farmyard",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      470
+     ],
+     "exit": "yard",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "plots",
+     "name": "Bean and Jeewa plots",
+     "rect": [
+      370,
+      390,
+      440,
+      80
+     ],
+     "stand": [
+      340,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "creek",
+   "name": "The creek bed",
+   "bounds": [
+    40,
+    410,
+    920,
+    515
+   ],
+   "start": [
+    70,
+    470
+   ],
+   "hot": [
+    {
+     "id": "west",
+     "name": "Back to the spring well",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      470
+     ],
+     "exit": "spring",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "log",
+     "name": "Fallen log",
+     "rect": [
+      300,
+      410,
+      230,
+      40
+     ],
+     "stand": [
+      300,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "nest",
+     "name": "A nest of chewed things",
+     "rect": [
+      550,
+      420,
+      140,
+      50
+     ],
+     "stand": [
+      600,
+      490
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "rotfang",
+     "name": "Something big, asleep",
+     "rect": [
+      720,
+      320,
+      170,
+      120
+     ],
+     "stand": [
+      700,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": "rotfang",
+     "needs": []
     }
    ]
   }
@@ -414,5 +971,66 @@
   "Champion": "#a8821f",
   "Soul Seer": "#5a4a8a",
   "Whisper": "#3d4b5c"
+ },
+ "roleStats": {
+  "Brawler": {
+   "life": 40,
+   "P": 1,
+   "S": 1,
+   "main": "P"
+  },
+  "Champion": {
+   "life": 33,
+   "def": 1,
+   "P": 2,
+   "E": 1,
+   "main": "P"
+  },
+  "Maverick": {
+   "life": 30,
+   "S": 1,
+   "C": 2,
+   "main": "C"
+  },
+  "Soul Seer": {
+   "life": 30,
+   "E": 2,
+   "S": 1,
+   "main": "E"
+  },
+  "Whisper": {
+   "life": 30,
+   "S": 1,
+   "C": 1,
+   "main": "S"
+  }
+ },
+ "lifeformStats": {
+  "Dimoneesh": {
+   "def": 1,
+   "E": 1
+  },
+  "Leyf": {
+   "E": 1,
+   "S": 1
+  },
+  "Lizerus": {
+   "def": 1,
+   "P": 1
+  },
+  "Melkin": {
+   "S": 1,
+   "C": 1
+  },
+  "Sapien": {
+   "P": 1,
+   "C": 1
+  }
+ },
+ "statNames": {
+  "P": "Power",
+  "E": "Energy",
+  "S": "Speed",
+  "C": "Charm"
  }
 }

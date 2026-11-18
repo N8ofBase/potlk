@@ -1,7 +1,8 @@
 // Farluck Farm data and parity walks, from the prototype's own page (farluck-adventure.html).
 //   1. Data (Data/Farluck/farluck.json): the scenes (name, walk bounds, start, hotspots with their boxes and where you
 //      stand), the verbs, idle thoughts by Style and by place, and each Role's weapon and frame color.
-//   2. Fixture (Core.Tests/Fixtures/farluck.json): seeded walks through the real page in headless Edge. The page sits
+//   2. Fixture (Core.Tests/Fixtures/farluck.json): seeded walks through the real page in headless Edge (120 from the
+//      start, and 264 return trips that start partway through steps 4 to 11; the checks' D20 is seeded too). The page sits
 //      in a frame (as it does inside the castle), so its mission messages come out. Every step records what the
 //      narration said, any dialog box (who, words, answers), toasts, posted messages, and the flags, Pack, Journal and
 //      scene after it. FarluckParityTests replays them with LightKeeper.Core.Farluck.FarluckAdventure.
@@ -15,7 +16,7 @@ import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'
 import { spawn } from 'node:child_process';
 const [dir, outData, outFix, artDir] = process.argv.slice(2);
 if (!dir || !outData || !outFix) throw new Error('usage: node tools/make_farluck_data.mjs <prototypes/html dir> <out data json> <fixtures dir>');
-const WALKS = 120;
+const WALKS = 120, STAGED = 264;
 
 // The wrapper page: the adventure in a frame, plus the walker (it runs in the wrapper and drives the frame).
 const wrapper = `<!doctype html><html><body><iframe id="f" style="width:1280px;height:800px"></iframe><script>
@@ -44,23 +45,24 @@ async function step(F, act) {
   F.__toasts.length = 0; posted = [];
   const before = F.document.getElementById('narr').innerHTML;
   if (act.pick != null) F.document.querySelectorAll('#choices button')[act.pick].click();
-  else if (act.battle != null) F.dispatchEvent(new F.MessageEvent('message', { data: { type: 'cq-battle-close', won: act.battle } }));
+  else if (act.battle != null) F.dispatchEvent(new F.MessageEvent('message', { data: { type: 'cq-battle-close', won: act.battle, ...(act.plots ? { plots: act.plots } : {}) } }));
   else if (act.shard) F.eval('goHome("shard")');
   else { F.eval('verb = ' + JSON.stringify(act.verb) + '; setItem(null); act(scene.hot.find(h => h.id === ' + JSON.stringify(act.hot) + '))'); }
   await sleep(5);
   const out = F.document.getElementById('narr').innerHTML;
   return { ...act, out: out === before ? null : out, box: box(F), toasts: [...F.__toasts], posted: posted.map(p => ({ ...p })), after: state(F) };
 }
-async function walk(seed, cfg) {
+async function walk(seed, cfg, len = 45) {
   const pr = mulberry32(seed);
   const F = await open(cfg);
+  F.Math.random = mulberry32(seed * 7919 + 1); // the checks' D20 (FarluckParityTests uses the same Mulberry32)
   const rec = { seed, cfg, start: { out: F.document.getElementById('narr').innerHTML, after: state(F) }, steps: [] };
   const verbs = [['Walk', .32], ['Look', .26], ['Use', .14], ['Talk', .16], ['Take', .12]];
-  for (let k = 0; k < 45; k++) {
+  for (let k = 0; k < len; k++) {
     const b = box(F), st = state(F);
     let act;
     if (b) act = { pick: Math.floor(pr() * b.opts.length) };
-    else if (st.busy) act = { battle: pr() < .8 };
+    else if (st.busy) { act = { battle: pr() < .8 }; if (act.battle && F.eval('fightKind') === 'garden') act.plots = [0, 1, 2, 3].map(() => Math.floor(pr() * 4)); }
     else if (st.pack['Return Shard'] && pr() < .04) act = { shard: true };
     else {
       let r = pr(), verb = 'Walk'; for (const [v, w] of verbs) { if (r < w) { verb = v; break; } r -= w; }
@@ -80,8 +82,10 @@ async function data() {
   return F.eval(\`(() => { const scenes = Object.keys(SCENES).map(id => { load(id); const s = SCENES[id];
     return { id, name: s.name, bounds: s.bounds, start: s.start,
       hot: s.hot.map(h => { const c = hotCenter(h); return { id: h.id, name: h.name, rect: [c[2], c[3], c[4], c[5]], stand: h.stand, exit: h.exit || null, clue: !!h.clue, glint: h.glint || null,
-        hideIf: h.show ? ((h.show.toString().match(/!flags\\\\.(\\\\w+)/) || [])[1] || null) : null }; }) }; });
-    return { verbs: VERBS, scenes, thoughts: THOUGHTS, placeThoughts: PLACE_THOUGHTS, roleWeapon: ROLE_WEAPON, roleFrame: ROLE_FRAME }; })()\`);
+        // show: () => !flags.x hides the spot once x is set; !!flags.y shows it only after y is set
+        hideIf: h.show ? ((h.show.toString().match(/(?:^|[^!])!flags\\\\.(\\\\w+)/) || [])[1] || null) : null,
+        needs: h.show ? [...h.show.toString().matchAll(/!!flags\\\\.(\\\\w+)/g)].map(m => m[1]) : [] }; }) }; });
+    return { verbs: VERBS, scenes, thoughts: THOUGHTS, placeThoughts: PLACE_THOUGHTS, roleWeapon: ROLE_WEAPON, roleFrame: ROLE_FRAME, roleStats: ROLE_ST, lifeformStats: LF_ST, statNames: STATN }; })()\`);
 }
 <\/script></body></html>`;
 
@@ -146,6 +150,27 @@ try {
     const cfg = { lf: lfs[w % 5], role: roles[(w >> 1) % 5], style: styles[w % 4], name: 'Tamsin', returnShards: w % 7 === 3 ? 0 : 1 + (w % 3 === 0 ? 1 : 0) };
     if (w % 6 === 5) Object.assign(cfg, { start: 'farluck-hearth', anchors: ['farluck-hearth'] });
     walks.push(await evaluate(`walk(${w + 1}, ${JSON.stringify(cfg)})`));
+  }
+  // steps 4 to 11: return trips that start partway through Cecil's story (flags and the kept story things ride along)
+  const base = { met: 1, cleared: 1, gifts: 1, hearth: 1, thread: 1 }, two = { Bucket: 2 }, herbs = { Mapleweed: 1, 'Snarp Root': 1 };
+  const stages = [
+    {}, { ankle: 1 },
+    { ankle: 1, bucketA: 1, maple: 1, snarp: 1, kept: { Bucket: 1, ...herbs } },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, kept: { ...two } },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, maple: 1, snarp: 1, kept: { ...two, ...herbs } },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, carried: 1, water: 2, maple: 1, snarp: 1, kept: { ...two, ...herbs } },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, carried: 1, water: 1, souped: 1, maple: 1, snarp: 1, kept: { ...two, 'Snarp Root Salve': 1 } },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, carried: 1, water: 2, souped: 1, salved: 1, maple: 1, snarp: 1, kept: { ...two } },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, carried: 1, water: 2, souped: 1, salved: 1, maple: 1, snarp: 1, story: 1, dusk: 1 },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, carried: 1, water: 2, souped: 1, salved: 1, maple: 1, snarp: 1, story: 1, dusk: 1, garden: 1 },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, carried: 1, water: 2, souped: 1, salved: 1, maple: 1, snarp: 1, story: 1, dusk: 1, garden: 1, creekSeen: 1, thread2: 1, rotfang: 1, level: 2 },
+    { ankle: 1, bucketA: 1, bucketB: 1, wellWon: 1, hauled: 1, carried: 1, water: 2, souped: 1, salved: 1, maple: 1, snarp: 1, story: 1, dusk: 1, garden: 1, creekSeen: 1, thread2: 1, rotfang: 1, level: 2, yardBack: 1, done: 1 },
+  ];
+  for (let w = 0; w < STAGED; w++) {
+    const st = stages[w % stages.length], hearth = w % 5 !== 2 && !(st.hauled && !st.carried); // the carry check at the hearth would roll before the dice are seeded
+    const cfg = { lf: lfs[w % 5], role: roles[(w >> 2) % 5], style: styles[(w >> 1) % 4], name: 'Tamsin', returnShards: 1, flags: hearth ? st : { ...base, ...st } };
+    if (hearth) Object.assign(cfg, { start: 'farluck-hearth', anchors: ['farluck-hearth'] });
+    walks.push(await evaluate(`walk(${1001 + w}, ${JSON.stringify(cfg)}, 60)`));
   }
   fs.mkdirSync(outFix, { recursive: true });
   fs.writeFileSync(path.join(outFix, 'farluck.json'), JSON.stringify({ source: 'farluck-adventure.html walks', walks }));

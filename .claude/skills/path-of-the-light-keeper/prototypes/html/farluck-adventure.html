@@ -195,7 +195,7 @@ let READY=(HERO&&HERO.ready)||[null,null];
 pack["Return Shard"]=(HERO&&HERO.returnShards!=null)?HERO.returnShards:1;
 const PACK_KEYS={"Gorgrain seeds":"gorgrain","Char Bean seeds":"charbean"}; // gifts are reported separately
 function post(msg){ if(EMBED) parent.postMessage(msg,"*"); }
-function packOut(){ return Object.entries(pack).filter(([k])=>PACK_KEYS[k]===undefined&&!k.startsWith("Recipe")&&!["Char Bean Soup","Red cloak thread","Return Shard","Bucket","Cecil's Charm","Jeewa seeds","Snarp Root Salve"].includes(k)).map(([k,n])=>({k,n})); }
+function packOut(){ return Object.entries(pack).filter(([k])=>PACK_KEYS[k]===undefined&&!k.startsWith("Recipe")&&!["Char Bean Soup","Red cloak thread","Return Shard","Cecil's Charm","Jeewa seeds",...KEPT].includes(k)).map(([k,n])=>({k,n})); }
 
 /* ---------- hero ---------- */
 const hero={x:150,y:430,tx:150,ty:430,face:1,step:0,el:null,cb:null};
@@ -600,7 +600,7 @@ function giveGifts(){
   });
 }
 function missionDone(how){
-  return {type:"cq-mission-done",mission:"farluck",via:how,pack:packOut(),gifts:{seeds:{gorgrain:pack["Gorgrain seeds"]||0,charbean:pack["Char Bean seeds"]||0,jeewa:pack["Jeewa seeds"]||0},dishes:Array(pack["Char Bean Soup"]||0).fill("Cecil's Char Bean Soup"),recipes:[...(pack["Recipe: Char Bean Soup"]?["soup"]:[]),...(pack["Recipe: Snarp Root Salve"]?["salve"]:[])],charm:!!pack["Cecil's Charm"]},flags:{...flags},level:flags.level||1,ready:READY,returnShards:pack["Return Shard"]||0,anchors:flags.hearth?["farluck-hearth"]:[],clues:journal};
+  return {type:"cq-mission-done",mission:"farluck",via:how,pack:packOut(),gifts:{seeds:{gorgrain:pack["Gorgrain seeds"]||0,charbean:pack["Char Bean seeds"]||0,jeewa:pack["Jeewa seeds"]||0},dishes:Array(pack["Char Bean Soup"]||0).fill("Cecil's Char Bean Soup"),recipes:[...(pack["Recipe: Char Bean Soup"]?["soup"]:[]),...(pack["Recipe: Snarp Root Salve"]?["salve"]:[])],charm:!!pack["Cecil's Charm"]},flags:tripFlags(),level:flags.level||1,ready:READY,returnShards:pack["Return Shard"]||0,anchors:flags.hearth?["farluck-hearth"]:[],clues:journal};
 }
 function goHome(how){
   const by=how==="hearth"?"Cecil's hearth":"the Return Shard";
@@ -612,11 +612,16 @@ function goHome(how){
   }
 }
 function finishHome(how){
-  if(EMBED) return post(flags.gifts?missionDone(how):{type:"cq-mission-close",via:how,pack:packOut(),returnShards:pack["Return Shard"]||0,ready:READY,flags:{...flags}});
+  if(EMBED) return post(flags.gifts?missionDone(how):{type:"cq-mission-close",via:how,pack:packOut(),returnShards:pack["Return Shard"]||0,ready:READY,flags:tripFlags()});
   $("fade").classList.add("on");
   say((how==="hearth"?"The hearth glows, the farmhouse fades, and":"The shard cracks with a chime, light folds around you, and")+" you're home on the Comet. (In the full game, the castle takes your Pack and gifts from here.)");
 }
 function addPack(name,n){ pack[name]=(pack[name]||0)+n; buildBar(); }
+/* Cecil's buckets, the Mapleweed, the Snarp Root and the salve belong to the farm's story: they don't go home in the Pack,
+   so they wait in the flags ("kept") and come back on the next trip. */
+const KEPT=["Bucket","Mapleweed","Snarp Root","Snarp Root Salve"];
+function tripFlags(){ const kept=Object.fromEntries(KEPT.filter(k=>pack[k]).map(k=>[k,pack[k]])); return Object.keys(kept).length?{...flags,kept}:{...flags}; }
+function startFlags(f){ if(!f) return; const {kept,...rest}=f; Object.assign(flags,rest); if(kept) for(const [k,n] of Object.entries(kept)) if(KEPT.includes(k)&&n>0) pack[k]=(pack[k]||0)+n; }
 function note(t){ if(!journal.includes(t)) journal.push(t); }
 let tt; function toast(t,s){ $("toastT").textContent=t; $("toastS").textContent=s; const el=$("toast"); el.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("show"),3000); }
 
@@ -1105,11 +1110,11 @@ if(HERO&&HERO.role){ $("selLf").value=HERO.lf; $("selRole").value=HERO.role; if(
 buildBar(); $("artBtn").textContent=ART==="pixel"?"Pixel":"Classic"; $("bgBtn").textContent=BG==="painted"?"Painted":"Drawn";
 if(HERO&&HERO.start==="farluck-hearth"&&(HERO.anchors||[]).includes("farluck-hearth")){
   // a return trip: land at Cecil's hearth, the farm already helped
-  Object.assign(flags,{met:1,cleared:1,gifts:1,hearth:1,thread:1},HERO.flags||{});
+  Object.assign(flags,{met:1,cleared:1,gifts:1,hearth:1,thread:1}); startFlags(HERO.flags);
   load("yard"); hero.x=hero.tx=230; hero.y=hero.ty=450; placeHero();
   say("<em>Back at Farluck.</em> You step out of the light by Cecil's warm hearth. He looks up from his soup. \"Back already? That well's still dry, friend.\"");
 } else {
-  if(HERO&&HERO.flags) Object.assign(flags,HERO.flags);
+  if(HERO&&HERO.flags) startFlags(HERO.flags);
   load("clearing");
 say("<em>Chapter 1.</em> Wexler's beam sets you down on a ring of old landing stones. Somewhere east, a chimney is smoking. Look around, then follow the path. Your Return Shard can take you home any time.");
 }
