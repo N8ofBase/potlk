@@ -35,15 +35,23 @@ version of its game with better rewards. Level 1 of the Scrap Yard and the Kitch
 
 ## Scrap Yard (Shnee): Salvage
 
-**Level 1: Rubble (today's game).** A 7×5 board, 6 digs (7 if Shnee is warm), hot and cold hints, one star.
+**A dig goes down (N8, Nov 17).** One dig is a descent through layers. Each layer is a board with hot and cold hints.
+- **Going down:** after 2 to 3 finds on a layer, you climb down to the next layer, where the loot is rarer.
+- **Digs:** you get a pool of digs for the whole descent, and each find gives a few back.
+- **Ending:** the dig ends when the digs run out. You keep everything you found, so a run is never a loss.
+- **Leveling up:** each Scrap Yard level adds digs to the pool and lets you go one layer deeper.
 
-**Level 2: Deep rubble.**
-- **Board:** 9×7, 7 digs.
-- **Boulders:** take 2 digs.
-- **Second find:** a buried **Cache** (bonus materials) as well as the star. The hints only point to the star.
-- **Cracked patches:** sometimes cave in and cost a dig. You can see the cracks, so you can avoid them.
+| Layer | Board | Finds to go down | What's down there |
+|---|---|---|---|
+| 1 Rubble | 7×5 | 2 | Stone, Wood, Tar Oil, Castle seeds (today's loot) |
+| 2 Old cellars | 7×5 | 2 | Bone, Skin, ores and seeds of regions you've found, a Crit Shard now and then |
+| 3 Fallen halls | 8×6, boulders take 2 digs | 3 | Rarer ores, salvage set pieces, Lyr Dust |
+| 4 The old vaults | 9×7, boulders and cracked patches that cave in and cost a dig | 3 | Set pieces, Blueprints, Recipe pages, Crit Shards |
+| 5+ Deeper | bigger and rockier | 3 | The rarest things, unlocked as the story goes on |
 
-**Level 3: The old vaults.** You unlock tools you choose before digging:
+- **Level 1 of the Scrap Yard** is today's game: layer 1 only, 6 digs (7 if Shnee is warm), and one star. A beginner never meets the descent until the first upgrade.
+- **Hints:** they point to the nearest find on the layer.
+- **Tools:** you unlock these at higher levels and choose one before digging:
 - **Pick:** breaks a boulder in 1 dig.
 - **Dowsing Rod:** once a game, says which row the star is in.
 - **Lantern:** once a game, shows hot and cold for a 3×3 area.
