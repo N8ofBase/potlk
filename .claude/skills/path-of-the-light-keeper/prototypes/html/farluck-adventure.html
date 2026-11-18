@@ -1065,8 +1065,12 @@ function useCharm(){
 /* after the red cloaks: a word with the one that's left, the way cleared, then home */
 function cloakTalk(){
   ask("Red Cloak","\"We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open.\"",[
-    ["\"Who tells you?\"","",()=>say("\"I never saw a face. Only a voice, hot as a furnace.\"")],
-    ["\"Why the Fear?\"","",()=>say("\"Fear is fuel. The more Talus is afraid, the closer it comes.\" The cloak shivers. \"It. Starvos.\"")]],
+    ["\"Who tells you?\"","",()=>say("\"Orders come up through the rock, warm, like a heartbeat. We don't ask.\"")],
+    ["\"Why the Fear?\"","",()=>say("\"Fear is fuel. The more Talus is afraid, the closer it comes.\" The cloak shivers. \"It. Starvos.\"")],
+    ["\"Go home. Whatever you were, you don't have to be it anymore.\"","Serious"],
+    ["\"You're welcome to come warm your hands at Cecil's. He makes soup!\"","Silly"],
+    ["(Offer the cloak your hand.)","Shy"],
+    ["\"Tell your boss the Light Keepers say hi.\"","Smug"]],
     ()=>{ addPack("Torn red cloak",1); addPack("Black glass token",1);
       note("The red cloaks work for the Legion of Starvos. They sealed the caves and feed Fear into Talus to keep the Rift open. One got away.");
       ask("Narrator","The other cloak melts away into a seam of glowing rock before you can ask anything. It leaves a torn red cloak and a warm black token of glassy stone. You clear the nests, cut back the Glowvine, and set Trey's chalk arrows right.",[["\"Someone bright will come for what's behind that seal.\"",""]],()=>{

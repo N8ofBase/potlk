@@ -288,7 +288,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
     - **Before it starts:** you can try to talk, but the cloaks only answer with Fear.
   - **At 0 Life** a cloak is inspired and gives up (canon). Its Fear melts, and for a moment it talks. This is where you learn a little more about them, kept short and vague for now **(check: you asked to be asked before the crystal corruption is written)**. For example:
     - [ask] Red Cloak: "We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open."
-      - "Who tells you?" → [say] "'I never saw a face. Only a voice, hot as a furnace.'"
+      - "Who tells you?" → [say] "'Orders come up through the rock, warm, like a heartbeat. We don't ask.'"
       - "Why the Fear?" → [say] "'Fear is fuel. The more Talus is afraid, the closer it comes.' The cloak shivers. 'It. Starvos.'"
       - (Style answers come with the script.)
     - The other cloak melts away into a seam of glowing rock before you can ask anything, leaving a torn red cloak and a warm black token of glassy stone behind. Both go in your Pack as clues for later.
@@ -350,7 +350,7 @@ The Creek Caves play in farluck-adventure.html, with the two cave fights in farl
   - **The balance:** a solo level 2 Keeper wins 51% to 57% at Fear 2 to 7 (tools/sim_farluck_fights.mjs, 200 bouts each).
 - **The cave map (red cloak fight):** the seal along the back as a wall, lava cracks (end a turn on one and it burns, 1 damage) and Glowvine (slow going).
 - **Fear in the cave fights:** your rolls and the foes' to-hit follow the meter; +1 every 3 rounds, +1 each time a cloak hits you, -1 each time a foe is inspired. The meter comes back out of the fight.
-- **The cloak talk:** uses the current lines (option A in each group); N8 is choosing among the options. Style answers come with the script.
+- **The cloak talk (N8 chose, Nov 18):** the outline's lines, except "Who tells you?", which is answered: "Orders come up through the rock, warm, like a heartbeat. We don't ask." Style answers: Serious "Go home. Whatever you were, you don't have to be it anymore." · Silly "You're welcome to come warm your hands at Cecil's. He makes soup!" · Shy (Offer the cloak your hand.) · Smug "Tell your boss the Light Keepers say hi."
 - **Going home:** walk out to Cecil (the quiet scene: you give him Trey's note), or break a Return Shard. If you port home, Cecil's scene waits for your next visit.
 - **Level 3:** flags.level = 3 when the caves are done. The castle opens the Training Ground (`caveDone`), where Treywind teaches the second ability.
 - **In Unity (Nov 18):** ported with the same parity tests: 196 walks that start inside the caves, and 50 cave fights.

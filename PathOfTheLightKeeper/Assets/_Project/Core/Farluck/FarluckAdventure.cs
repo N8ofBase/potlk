@@ -865,8 +865,12 @@ namespace LightKeeper.Core.Farluck
         void CloakTalk()
         {
             Ask("Red Cloak", "\"We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open.\"", new List<Choice> {
-                C("\"Who tells you?\"", "", () => Say("\"I never saw a face. Only a voice, hot as a furnace.\"")),
-                C("\"Why the Fear?\"", "", () => Say("\"Fear is fuel. The more Talus is afraid, the closer it comes.\" The cloak shivers. \"It. Starvos.\"")) },
+                C("\"Who tells you?\"", "", () => Say("\"Orders come up through the rock, warm, like a heartbeat. We don't ask.\"")),
+                C("\"Why the Fear?\"", "", () => Say("\"Fear is fuel. The more Talus is afraid, the closer it comes.\" The cloak shivers. \"It. Starvos.\"")),
+                C("\"Go home. Whatever you were, you don't have to be it anymore.\"", "Serious"),
+                C("\"You're welcome to come warm your hands at Cecil's. He makes soup!\"", "Silly"),
+                C("(Offer the cloak your hand.)", "Shy"),
+                C("\"Tell your boss the Light Keepers say hi.\"", "Smug") },
                 () =>
                 {
                     AddPack("Torn red cloak", 1); AddPack("Black glass token", 1);
