@@ -37,3 +37,5 @@ Balance test 1 numbers: a solo level 1 Hero wins the well fight about 65% of the
 - Jeewa and charbean seeds for the Comet's Farm
 - Cecil as a friend: visit the farm for a free bowl of soup (a heal) between quests
 - Brontu and Wooly as the first companions to recruit
+
+**Steps 4 to 11, drafted:** see farluck-steps-4-11-draft.md (a DRAFT for N8, Nov 18, not canon yet).
