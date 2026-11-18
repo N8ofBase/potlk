@@ -1,0 +1,84 @@
+using System.Collections;
+using System.IO;
+using System.Linq;
+using LightKeeper.Game.Castle;
+using LightKeeper.Game.Story;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace LightKeeper.PlayModeTests
+{
+    /// <summary>
+    /// Castle Comet in Play mode with a test save: walk the hall to the Scrap Yard, dig until the game ends, build the
+    /// Farm, plant and rest until a plot is ready, harvest it, build the Kitchen and cook. Checks the castle was saved.
+    /// Any error in the Console fails the test.
+    /// </summary>
+    public class CastlePlayTests
+    {
+        [UnityTest]
+        public IEnumerator DigBuildFarmAndCook()
+        {
+            GameSave.PathOverride = Path.Combine(Application.temporaryCachePath, "castle-playtest.json");
+            GameSave.Delete();
+            var save = new GameSave { phase = GameSave.Castle, heroName = "Tamsin", lifeform = "Leyf", role = "Maverick", style = "Shy", weapon = "axe", armor = "clotharmor" };
+            foreach (var m in new[] { "bruxanna", "wexler", "shnee", "faux", "kitchen", "treywind" }) save.met.Add(m);
+            save.Save();
+            try
+            {
+                SceneManager.LoadScene("CastleComet");
+                yield return null; yield return null;
+                var hub = Object.FindAnyObjectByType<CastleHub>();
+                Assert.IsNotNull(hub, "the castle scene");
+                Assert.AreEqual("hall", hub.Screen, "you arrive in the hall");
+                Assert.IsTrue(hub.S.started && hub.S.built.Contains("scrap"), "a new castle");
+
+                // walk right from the Barracks until the Scrap Yard door is near, then go in
+                hub.StandAt("barracks");
+                for (int f = 0; f < 120; f++) hub.StepHall(1 / 60f);   // standing still
+                hub.ShowRoom("scrap");
+                Assert.AreEqual("room", hub.Screen); Assert.AreEqual("scrap", hub.RoomId);
+
+                // dig every patch in order until the game ends
+                hub.StartDig();
+                for (int r = 0; r < 5 && !hub.Dig.Over; r++) for (int c = 0; c < 7 && !hub.Dig.Over; c++) hub.Dig.Dig(c, r);
+                hub.ShowDig(); yield return null;
+                Assert.IsTrue(hub.Dig.Over); Assert.IsNotNull(hub.Dig.Result.Text);
+
+                // the makings for the Farm and Kitchen
+                hub.S.AddM("stone", 7); hub.S.AddM("wood", 5); hub.S.AddM("taroil", 1);
+                Assert.IsTrue(hub.Rules.Build("farm"));
+                hub.S.SetSeeds("gorgrain", 2);
+                hub.ShowFarm(); yield return null;
+                hub.Farm.PickSeed("gorgrain"); hub.Farm.Tap(0);
+                Assert.AreEqual("gorgrain", hub.S.plots[0].crop);
+                hub.DoRest(); yield return null;
+                Assert.IsTrue(hub.S.plots[0].ready, "Gorgrain grows in one night by the stream");
+                hub.Farm.Tap(0); yield return null;
+                Assert.IsTrue(hub.S.plots[0].Empty, "harvested");
+                Assert.IsNotNull(hub.Farm.Result);
+
+                Assert.IsTrue(hub.Rules.Build("kitchen"));
+                hub.S.SetCrop("gorgrain", 2);
+                hub.ShowKitchen(); yield return null;
+                hub.StartCook(hub.Data.Recipe("porridge"));
+                Assert.AreEqual(0, hub.S.Crop("gorgrain"), "the Gorgrain goes in the pot");
+                for (int f = 0; f < 1200 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; if (hub.Cook.CueOn) hub.StirNow(); hub.StepCook(1 / 60f); if (f % 60 == 0) yield return null; }
+                Assert.IsTrue(hub.Cook.Done, "15 seconds at the hearth");
+                yield return null;
+
+                var saved = GameSave.Load();
+                Assert.AreEqual(2, saved.castle.day);
+                CollectionAssert.IsSubsetOf(new[] { "farm", "kitchen" }, saved.castle.built);
+                Debug.Log($"[CastleTest] dig: {hub.Dig.Result.Text} | cook: {hub.Cook.Result.Text} | dishes {string.Join(", ", saved.castle.dishes)}");
+
+                hub.ShowCourtyard(); yield return null;
+                hub.ShowRoom("barracks"); yield return null;
+                hub.ShowLoadout(); yield return null;
+                hub.ShowHall(); yield return new WaitForSeconds(.3f);
+            }
+            finally { GameSave.Delete(); GameSave.PathOverride = null; }
+        }
+    }
+}

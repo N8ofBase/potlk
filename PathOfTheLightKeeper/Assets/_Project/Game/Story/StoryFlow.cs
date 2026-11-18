@@ -38,6 +38,9 @@ namespace LightKeeper.Game.Story
         public string Screen { get; private set; }
         public int OpeningIndex { get; private set; }
         public HeroSheet Draft { get; private set; }
+        /// <summary>Set by the castle before loading this scene: "mirror" opens the long mirror on your Keeper.</summary>
+        public static string Request;
+        public const string CastleScene = "CastleComet";
 
         static readonly Color Ink = Ui.Hex("#2b1d10"), Ink2 = Ui.Hex("#5a4630"), Pale = Ui.Hex("#f3e6c8"), Soft = Ui.Hex("#cdb98e"), Gold = Ui.Hex("#c99a3c"),
             Gold2 = Ui.Hex("#e8c260"), Accent = Ui.Hex("#7a2e1c"), Card = Ui.Hex("#2a221a"), CardOn = Ui.Hex("#4a3a24"), Edge = Ui.Hex("#6b5537"), Night = Ui.Hex("#17120e");
@@ -75,6 +78,9 @@ namespace LightKeeper.Game.Story
         /// <summary>Goes to the screen for the saved phase (the prototype's start-up).</summary>
         public void Resume()
         {
+            if (Request == "mirror" && Save.phase == GameSave.Castle) { Request = null; OpenMirror(false); return; }
+            Request = null;
+            if (Save.phase == GameSave.Castle && Application.isPlaying && Application.CanStreamedLevelBeLoaded(CastleScene)) { SceneManager.LoadScene(CastleScene); return; }
             switch (Save.phase)
             {
                 case GameSave.Past: ShowPick(); break;
@@ -551,7 +557,7 @@ namespace LightKeeper.Game.Story
             if (feat != null) Ui.Label(sv, $"<b>{feat.Action}</b>: {feat.Text}.", 13, Pale);
             var go = Ui.HBox(sv, 8, new RectOffset(0, 0, 6, 0));
             Btn(go, first ? "Become this Light Keeper" : "Save", () => Become(first, field.text));
-            if (!first) Btn(go, "Back to the Barracks", () => ShowBarracks(null), false, 14);
+            if (!first) Btn(go, "Back to the castle", () => ShowEnd("room:barracks"), false, 14);
         }
 
         void Head(Transform parent, string title, string small)
@@ -592,6 +598,7 @@ namespace LightKeeper.Game.Story
         // ================================================================ 8. what's next
         public void ShowEnd(string go)
         {
+            if (Application.isPlaying && Application.CanStreamedLevelBeLoaded(CastleScene)) { Castle.CastleHub.Pending = go; SceneManager.LoadScene(CastleScene); return; }
             Screen = "end"; Clear();
             var places = new Dictionary<string, string> { ["trip"] = "Farluck Farm", ["room:training"] = "the Training Ground", ["room:scrap"] = "the Scrap Yard", ["close"] = "the castle" };
             var p = Dark(new Vector2(.5f, .5f), Vector2.zero, new Vector2(620, 300));

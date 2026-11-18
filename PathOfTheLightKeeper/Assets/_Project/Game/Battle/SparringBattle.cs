@@ -48,6 +48,13 @@ namespace LightKeeper.Game.Battle
         [Tooltip("Watch: the computer plays your team too.")]
         public bool watch;
 
+        /// <summary>Set by the castle before loading this scene: your own Keeper leads your team.</summary>
+        public static TeamPick Lead;
+        /// <summary>Set by the castle: the end banner offers a way back to this scene.</summary>
+        public static string ReturnScene;
+        /// <summary>Who won the last bout here (A is your team), for the castle.</summary>
+        public static string LastWinner;
+
         public BattleFlow Flow { get; private set; }
         public BattleHud Hud { get; private set; }
         public int LastDiceSeed { get; private set; }
@@ -102,7 +109,7 @@ namespace LightKeeper.Game.Battle
             LastDiceSeed = diceSeed != 0 ? diceSeed : (Environment.TickCount ^ Guid.NewGuid().GetHashCode()) | 1;
             var dice = new Mulberry32Dice(LastDiceSeed);
             Debug.Log($"[Battle] dice seed {LastDiceSeed}, field seed {map.LastSeed}");
-            mine = yourTeam.Select(Spec).ToList();
+            mine = (Lead != null ? new[] { Lead }.Concat(yourTeam.Skip(1)) : yourTeam).Select(Spec).ToList();
             if (rivals == null || newRivals) rivals = BattleFlow.RandomRivals(rules, dice);
             var bout = new Bout(rules, map.Grid, dice);
             bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
@@ -181,7 +188,7 @@ namespace LightKeeper.Game.Battle
             while (true)
             {
                 yield return PlayRolls(); // the round's Speed rolls
-                if (Flow.Over) { Refresh(); var r = Flow.Result(); Hud.ShowBanner(r.title, r.text); yield break; }
+                if (Flow.Over) { Refresh(); var r = Flow.Result(); LastWinner = Flow.B.Winner; Hud.ShowBanner(r.title, r.text); yield break; }
                 if (Flow.CpuTurn || (watch && Flow.MyTurn))
                 {
                     var u = Flow.Current;

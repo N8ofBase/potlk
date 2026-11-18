@@ -146,6 +146,22 @@ namespace LightKeeper.Game.UI
             return t;
         }
 
+        /// <summary>A vertical scroll view; returns its content, a padded column that grows with what's in it.</summary>
+        public static RectTransform Scroll(Transform parent, string name, RectOffset pad, float spacing, out ScrollRect scroll)
+        {
+            var view = Box(parent, name, new Color(0, 0, 0, 0));
+            view.gameObject.AddComponent<RectMask2D>();
+            scroll = view.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false; scroll.scrollSensitivity = 40; scroll.movementType = ScrollRect.MovementType.Clamped;
+            var content = Box(view, "Content");
+            content.anchorMin = new Vector2(0, 1); content.anchorMax = new Vector2(1, 1); content.pivot = new Vector2(.5f, 1); content.sizeDelta = Vector2.zero;
+            var lg = content.gameObject.AddComponent<VerticalLayoutGroup>(); lg.padding = pad; lg.spacing = spacing;
+            lg.childControlWidth = lg.childControlHeight = true; lg.childForceExpandWidth = true; lg.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.viewport = view; scroll.content = content;
+            return content;
+        }
+
         public static RawImage Raw(Transform parent, string name, Texture tex)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(RawImage));

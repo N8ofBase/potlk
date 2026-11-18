@@ -148,6 +148,7 @@ namespace LightKeeper.Game.Battle
             var brow = HBox(bv, 10, new RectOffset(0, 0, 4, 0)); brow.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
             BigButton(brow, "Same teams again", again);
             BigButton(brow, "New rivals", newRivals);
+            if (SparringBattle.ReturnScene != null) BigButton(brow, "Back to the castle", () => UnityEngine.SceneManagement.SceneManager.LoadScene(SparringBattle.ReturnScene));
             banner.gameObject.SetActive(false);
 
             // Tooltip.

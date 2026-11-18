@@ -1,0 +1,207 @@
+{
+ "icons": [
+  "Abluza Ore",
+  "Abluza Plasma",
+  "Anildigo Ore",
+  "Anildigo Plasma",
+  "Anwar Root",
+  "Bildgeweed",
+  "Bone",
+  "Char Bean",
+  "Cling Leaf",
+  "Drogon",
+  "Eether Branch",
+  "Flail Flower",
+  "Gorgrain",
+  "Grerde Ore",
+  "Grerde Plasma",
+  "Halowart",
+  "Jeewa",
+  "Lacklace",
+  "Lava Leaf",
+  "Lyr Dust",
+  "Mapleweed",
+  "Meloon",
+  "Norangia Ore",
+  "Norangia Plasma",
+  "Pin Clover",
+  "Quo Bulb",
+  "Rojed Ore",
+  "Rojed Plasma",
+  "Rojed Vine",
+  "Shalilly",
+  "Skin",
+  "Snarp Root",
+  "Stone",
+  "Tar Oil",
+  "Vein Vine",
+  "Verado Ore",
+  "Verado Plasma",
+  "Wood",
+  "Yemillow Ore",
+  "Yemillow Plasma"
+ ],
+ "rooms": {
+  "barracks": [
+   {
+    "btn": "rest",
+    "label": "Sleep in your bed",
+    "x": 40,
+    "y": 146,
+    "w": 190,
+    "h": 80
+   },
+   {
+    "btn": "chest",
+    "label": "Open your chest",
+    "x": 250,
+    "y": 190,
+    "w": 90,
+    "h": 46
+   },
+   {
+    "btn": "table",
+    "label": "Sit at the table",
+    "x": 520,
+    "y": 166,
+    "w": 140,
+    "h": 68
+   },
+   {
+    "btn": "mirror",
+    "label": "Look in the long mirror",
+    "x": 700,
+    "y": 60,
+    "w": 60,
+    "h": 176
+   }
+  ],
+  "scrap": [
+   {
+    "btn": "play",
+    "label": "Dig the rubble",
+    "x": 90,
+    "y": 197.88888549804688,
+    "w": 596,
+    "h": 54.111114501953125
+   }
+  ],
+  "farm": [
+   {
+    "btn": "play",
+    "label": "Tend the plots",
+    "x": 44,
+    "y": 224,
+    "w": 702,
+    "h": 44
+   }
+  ],
+  "kitchen": [
+   {
+    "btn": "play",
+    "label": "Cook a dish",
+    "x": 500,
+    "y": 80,
+    "w": 220,
+    "h": 156
+   }
+  ],
+  "training": [],
+  "yard": [
+   {
+    "btn": "tdown",
+    "label": "The Teleportation Station",
+    "x": 298,
+    "y": 175,
+    "w": 204,
+    "h": 80
+   }
+  ]
+ },
+ "figures": {
+  "barracks": [
+   {
+    "btn": "loadoutBtn",
+    "label": "Set your loadout",
+    "who": "you",
+    "x": 440,
+    "y": 252,
+    "s": 1.2,
+    "flip": false
+   }
+  ],
+  "scrap": [
+   {
+    "btn": "talk",
+    "label": "Talk to Shnee",
+    "who": "shnee",
+    "x": 420,
+    "y": 262,
+    "s": 1.15,
+    "flip": false
+   }
+  ],
+  "farm": [
+   {
+    "btn": "talk",
+    "label": "Talk to Faux",
+    "who": "faux",
+    "x": 400,
+    "y": 266,
+    "s": 1.15,
+    "flip": false
+   }
+  ],
+  "kitchen": [
+   {
+    "btn": "talk",
+    "label": "Talk to Bruxanna",
+    "who": "bruxanna",
+    "x": 400,
+    "y": 262,
+    "s": 1.3,
+    "flip": false
+   }
+  ],
+  "training": [
+   {
+    "btn": "talk",
+    "label": "Talk to Treywind",
+    "who": "treywind",
+    "x": 330,
+    "y": 262,
+    "s": 1.1,
+    "flip": false
+   },
+   {
+    "btn": "spar",
+    "label": "Practice battle",
+    "who": "you",
+    "x": 470,
+    "y": 262,
+    "s": 1.1,
+    "flip": true
+   }
+  ],
+  "yard": [
+   {
+    "btn": "tw",
+    "label": "Talk to Wexler",
+    "who": "wexler",
+    "x": 225,
+    "y": 262,
+    "s": 1.1,
+    "flip": false
+   },
+   {
+    "btn": "tb",
+    "label": "Talk to Bruxanna",
+    "who": "bruxanna",
+    "x": 580,
+    "y": 262,
+    "s": 1.2,
+    "flip": true
+   }
+  ]
+ }
+}

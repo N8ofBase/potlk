@@ -28,7 +28,11 @@ The script reads the hex code out of the HTML by its section markers, so rerun i
    prototype's dialog engine (openTalk, pickAnswer, chooseStyle, route, advance) on 300 seeded walks with a stubbed page
    (`dialog.json`). `DialogParityTests` replays them with `DialogRunner`: every line, answer list, Charm roll, message and
    exit must match. The one `pre()` function (Treywind's Cecil line) is kept as data: `{ flag, once, go }`.
-6. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
+6. **Castle**: `tools/make_castle_data.mjs` reads the castle tables into `Data/Castle/castle.json` and runs castle-comet.html's own
+   dig(), farm(), kitchen(), cook() and rest() on 80 seeded walks with a stubbed page and a fake clock for the cooking
+   bar (`castle.json`: each dig, plant, tap, rest, bellows frame and stir is recorded). `CastleParityTests` makes the same
+   choices with DigGame, FarmGame, CookGame and CastleRules: every result line and the castle after each step must match.
+7. **Balance sim** (when ported): with seed 20261110 the C# sim's round-robin and gauntlet tables match
    `prototypes/sim/report-test2.txt` (the adopted rules). Port `data.mjs` and `sim.mjs` call for call: the order of
    `d()` calls is part of the result.
 

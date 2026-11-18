@@ -1,0 +1,361 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using LightKeeper.Core.Castle;
+using LightKeeper.Game.Battle;
+using LightKeeper.Game.Dialog;
+using LightKeeper.Game.UI;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace LightKeeper.Game.Castle
+{
+    /// <summary>The castle's minigames on screen: the Scrap Yard dig, the Farm and the Kitchen (rules in Core/Castle/CastleGames).</summary>
+    public sealed partial class CastleHub
+    {
+        public DigGame Dig { get; private set; }
+        public FarmGame Farm { get; private set; }
+        public CookGame Cook { get; private set; }
+
+        static readonly Color HexSand = Ui.Hex("#9a8a64"), HexDug = Ui.Hex("#4a3a26"), HexFound = Ui.Hex("#e8c260"), HexWater = Ui.Hex("#3f7fa6"), HexSoil = Ui.Hex("#6a4a2a"),
+            HexWet = Ui.Hex("#4a321c"), HexLine = Ui.Hex("#1d140c");
+        static Texture2D hexTex;
+
+        public void StartGame(string game)
+        {
+            switch (game)
+            {
+                case "dig": StartDig(); break;
+                case "farm": ShowFarm(); break;
+                case "kitchen": ShowKitchen(); break;
+                default: Box.ShowToast("No minigame " + game); break;
+            }
+        }
+
+        /// <summary>The game's header: who runs the room, the room, the game, and the way back.</summary>
+        void GameShell(string roomId, string title)
+        {
+            var r = Rules.Room(roomId);
+            var head = Ui.HBox(main, 12, new RectOffset(0, 0, 0, 0));
+            var pic = Ui.Box(head, "Face", Ui.Hex("#3a2f25")); Ui.Size(pic, 64, 64); Face(pic, r.Who, 64);
+            Ui.Outline(pic, 2, Edge);
+            var words = Ui.VBox(head, 0, new RectOffset(0, 0, 4, 0)); Ui.Size(words, 700);
+            Eyebrow(words, r.Name); Heading(words, title, 26);
+            Btn(head, "Back to the " + r.Name, () => ShowRoom(roomId));
+        }
+
+        /// <summary>A pointy-top hexagon with a dark edge (white, tinted per use).</summary>
+        static Texture2D HexTexture()
+        {
+            if (hexTex != null) return hexTex;
+            int w = 96, h = 110; hexTex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Hex" };
+            var px = new Color[w * h]; float R = 54.5f, cx = w / 2f, cy = h / 2f;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = Mathf.Abs(x + .5f - cx), dy = Mathf.Abs(y + .5f - cy);
+                    // distance inside a pointy-top hexagon of circumradius R (negative outside)
+                    float d = Mathf.Min(R * .866f - dx, R * .866f - (dx * .5f + dy * .866f));
+                    float a = Mathf.Clamp01(d + .5f);
+                    float edge = Mathf.Clamp01(3.5f - d);
+                    var c = Color.Lerp(Color.white, new Color(.11f, .08f, .05f, 1), edge); c.a = a;
+                    px[y * w + x] = c;
+                }
+            hexTex.SetPixels(px); hexTex.Apply();
+            return hexTex;
+        }
+
+        static Texture2D starTex;
+        /// <summary>A five-point star with a dark edge (white, tinted per use).</summary>
+        static Texture2D StarTexture()
+        {
+            if (starTex != null) return starTex;
+            int n = 64; starTex = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Star" };
+            var pts = new Vector2[10];
+            for (int i = 0; i < 10; i++) { float a = Mathf.PI / 2 + i * Mathf.PI / 5, rr = i % 2 == 0 ? 30 : 12.5f; pts[i] = new Vector2(32 + rr * Mathf.Cos(a), 33 + rr * Mathf.Sin(a)); }
+            float Dist(Vector2 p)
+            {   // signed distance to the star's outline: positive inside
+                float best = float.MaxValue; bool inside = false;
+                for (int i = 0, j = 9; i < 10; j = i++)
+                {
+                    Vector2 a = pts[i], b = pts[j];
+                    if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+                    var ab = b - a; float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+                    best = Mathf.Min(best, (p - (a + ab * t)).magnitude);
+                }
+                return inside ? best : -best;
+            }
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = Dist(new Vector2(x + .5f, y + .5f));
+                    var c = Color.Lerp(Color.white, new Color(.11f, .08f, .05f, 1), Mathf.Clamp01(2.5f - d)); c.a = Mathf.Clamp01(d + 2f);
+                    px[y * n + x] = c;
+                }
+            starTex.SetPixels(px); starTex.Apply();
+            return starTex;
+        }
+
+        /// <summary>A hexagon in a board at (x, y) center, size = circumradius in board units.</summary>
+        (RawImage img, Button btn, Text label, Text sub) HexCell(RectTransform board, float x, float y, float size, Color fill, Action click)
+        {
+            var img = Ui.Raw(board, "Hex", HexTexture()); img.color = fill; img.raycastTarget = click != null;
+            var r = img.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 1); r.pivot = new Vector2(.5f, .5f);
+            r.sizeDelta = new Vector2(size * 2 * 96 / 110f, size * 2); r.anchoredPosition = new Vector2(x, -y);
+            Button btn = null;
+            if (click != null) { btn = img.gameObject.AddComponent<Button>(); btn.targetGraphic = img; var cb = btn.colors; cb.highlightedColor = new Color(1.15f, 1.12f, 1.05f); btn.colors = cb; btn.onClick.AddListener(() => click()); }
+            var label = Ui.Label(r, "", 20, Ui.Hex("#fff4d8"), FontStyle.Bold, TextAnchor.MiddleCenter); Ui.Stretch(label.rectTransform);
+            label.gameObject.AddComponent<Outline>().effectColor = HexLine;
+            var sub = Ui.Label(r, "", 11, Ui.Hex("#c9b38a"), FontStyle.Normal, TextAnchor.MiddleCenter); Ui.Pin(sub.rectTransform, new Vector2(.5f, .5f), new Vector2(0, -size * .58f), new Vector2(size * 1.7f, 16));
+            sub.gameObject.AddComponent<Outline>().effectColor = HexLine;
+            return (img, btn, label, sub);
+        }
+
+        RectTransform Board(float w, float h)
+        {
+            var holder = Ui.Box(main, "Board holder"); Ui.Size(holder, w + 26, h + 26);
+            var wrap = Ui.Raw(holder, "Board", Ui.Radial(Ui.Hex("#6a5a3a"), Ui.Hex("#3a2f20"), .5f, .4f)); Ui.Pin(wrap.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(w + 26, h + 26)); wrap.rectTransform.pivot = new Vector2(0, 1);
+            Ui.Outline(wrap.rectTransform, 3, Edge);
+            var b = Ui.Box(wrap.rectTransform, "Cells"); Ui.Pin(b, new Vector2(0, 1), new Vector2(13, -13), new Vector2(w, h)); b.pivot = new Vector2(0, 1);
+            return b;
+        }
+
+        /// <summary>A D20 that tumbles in, in your Crit Dice colors (gold on a crit 20, ember on a 1).</summary>
+        void RollDie(Transform parent, int value)
+        {
+            var body = value == 20 ? Frost : value == 1 ? Ember : Ui.Hex(Story.Dice.TryGetValue("body", out var bodies) ? bodies.FirstOrDefault(o => o.Key == Save.diceBody)?.Color ?? "#e8c260" : "#e8c260");
+            var num = Ui.Hex(Story.Dice.TryGetValue("num", out var nums) ? nums.FirstOrDefault(o => o.Key == Save.diceNumbers)?.Color ?? "#1d140c" : "#1d140c");
+            var die = Ui.Raw(parent, "D20", DiceArt.Die(20, value, body, num)); Ui.Size(die, 72, 72);
+            if (Application.isPlaying) die.gameObject.AddComponent<Tumble>();
+        }
+
+        void ResultLine(GameResult res, Action again, string againText)
+        {
+            var row = Ui.HBox(main, 14, new RectOffset(0, 0, 4, 0), TextAnchor.MiddleLeft);
+            if (res.Roll > 0) RollDie(row, res.Roll);
+            var words = Ui.VBox(row, 4, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 900);
+            if (res.Lead != null) Ui.Label(words, res.Lead, 15, Soft);
+            Ui.Label(words, res.Text, 17, Ink);
+            var btns = Row(main);
+            Btn(btns, againText, again, true);
+            Btn(btns, "Back to the castle", ShowHall);
+        }
+
+        // ================================================================ the Scrap Yard
+        public void StartDig() { Dig = new DigGame(Rules, Dice, Save.warm.Contains("shnee")); ShowDig(); }
+
+        public void ShowDig()
+        {
+            Clear("dig"); RoomId = "scrap";
+            GameShell("scrap", "Dig the rubble");
+            Words(main, $"Click a patch to dig. Shnee calls out how close you are: <b>...</b> is cold, <b>?</b> is warmer, <b>!!!</b> is right next to it. You have {Dig.Digs} digs. Find the cache to roll for loot: every dig you have left adds to your D20, and coins turn up on 18 to 20. No cache, no loot.", 15, Soft);
+            Words(main, $"Digs left: <b>{Dig.Left}</b>", 16, Soft);
+            float size = 34, w = Mathf.Sqrt(3) * size;
+            var board = Board(w * (DigGame.Cols + .5f) + 12, size * 1.5f * (DigGame.Rows - 1) + size * 2 + 12);
+            for (int r = 0; r < DigGame.Rows; r++)
+                for (int c = 0; c < DigGame.Cols; c++)
+                {
+                    float x = w * (c + .5f * (r & 1)) + w / 2 + 6, y = size * 1.5f * r + size + 6;
+                    int cc = c, rr = r;
+                    bool dug = Dig.Dug.TryGetValue((c, r), out var feel);
+                    bool target = Dig.Over && !Dig.Found && (c, r) == Dig.Target;
+                    var fill = dug ? (feel == DigGame.Feel.Found ? HexFound : HexDug) : HexSand;
+                    var cell = HexCell(board, x, y, size, fill, dug || Dig.Over ? null : (Action)(() => { Dig.Dig(cc, rr); Keep(); ShowDig(); }));
+                    if (dug && feel != DigGame.Feel.Found) { cell.label.text = DigGame.Mark(feel); cell.label.color = feel == DigGame.Feel.Hot ? Ui.Hex("#ff8a5a") : feel == DigGame.Feel.Warm ? Comet : Ui.Hex("#c9b38a"); }
+                    if (target || dug && feel == DigGame.Feel.Found)
+                    {   // the cache: a star (Unity's built-in font has no ★)
+                        var star = Ui.Raw(cell.img.rectTransform, "Star", StarTexture()); star.color = target ? Comet : Ui.Hex("#fff4d8");
+                        Ui.Pin(star.rectTransform, new Vector2(.5f, .5f), Vector2.zero, new Vector2(size * .9f, size * .9f));
+                    }
+                }
+            if (Dig.Over) ResultLine(Dig.Result, StartDig, "Dig again");
+        }
+
+        // ================================================================ the Farm
+        public void ShowFarm()
+        {
+            Clear("farm"); RoomId = "farm";
+            var seed = Farm?.Seed;
+            Farm = new FarmGame(Rules, Dice, Save.warm.Contains("faux"));
+            if (seed != null && S.Seeds(seed) > 0) Farm.PickSeed(seed);
+            DrawFarm(null);
+        }
+
+        void DrawFarm(string message)
+        {
+            Clear("farm");
+            GameShell("farm", "Tend the plots");
+            Words(main, "Pick a seed and click an empty plot to plant. The row beside the stream waters itself. The far row needs a bucket each day (click a planted plot). Rest a night to let things grow. When a plot glows gold, click it to harvest.", 15, Soft);
+            var seeds = Row(main, 1020, 6);
+            var owned = Farm.OwnedSeeds();
+            if (owned.Count == 0) Words(seeds, "No seeds yet. Find the cache in the Scrap Yard: the old supply crates hold seed pouches.", 14, Soft);
+            foreach (var k in owned)
+            {
+                var key = k; var crop = Data.Crop(k); bool on = Farm.Seed == k;
+                var (b, content, _) = Ui.Button(seeds, k, on ? Ui.Hex("#4a3f2c") : Stone, on ? Comet : Line, () => { Farm.PickSeed(key); DrawFarm(null); }, new RectOffset(10, 12, 5, 5));
+                IconImage(content, k, 24);
+                Ui.Label(content, $"{crop.Name} <b>{S.Seeds(k)}</b>", 14, Ink).horizontalOverflow = HorizontalWrapMode.Overflow;
+                Ui.Label(content, $"{crop.Nights} {(crop.Nights == 1 ? "night" : "nights")}", 12, Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
+            }
+            Words(main, $"Day <b>{S.day}</b>     Buckets left today: <b>{S.buckets}</b>", 16, Soft);
+
+            float size = 38, w = Mathf.Sqrt(3) * size;
+            var board = Board(w * 6 + 12, size * 5 + 12);
+            int pi = 0, col = 0; string last = null;
+            for (int i = 0; i < Data.FarmCells.Count; i++)
+            {
+                var kind = Data.FarmCells[i];
+                if (kind != last) { col = 0; last = kind; }
+                float x = kind == "stream" ? w * (col + .5f) + w / 2 + 6 : w * col + w / 2 + 6;
+                float y = kind == "water" ? size + 6 : kind == "stream" ? size * 2.5f + 6 : size * 4 + 6;
+                col++;
+                if (kind == "water") { HexCell(board, x, y, size, HexWater, null); continue; }
+                int plot = pi++; var p = S.plots[plot];
+                var fill = p.Empty ? HexSoil : p.ready ? HexSoil : (p.watered || Farm.Stream[plot]) ? HexWet : HexSoil;
+                var cell = HexCell(board, x, y, size, fill, () => TapPlot(plot));
+                if (!p.Empty)
+                {
+                    var icon = IconImage(cell.img.rectTransform, p.crop, p.ready ? 34 : 22);
+                    var ir = icon.rectTransform; ir.anchorMin = ir.anchorMax = new Vector2(.5f, .5f); ir.anchoredPosition = new Vector2(0, p.ready ? 12 : 9); ir.sizeDelta = Vector2.one * (p.ready ? 34 : 22);
+                    if (!p.ready) icon.color = new Color(1, 1, 1, .75f);
+                    cell.label.text = Data.Crop(p.crop).Name; cell.label.fontSize = 12;
+                    Ui.Pin(cell.label.rectTransform, new Vector2(.5f, .5f), new Vector2(0, -8), new Vector2(size * 1.8f, 16));
+                }
+                if (p.ready) { var ring = Ui.Outline(cell.img.rectTransform, 3, Comet, 6); ring.SetAsFirstSibling(); }
+                else if (!p.Empty && (p.watered || Farm.Stream[plot])) { var ring = Ui.Outline(cell.img.rectTransform, 2, Ui.Hex("#2f6f9a"), 8); ring.SetAsFirstSibling(); }
+                cell.sub.text = Farm.Sub(plot);
+            }
+            Btn(Row(main), "Rest a night", DoRest);
+            if (Farm.Result != null) ResultLine(Farm.Result, ShowFarm, "Keep farming");
+            else if (message != null) Words(main, message, 16, Ink);
+        }
+
+        void TapPlot(int i)
+        {
+            var t = Farm.Tap(i); Keep();
+            DrawFarm(Farm.Message);
+            if (t == FarmGame.Tapped.Harvested) RefreshSide();
+        }
+
+        // ================================================================ the Kitchen
+        public void ShowKitchen()
+        {
+            Clear("kitchen"); RoomId = "kitchen"; Cook = null;
+            GameShell("kitchen", "Cook a dish");
+            var have = string.Join(", ", S.crops.Where(c => c.n > 0).Select(c => $"{Data.Crop(c.k).Name} {c.n}"));
+            Words(main, $"You have: {(have.Length > 0 ? have : "no crops yet")}. Pick a recipe.", 15, Soft);
+            var grid = Row(main, 1020, 8);
+            foreach (var r in Data.Recipes)
+            {
+                var card = Ui.VBox(grid, 3, new RectOffset(12, 12, 10, 10), TextAnchor.UpperLeft, true); Ui.Size(card, 320);
+                var bg = card.gameObject.AddComponent<Image>(); bg.color = Stone; Ui.Outline(card, 1, Line);
+                bool can = Rules.CanCook(r);
+                if (!Rules.RecipeLearned(r))
+                {
+                    Ui.Label(card, r.Name, 16, Ink, FontStyle.Bold);
+                    Ui.Label(card, S.farluckDone ? "Cecil of Farluck Farm knows this one" : "A recipe from Farluck Farm. Learn it there.", 13, Soft);
+                    card.gameObject.AddComponent<CanvasGroup>().alpha = .45f; continue;
+                }
+                if (!Rules.RecipeKnown(r))
+                {
+                    Ui.Label(card, "Unknown recipe", 16, Ink, FontStyle.Bold);
+                    Ui.Label(card, "Needs ingredients from " + Rules.RecipeRegion(r), 13, Soft);
+                    card.gameObject.AddComponent<CanvasGroup>().alpha = .45f; continue;
+                }
+                Ui.Label(card, r.Name, 16, Ink, FontStyle.Bold);
+                var needs = Row(card, 296, 6);
+                foreach (var n in r.Needs)
+                {
+                    var chip = Ui.HBox(needs, 4, new RectOffset(0, 0, 0, 0)); IconImage(chip, n.Key, 20);
+                    Ui.Label(chip, $"{n.Value} {Data.Crop(n.Key).Name}", 13, S.Crop(n.Key) >= n.Value ? Ink : Ember).horizontalOverflow = HorizontalWrapMode.Overflow;
+                }
+                Ui.Label(card, r.Effect, 13, Soft);
+                var recipe = r;
+                var btn = card.gameObject.AddComponent<Button>(); btn.targetGraphic = bg; btn.interactable = can;
+                btn.onClick.AddListener(() => StartCook(recipe));
+                if (!can) card.gameObject.AddComponent<CanvasGroup>().alpha = .45f;
+            }
+            if (!Data.Recipes.Any(Rules.CanCook)) Words(main, "Nothing to cook yet. Grow some crops on the Farm first.", 15, Soft);
+        }
+
+        public void StirNow() => Cook?.Stir(cookClock);
+        RectTransform heatZone, heatMarker; Text cueText, statText; double cookClock; bool cookShown;
+
+        public void StartCook(RecipeInfo r)
+        {
+            if (!Rules.CanCook(r)) return;
+            cookClock = 0;
+            Cook = new CookGame(Rules, Dice, r, cookClock); Keep();
+            Clear("kitchen"); RoomId = "kitchen"; cookShown = false;
+            GameShell("kitchen", r.Name);
+            Words(main, "Hold <b>Bellows</b> (or the space bar) to raise the heat, let go to cool. Keep the marker in the green band. When Bruxanna shouts <b>Stir!</b>, click Stir quickly.", 15, Soft);
+            var holder = Ui.Box(main, "Heat holder"); Ui.Size(holder, 1000, 58);
+            var heat = Ui.Raw(holder, "Heat", HeatGradient()); Ui.Pin(heat.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(1000, 54)); heat.rectTransform.pivot = new Vector2(0, 1);
+            heat.gameObject.AddComponent<RectMask2D>(); Ui.Outline(heat.rectTransform, 1, Line);
+            heatZone = Ui.Box(heat.rectTransform, "Zone", new Color(.56f, .76f, .45f, .3f)); heatZone.anchorMin = new Vector2(0, 0); heatZone.anchorMax = new Vector2(0, 1); heatZone.pivot = new Vector2(0, .5f);
+            Ui.Outline(heatZone, 2, Leaf);
+            heatMarker = Ui.Box(heat.rectTransform, "Marker", Ink); heatMarker.anchorMin = new Vector2(0, 0); heatMarker.anchorMax = new Vector2(0, 1); heatMarker.pivot = new Vector2(.5f, .5f); heatMarker.sizeDelta = new Vector2(6, 8);
+            cueText = Ui.Label(main, "", 22, Comet, FontStyle.Bold); Ui.Size(cueText, -1, 34);
+            var row = Row(main);
+            var bellows = Btn(row, "Bellows", null, true);
+            var tr = bellows.gameObject.AddComponent<EventTrigger>();
+            void On(EventTriggerType t, bool v) { var e = new EventTrigger.Entry { eventID = t }; e.callback.AddListener(_ => { if (Cook != null) Cook.Holding = v; }); tr.triggers.Add(e); }
+            On(EventTriggerType.PointerDown, true); On(EventTriggerType.PointerUp, false); On(EventTriggerType.PointerExit, false);
+            Btn(row, "Stir", StirNow);
+            statText = Words(main, "", 16, Soft);
+            DrawCook();
+        }
+
+        static Texture2D heatTex;
+        static Texture2D HeatGradient()
+        {
+            if (heatTex != null) return heatTex;
+            heatTex = new Texture2D(64, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Color a = Ui.Hex("#1f2a44"), b = Ui.Hex("#4b2a22"), c = Ui.Hex("#7a2a1a");
+            for (int x = 0; x < 64; x++) { float t = x / 63f; heatTex.SetPixel(x, 0, t < .55f ? Color.Lerp(a, b, t / .55f) : Color.Lerp(b, c, (t - .55f) / .45f)); }
+            heatTex.Apply(); return heatTex;
+        }
+
+        void DrawCook()
+        {
+            if (Cook == null || heatZone == null) return;
+            float W = 1000;
+            heatZone.anchoredPosition = new Vector2((float)(Cook.ZoneCenter - CookGame.ZoneWidth / 2) / 100 * W, 0); heatZone.sizeDelta = new Vector2((float)CookGame.ZoneWidth / 100 * W, 0);
+            heatMarker.anchoredPosition = new Vector2((float)Cook.Heat / 100 * W, 0);
+            cueText.text = Cook.Cue;
+            statText.text = $"Time: <b>{Cook.SecondsLeft:0.0}</b>s     In the green: <b>{Cook.Pct}</b>%     Stirs: <b>{Cook.Stirs}</b>";
+        }
+
+        /// <summary>One frame of cooking (from Update; tests and screenshots call it with their own time).</summary>
+        public void StepCook(float dt = -1)
+        {
+            if (Cook == null || cookShown) return;
+            var kb = Keyboard.current;
+            if (kb != null && !Box.IsOpen) { if (kb.spaceKey.wasPressedThisFrame) Cook.Holding = true; if (kb.spaceKey.wasReleasedThisFrame) Cook.Holding = false; }
+            cookClock += (dt < 0 ? Time.deltaTime : dt) * 1000;
+            bool done = Cook.Step(cookClock);
+            DrawCook();
+            if (done)
+            {
+                cookShown = true; Keep();
+                ResultLine(Cook.Result, ShowKitchen, "Cook another");
+                RefreshSide();
+            }
+        }
+    }
+
+    /// <summary>A die spinning in and settling.</summary>
+    public sealed class Tumble : MonoBehaviour
+    {
+        float t;
+        void Update()
+        {
+            t += Time.deltaTime; float k = Mathf.Clamp01(t / .6f), e = 1 - (1 - k) * (1 - k) * (1 - k);
+            transform.localRotation = Quaternion.Euler(0, 0, (1 - e) * 540); transform.localScale = Vector3.one * Mathf.Lerp(.3f, 1, e);
+            if (k >= 1) enabled = false;
+        }
+    }
+}

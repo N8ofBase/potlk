@@ -29,6 +29,8 @@ namespace LightKeeper.Game.Story
         // gear
         public List<string> gear = new List<string>();
         public string weapon, armor;
+        // the castle: day, satchel, farm, kitchen, rooms built (Core/Castle)
+        public LightKeeper.Core.Castle.CastleState castle = new LightKeeper.Core.Castle.CastleState();
 
         /// <summary>Tests and screenshots point this elsewhere so they never touch your real save.</summary>
         public static string PathOverride;
