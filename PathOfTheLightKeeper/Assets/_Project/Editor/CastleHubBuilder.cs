@@ -106,7 +106,7 @@ namespace LightKeeper.EditorTools
                 hub.StartCook(hub.Data.Recipe("porridge"));
                 for (int f = 0; f < 280; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; if (hub.Cook.CueOn && f % 9 == 0) hub.StirNow(); hub.StepCook(1 / 60f); }
                 Shot("10-cook");
-                for (int f = 0; f < 800 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; hub.StepCook(1 / 60f); }
+                for (int f = 0; f < 2000 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; hub.StepCook(1 / 60f); }
                 hub.StepCook(1 / 60f); Shot("11-cooked");
                 hub.ShowRoom("barracks"); Shot("12-barracks");
                 hub.ShowCourtyard(); Shot("13-courtyard");

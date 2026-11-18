@@ -1,0 +1,45 @@
+VBCSCompilerPreWarmer: watching VBCSCompiler (PID 25832)
+VBCSCompilerPreWarmer: pre-warm launched (dotnet PID 40584)
+VBCSCompiler prewarm took 14.36 ms
+[Licensing::Module] Trying to connect to existing licensing client channel...
+Built from '6000.6/staging' branch; Version is '6000.6.9f1 (8c45277fb9c5) revision 9192743'; Using compiler version '194234433'; Build Type 'Release'
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-n8gr8" at "2026-11-18T03:27:07.9373482Z"
+OS: 'Windows 11  (10.0.26300) Professional' Language: 'en' Physical Memory: 31861 MB
+BatchMode: 1, IsHumanControllingUs: 0, StartBugReporterOnCrash: 0, Is64bit: 1
+System  architecture: x64
+Process architecture: x64
+Date: 2026-11-18T03:27:07Z
+[Licensing::Client] Code 10 while verifying Licensing Client signature (process Id: 19644, path: "C:/Program Files/WindowsApps/UnityTechnologies.UnityHub_4.0.1.65535_x64__2vrhnee42bhxm/app/UnityLicensingClient_V1/Unity.Licensing.Client.exe")
+[Licensing::Module] LicensingClient has failed validation; ignoring
+[Licensing::Client] Handshaking with LicensingClient:
+  Version:                 1.19.0+4cc3dda
+  Session Id:              f35bc04be7f948358f4903c399437342
+  Correlation Id:          8031228c0744b799b09a4f60c884a68f
+  External correlation Id: 9117593573572081920
+  Machine Id:              KhJLRGQSb4UMKw/Bui7DHG9sM58=
+[Licensing::Module] Successfully connected to LicensingClient on channel: "LicenseClient-n8gr8" (connect: 0.00s, validation: 0.00s, handshake: 0.05s)
+[Licensing::IpcConnector] Successfully connected to: "LicenseClient-n8gr8-notifications" at "2026-11-18T03:27:07.9912262Z"
+[Licensing::Module] Error: Access token is unavailable; failed to update
+[Licensing::Client] Successfully resolved entitlement details
+[Licensing::Module] License group:
+  Id: 2474289828570-UnityPersXXXX
+  Product: Unity Personal
+  Type: Assigned
+  Expiration: Unlimited
+[Licensing::Client] Successfully updated license, isAsync: True, time: 0.00
+[Licensing::Module] Licensing Background thread has ended after 0.06s
+
+COMMAND LINE ARGUMENTS:
+C:\Program Files\Unity\Hub\Editor\6000.6.9f1\Editor\Unity.exe
+-batchmode
+-projectPath
+.\PathOfTheLightKeeper
+-runTests
+-testPlatform
+PlayMode
+-testResults
+.\TestResults\playmode.xml
+-logFile
+.\TestResults\playmode.log
+Couldn't set project path to: C:/Users/n8gr8/Documents/PathOfTheLightKeeper/.claude/skills/path-of-the-light-keeper/PathOfTheLightKeeper
+[ExitDontLaunchBugReporter] Exiting without the bug reporter. Application will exit with return code 1

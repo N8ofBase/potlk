@@ -75,7 +75,9 @@ The digs are a starting guess; each find gives back 2 digs. A beginner never mee
 
 ## Kitchen (Bruxanna): harder dishes
 
-**Level 1: One pot (today's game).** One heat band, Stir calls, 15 seconds. The simple recipes stay here.
+**Level 1: One pot (today's game, now 30 seconds; N8 Nov 17).** One heat band, Stir calls. The simple recipes stay here. Done in the prototype and Unity: stir points scale by 15 ÷ seconds, so the longer cook doesn't make a good dish easier.
+
+**Longer cooks for harder dishes:** level 2 recipes take 45 seconds, and level 3 two-pot stews take 60.
 
 **Level 2: Stages.** Better recipes have 2 to 3 steps:
 - **Chop:** tap in time as each ingredient slides past the knife.
@@ -85,6 +87,64 @@ The digs are a starting guess; each find gives back 2 digs. A beginner never mee
 **Level 3: Two pots.** A second hearth: keep two heat bars in their bands at once (Bellows A and B), and some stews need both. Burnt food is lost, so hard dishes are a real risk.
 
 **Quality:** every dish comes out Plain, Good or Perfect. Perfect makes the effect stronger: more Life, or a longer buff.
+
+## The other rooms: minigame options (pick one per room, or mix)
+
+Each room gets the same ladder: a gentle level 1, then harder levels as you upgrade it. **★ = my pick.** Ideas already in the design overview (Tata's brews and stage show, Sloan's symbols and breath, the Trades' timing, mixing and matching games) are used where they fit.
+
+### Training Ground (Treywind)
+Today it opens the 3v3 practice battle.
+- **★ A. Drills.** Short hex puzzles: "reach the dummy in 2 moves and hit it", "heal both allies this turn", "use cover to stay out of range".
+  - Each drill teaches one rule of battle and gives a star rating (fewest actions).
+  - Level 2 adds drills with your own abilities; level 3 adds a Dummy Gauntlet (5 dummies, 3 rounds).
+  - Rewards: Icosa Coins, and later, the way to **Empower** an ability (from the design overview).
+- **B. Target practice.** Dummies pop up on a hex field. Click each one that's in range of your weapon before it ducks. It's fast and arcade-y, and teaches range.
+- **C. Sparring ladder.** Today's 3v3 against a ladder of rival teams that gets harder (more Rivals, better gear). It's the simplest to build, since the battle already exists.
+
+### Forge (Georgia): the Trades
+Each Trade is a short game, and how well you do sets the gear's quality (Plain, Good, Perfect) like the Kitchen.
+- **★ A. One game per Trade:**
+  - **Metal Melting (timing):** pump the bellows to keep the furnace in the band, then pour while a marker swings through the mold.
+  - **Stone Shaper (matching):** tap the chisel marks in the order they glow (a Simon-style memory game, longer each level).
+  - **Wood Weaving (path):** weave strips over and under by tapping the gaps as a shuttle slides across.
+  - **Bone Bender (pressure):** hold to bend, and release in the green before it cracks (like the bellows, but one shot).
+  - **Skin Stretcher (stretch):** drag the corners out evenly without tearing. Better work makes a bigger Pack.
+  - Level 1 has one step; higher levels chain 2 to 3 Trades for one piece (melt, then shape, then weave a grip).
+- **B. One anvil game for everything:** hammer in rhythm as the hot metal cools, with faster beats for rarer ore. It's simpler, but every item feels the same.
+
+### Tavern (Tata)
+- **★ A. Brew rush** (from the design overview's under-20-seconds brews). Customers walk up with an order (a drink icon). Tap the right taps and mix in order before their patience runs out.
+  - Level 1: one customer at a time, 2-step drinks, 20 seconds.
+  - Level 2: a queue of 3 and 3-step drinks; level 3: a full night rush with regulars who tip more.
+  - Pays Icosa Coins.
+- **B. Stage show (rhythm).** Play a tune on a lute or drum as notes slide to a line, and the crowd's cheer sets your coins. You can sing your Style: Silly gets laughs, Smug gets swagger. Harder songs come with each level.
+- **★ Both:** the Tavern has room for both (brews by day, a show at night). They could unlock one after the other.
+
+### Barracks Boutique (Bruxanna)
+This is a shop, so its game is light.
+- **★ A. Dice polishing.** Polish a new Crit Dice set by rubbing it in circles until it shines. It's a calm, 10-second toy. A Perfect polish gives a sparkle trail when that die rolls 20. It's purely for looks.
+- **B. Decorating.** No minigame: place the furniture and banners you buy around the Comet's rooms (like Animal Crossing). Bigger, but very sticky.
+- **C. Both:** polish at level 1, then decorating unlocks at level 2.
+
+### Mystic (Meya): enchanting and the Elixerist
+- **★ A. Elixer mixing (puzzle).** Pour colored liquids between flasks to hit the recipe's color and amount (a water-sort puzzle). Harder levels add more flasks and mixes that bubble over. It makes potions for the Ready slots.
+- **B. Rune tracing for enchants.** Trace a glowing rune on the gear in one stroke without lifting. Clean lines make stronger enchants, and harder runes come with each level.
+- **C. Lift a curse.** A sliding-tile puzzle that rebuilds a cracked sigil. It's rarer, for cursed items found on Talus.
+- **My pick for the full room:** A for potions, B for enchants (Meya has two jobs, so two small games).
+
+### Spiritual Room (Sloan)
+This one is calm, never timed hard.
+- **★ A. Breath and symbols** (from the design overview). A circle grows and shrinks, and you breathe with it (hold to breathe in, let go to breathe out). Then trace an Icosa healing symbol. Smooth breathing and a clean trace give the bonus.
+  - Level 1: a 3-breath circle and a simple symbol.
+  - Higher levels: longer breaths and the more complex Icosa shapes.
+  - Rewards: healing between quests and Inspiration.
+- **B. Incense.** Choose 3 incense scents to burn, each with a small boost (+1 Charm, faster healing, a luckier Scrap Yard dig) that lasts 20 hours on Talus. Not a skill game, just a choice with a timer.
+- **★ Both:** A heals you and B gives boosts.
+
+### Later rooms (from the 20 Corridors, not built yet)
+- **Stables:** groom and feed Lazerith and Rocsprey (a care game, like the Farm for animals). Bond levels make travel faster.
+- **Observatory:** connect the stars to find which event comes next on Talus. It works as a dot-to-dot puzzle.
+- **Library:** sort found pages into the right book (a matching game) to unlock lore and bestiary entries.
 
 ## Unlocks
 - **Upgrades:** each room upgrade costs materials, and the costs rise with the region tiers.

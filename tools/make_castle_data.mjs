@@ -84,7 +84,7 @@ const harness = new Function(...Object.keys(env), `
   function showHub() {} function showRoom() {}
   ${fnAt('rest')}
   ${games}
-  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, FARM_LAYOUT, known, dig, farm, kitchen, rest };
+  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, COOK_SECONDS, FARM_LAYOUT, known, dig, farm, kitchen, rest };
 `)(...Object.values(env));
 
 // ---------------------------------------------------------------- 1. the data
@@ -100,6 +100,7 @@ const data = {
   rooms: H.ROOMS,
   sections: H.SECTIONS,
   recipes: H.RECIPES,
+  cookSeconds: H.COOK_SECONDS,
   hallOrder: H.HALL_ORDER,
   gameNames: H.GAME_NAME,
   forge: H.FORGE,

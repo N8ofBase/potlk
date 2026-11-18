@@ -396,6 +396,7 @@
    "effect": "+3 Max Life for your next quest"
   }
  ],
+ "cookSeconds": 30,
  "hallOrder": [
   "training",
   "barracks",

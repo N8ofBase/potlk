@@ -41,6 +41,8 @@ namespace LightKeeper.Core.Castle
         public List<SectionInfo> Sections = new List<SectionInfo>();
         public List<RecipeInfo> Recipes = new List<RecipeInfo>();
         public List<string> HallOrder = new List<string>();
+        /// <summary>COOK_SECONDS: how long the Kitchen game lasts (N8: 30 for beginner dishes).</summary>
+        public double CookSeconds = 30;
         public Dictionary<string, string> GameNames = new Dictionary<string, string>();
         public List<CorridorInfo> Corridors = new List<CorridorInfo>();
         public List<GearInfo> Forge = new List<GearInfo>();
@@ -89,6 +91,7 @@ namespace LightKeeper.Core.Castle
             d.Sections = D(root["sections"]).Select(kv => { var s = D(kv.Value); return new SectionInfo { Key = kv.Key, Name = S(s, "name"), Who = S(s, "who"), Talk = S(s, "talk"), Text = S(s, "text"), Cost = Counts(s, "cost") }; }).ToList();
             d.Recipes = L(root["recipes"]).Select(D).Select(r => new RecipeInfo { Id = S(r, "id"), Name = S(r, "name"), Effect = S(r, "effect"), Cecil = B(r, "cecil"), Needs = Counts(r, "needs") }).ToList();
             d.HallOrder = L(root["hallOrder"]).Cast<string>().ToList();
+            if (root.TryGetValue("cookSeconds", out var cs) && cs is double secs) d.CookSeconds = secs;
             foreach (var kv in D(root["gameNames"])) d.GameNames[kv.Key] = (string)kv.Value;
             d.Corridors = L(root["corridors"]).Select(D).Select(c => new CorridorInfo { Name = S(c, "name"), Who = S(c, "who"), Text = S(c, "text") }).ToList();
             if (root.TryGetValue("forge", out var forge))

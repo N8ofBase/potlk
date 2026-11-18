@@ -2014,6 +2014,9 @@ function farm() {
 }
 
 /* Kitchen: pick a recipe, keep the heat in the green band, stir on cue, then a D20 taste check */
+/* The Kitchen game lasts COOK_SECONDS (N8 Nov 17: 30 seconds for beginner dishes, longer for advanced ones).
+   Stir points scale by 15 / COOK_SECONDS so a longer cook does not make a good dish easier. */
+const COOK_SECONDS = 30;
 const RECIPES = [ // placeholder recipes from N8's plants; effects to be tuned
   { id: "porridge", name: "Gorgrain Porridge", needs: { gorgrain: 2 }, effect: "restores 1D6 Life on Talus" },
   { id: "soup", name: "Char Bean Soup", cecil: true, needs: { charbean: 2, gorgrain: 1 }, effect: "restores 2D6 Life on Talus" },
@@ -2040,9 +2043,9 @@ function cook(rec) {
     <div class="heat"><div class="zone" id="zone"></div><div class="marker" id="mk"></div></div>
     <div class="stirCue" id="cue" aria-live="polite"></div>
     <div class="btns"><button class="btn primary" type="button" id="bellows">Bellows</button><button class="btn" type="button" id="stir">Stir</button></div>
-    <div class="stat">Time: <b id="secs">15.0</b>s &nbsp; In the green: <b id="pct">0</b>% &nbsp; Stirs: <b id="stirs">0</b></div>
+    <div class="stat">Time: <b id="secs">${COOK_SECONDS.toFixed(1)}</b>s &nbsp; In the green: <b id="pct">0</b>% &nbsp; Stirs: <b id="stirs">0</b></div>
     <div class="result" id="res"></div></div>`;
-  let heat = 20, hold = false, zc = 50, zDir = 1, inZone = 0, ticks = 0, stirs = 0, stirMiss = 0, cueAt = 0, cueOn = false, endAt = performance.now() + 15000, nextCue = performance.now() + 2500, last = performance.now();
+  let heat = 20, hold = false, zc = 50, zDir = 1, inZone = 0, ticks = 0, stirs = 0, stirMiss = 0, cueAt = 0, cueOn = false, endAt = performance.now() + COOK_SECONDS * 1000, nextCue = performance.now() + 2500, last = performance.now();
   const zw = 22, mk = $("#mk"), zone = $("#zone");
   const press = v => { hold = v; };
   const bl = $("#bellows");
@@ -2069,7 +2072,7 @@ function cook(rec) {
   const finish = () => {
     cancelAnimationFrame(raf); raf = null; document.onkeydown = null; document.onkeyup = null;
     $("#bellows").disabled = true; $("#stir").disabled = true; $("#cue").textContent = "";
-    const pct = Math.round(inZone / ticks * 100), bonus = Math.round(pct / 10) + stirs * 2 - stirMiss, roll = d20(), total = roll + bonus;
+    const pct = Math.round(inZone / ticks * 100), bonus = Math.round(pct / 10) + Math.round((stirs * 2 - stirMiss) * 15 / COOK_SECONDS), roll = d20(), total = roll + bonus;
     $("#res").innerHTML = `<span id="die"></span><p id="out">Taste check: D20 + ${bonus} (${pct}% in the green, ${stirs} stirs${stirMiss ? `, ${stirMiss} missed` : ""})...</p>`;
     rollAnim($("#die"), roll, () => {
       const q = roll === 20 ? "Legendary" : roll === 1 || total < 8 ? "Burnt" : total >= 22 ? "Delicious" : total >= 15 ? "Tasty" : "Plain";

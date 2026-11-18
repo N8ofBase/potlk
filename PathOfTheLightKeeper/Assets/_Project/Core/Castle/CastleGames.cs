@@ -167,13 +167,15 @@ namespace LightKeeper.Core.Castle
     }
 
     /// <summary>
-    /// The Kitchen (castle-comet.html cook()): 15 seconds at the hearth. Hold the bellows to raise the heat and keep the
-    /// marker in the green band (it drifts); stir when Bruxanna calls. Then a D20 taste check plus how well you did.
-    /// Step it with the time in milliseconds (the prototype's requestAnimationFrame time).
+    /// The Kitchen (castle-comet.html cook()): COOK_SECONDS (30) at the hearth. Hold the bellows to raise the heat and keep
+    /// the marker in the green band (it drifts); stir when Bruxanna calls. Then a D20 taste check plus how well you did,
+    /// with stir points scaled by 15 / seconds so a longer cook isn't easier. Step it with the time in milliseconds
+    /// (the prototype's requestAnimationFrame time).
     /// </summary>
     public sealed class CookGame
     {
-        public const double ZoneWidth = 22, Seconds = 15;
+        public const double ZoneWidth = 22;
+        public readonly double Seconds;
         readonly CastleRules rules; readonly IDice dice;
         public readonly RecipeInfo Recipe;
         public double Heat { get; private set; } = 20;
@@ -190,14 +192,14 @@ namespace LightKeeper.Core.Castle
         public bool Done { get; private set; }
         public GameResult Result { get; private set; }
         public string Quality { get; private set; }
-        public double SecondsLeft { get; private set; } = Seconds;
+        public double SecondsLeft { get; private set; }
         public int Pct => Ticks == 0 ? 0 : Pick.Round((double)InZone / Ticks * 100);
         double cueAt, endAt, nextCue, last;
 
         /// <summary>Starts cooking at time now (ms): the ingredients go in the pot.</summary>
         public CookGame(CastleRules rules, IDice dice, RecipeInfo recipe, double now)
         {
-            this.rules = rules; this.dice = dice; Recipe = recipe;
+            this.rules = rules; this.dice = dice; Recipe = recipe; Seconds = SecondsLeft = rules.Data.CookSeconds;
             foreach (var n in recipe.Needs) rules.S.SetCrop(n.Key, rules.S.Crop(n.Key) - n.Value);
             endAt = now + Seconds * 1000; nextCue = now + 2500; last = now;
         }
@@ -229,7 +231,7 @@ namespace LightKeeper.Core.Castle
         {
             Done = true; Cue = ""; CueOn = false;
             var S = rules.S;
-            int pct = Pct, bonus = Pick.Round(pct / 10.0) + Stirs * 2 - StirMiss, roll = dice.Roll(20), total = roll + bonus;
+            int pct = Pct, bonus = Pick.Round(pct / 10.0) + Pick.Round((Stirs * 2 - StirMiss) * 15 / Seconds), roll = dice.Roll(20), total = roll + bonus;
             var lead = $"Taste check: D20 + {bonus} ({pct}% in the green, {Stirs} stirs{(StirMiss > 0 ? $", {StirMiss} missed" : "")})...";
             var q = roll == 20 ? "Legendary" : roll == 1 || total < 8 ? "Burnt" : total >= 22 ? "Delicious" : total >= 15 ? "Tasty" : "Plain";
             Quality = q;

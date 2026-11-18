@@ -64,8 +64,8 @@ namespace LightKeeper.PlayModeTests
                 hub.ShowKitchen(); yield return null;
                 hub.StartCook(hub.Data.Recipe("porridge"));
                 Assert.AreEqual(0, hub.S.Crop("gorgrain"), "the Gorgrain goes in the pot");
-                for (int f = 0; f < 1200 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; if (hub.Cook.CueOn) hub.StirNow(); hub.StepCook(1 / 60f); if (f % 60 == 0) yield return null; }
-                Assert.IsTrue(hub.Cook.Done, "15 seconds at the hearth");
+                for (int f = 0; f < 2400 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; if (hub.Cook.CueOn) hub.StirNow(); hub.StepCook(1 / 60f); if (f % 60 == 0) yield return null; }
+                Assert.IsTrue(hub.Cook.Done, "30 seconds at the hearth");
                 yield return null;
 
                 var saved = GameSave.Load();
