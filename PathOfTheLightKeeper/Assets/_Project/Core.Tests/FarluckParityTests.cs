@@ -36,7 +36,9 @@ namespace LightKeeper.Core.Tests
         public void DataHasTheFarm()
         {
             CollectionAssert.AreEqual(new[] { "Walk", "Look", "Use", "Talk", "Take" }, data.Verbs);
-            CollectionAssert.AreEqual(new[] { "clearing", "lane", "yard", "orchard", "spring", "kitchen", "garden", "creek" }, data.Scenes.Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { "clearing", "lane", "yard", "orchard", "spring", "kitchen", "garden", "creek" }, data.Scenes.Select(s => s.Id).Take(8));
+            CollectionAssert.AreEquivalent(FarluckAdventure.Cave.Keys.Select(k => "cave-" + k).Append("cavemouth"), data.Scenes.Select(s => s.Id).Skip(8));
+            CollectionAssert.AreEqual(new[] { "done" }, data.Scene("creek").HotSpot("upstream").Needs);
             CollectionAssert.AreEqual(new[] { "ankle" }, data.Scene("yard").HotSpot("door").Needs);
             Assert.AreEqual("snarp", data.Scene("yard").HotSpot("corner").HideIf);
             Assert.AreEqual(2, data.RoleStats["Maverick"]["C"]);
@@ -105,7 +107,7 @@ namespace LightKeeper.Core.Tests
                     if (fd.TryGetValue("kept", out var kd)) kept = D(kd).Select(kv => new KeyValuePair<string, int>(kv.Key, I(kv.Value))).ToList();
                 }
                 int seed = I(w["seed"]);
-                var f = new FarluckAdventure(data, (string)cfg["style"], I(cfg["returnShards"]), hearth, (string)cfg["lf"], (string)cfg["role"], flags, kept, new Mulberry32Dice(seed * 7919 + 1));
+                var f = new FarluckAdventure(data, (string)cfg["style"], I(cfg["returnShards"]), hearth, (string)cfg["lf"], (string)cfg["role"], flags, kept, new Mulberry32Dice(seed * 7919 + 1), st as string);
                 var start = D(w["start"]);
                 Assert.AreEqual((string)start["out"], f.Said, where0 + " opening line");
                 Assert.AreEqual(Snap(D(start["after"])), Snap(f), where0 + " at the start");
@@ -115,7 +117,8 @@ namespace LightKeeper.Core.Tests
                     var s = D(so); string where = where0 + " step " + k++;
                     string before = f.Said;
                     if (s.ContainsKey("pick")) f.Answer(I(s["pick"]));
-                    else if (s.ContainsKey("battle")) f.BattleClosed((bool)s["battle"], s.TryGetValue("plots", out var po) ? L(po).Select(I).ToArray() : null);
+                    else if (s.ContainsKey("battle")) f.BattleClosed((bool)s["battle"], s.TryGetValue("plots", out var po) ? L(po).Select(I).ToArray() : null, s.TryGetValue("fear", out var fo2) ? I(fo2) : (int?)null);
+                    else if (s.ContainsKey("charm")) f.UseCharm();
                     else if (s.ContainsKey("shard")) f.UseShard();
                     else { f.Act((string)s["verb"], (string)s["hot"]); where += $" ({s["verb"]} {s["hot"]})"; }
                     string said = f.Said == before ? null : f.Said;

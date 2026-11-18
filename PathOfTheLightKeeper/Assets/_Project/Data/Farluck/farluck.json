@@ -847,6 +847,1160 @@
      "glint": null,
      "hideIf": "rotfang",
      "needs": []
+    },
+    {
+     "id": "upstream",
+     "name": "Up the dry creek bed, into the hills",
+     "rect": [
+      910,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      920,
+      470
+     ],
+     "exit": "cavemouth",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": [
+      "done"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cave-gap",
+   "name": "Boulder Gap",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "Back out to the daylight",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-fork",
+   "name": "Fork Hall",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayW",
+     "name": "the west passage",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayE",
+     "name": "the east passage",
+     "rect": [
+      910,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      920,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "walls",
+     "name": "Water marks",
+     "rect": [
+      300,
+      120,
+      360,
+      90
+     ],
+     "stand": [
+      480,
+      430
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-drip",
+   "name": "The Drip Room",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayW",
+     "name": "the west passage",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayE",
+     "name": "the east passage",
+     "rect": [
+      910,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      920,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "moss",
+     "name": "Glowmoss",
+     "rect": [
+      380,
+      40,
+      200,
+      90
+     ],
+     "stand": [
+      480,
+      450
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-nest",
+   "name": "Gremlin Nest",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayW",
+     "name": "the west passage",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "nest",
+     "name": "The nest",
+     "rect": [
+      560,
+      400,
+      200,
+      70
+     ],
+     "stand": [
+      520,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-twinA",
+   "name": "A twisting passage",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "arrow",
+     "name": "Chalk arrow",
+     "rect": [
+      250,
+      200,
+      140,
+      80
+     ],
+     "stand": [
+      320,
+      460
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-twinB",
+   "name": "A twisting passage",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayE",
+     "name": "the east passage",
+     "rect": [
+      910,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      920,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "arrow",
+     "name": "Chalk arrow",
+     "rect": [
+      250,
+      200,
+      140,
+      80
+     ],
+     "stand": [
+      320,
+      460
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-rockfall",
+   "name": "The Rockfall",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "stones",
+     "name": "Fallen stones",
+     "rect": [
+      380,
+      200,
+      200,
+      180
+     ],
+     "stand": [
+      480,
+      430
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-ledge",
+   "name": "Chasm Ledge",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "chasm",
+     "name": "The chasm",
+     "rect": [
+      100,
+      430,
+      760,
+      60
+     ],
+     "stand": [
+      480,
+      420
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-ash",
+   "name": "The Ash Slope",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayE",
+     "name": "the east passage",
+     "rect": [
+      910,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      920,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-grotto",
+   "name": "Glow Grotto",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "crystals",
+     "name": "Glow crystals",
+     "rect": [
+      120,
+      120,
+      720,
+      200
+     ],
+     "stand": [
+      480,
+      460
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-squeeze",
+   "name": "The Squeeze",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-sigil",
+   "name": "The Sigil Wall",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayW",
+     "name": "the west passage",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "sigil",
+     "name": "Fear sigil",
+     "rect": [
+      380,
+      140,
+      200,
+      160
+     ],
+     "stand": [
+      480,
+      440
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-hollow",
+   "name": "Trey's Hollow",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayN",
+     "name": "the tunnel ahead",
+     "rect": [
+      420,
+      200,
+      120,
+      150
+     ],
+     "stand": [
+      480,
+      415
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayW",
+     "name": "the west passage",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayE",
+     "name": "the east passage",
+     "rect": [
+      910,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      920,
+      465
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "vines",
+     "name": "Glowvine",
+     "rect": [
+      120,
+      300,
+      300,
+      140
+     ],
+     "stand": [
+      480,
+      470
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "trey",
+     "name": "Something in the vines",
+     "rect": [
+      560,
+      330,
+      220,
+      130
+     ],
+     "stand": [
+      540,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cave-seal",
+   "name": "The Seal Chamber",
+   "bounds": [
+    40,
+    400,
+    920,
+    515
+   ],
+   "start": [
+    480,
+    505
+   ],
+   "hot": [
+    {
+     "id": "wayS",
+     "name": "the way back",
+     "rect": [
+      400,
+      500,
+      160,
+      40
+     ],
+     "stand": [
+      480,
+      512
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "seal",
+     "name": "The Legion's seal",
+     "rect": [
+      200,
+      90,
+      560,
+      230
+     ],
+     "stand": [
+      480,
+      440
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "cloaks",
+     "name": "Two red cloaks",
+     "rect": [
+      560,
+      250,
+      240,
+      200
+     ],
+     "stand": [
+      520,
+      470
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    }
+   ]
+  },
+  {
+   "id": "cavemouth",
+   "name": "The cave mouth",
+   "bounds": [
+    40,
+    410,
+    920,
+    515
+   ],
+   "start": [
+    70,
+    470
+   ],
+   "hot": [
+    {
+     "id": "west",
+     "name": "Back down the creek bed",
+     "rect": [
+      0,
+      300,
+      50,
+      230
+     ],
+     "stand": [
+      40,
+      470
+     ],
+     "exit": "creek",
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "boulders",
+     "name": "Fallen boulders",
+     "rect": [
+      290,
+      250,
+      180,
+      190
+     ],
+     "stand": [
+      400,
+      480
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
+    },
+    {
+     "id": "gap",
+     "name": "A gap in the boulders",
+     "rect": [
+      470,
+      290,
+      60,
+      140
+     ],
+     "stand": [
+      500,
+      470
+     ],
+     "exit": null,
+     "clue": true,
+     "glint": null,
+     "hideIf": null,
+     "needs": []
     }
    ]
   }

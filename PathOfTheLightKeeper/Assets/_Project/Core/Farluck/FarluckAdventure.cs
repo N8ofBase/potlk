@@ -71,6 +71,7 @@ namespace LightKeeper.Core.Farluck
         readonly Dictionary<string, int> v = new Dictionary<string, int>();
         public bool Contains(string k) => v.TryGetValue(k, out var n) && n != 0;
         public void Add(string k, int n = 1) => v[k] = n;
+        public void Remove(string k) => v.Remove(k);
         public int this[string k] => v.TryGetValue(k, out var n) ? n : 0;
         public IEnumerable<KeyValuePair<string, int>> Values => v;
         public IEnumerator<string> GetEnumerator() => v.Keys.GetEnumerator();
@@ -135,15 +136,19 @@ namespace LightKeeper.Core.Farluck
         public const string Shard = "Return Shard", Thread = "Red cloak thread", Gorgrain = "Gorgrain seeds", Charbean = "Char Bean seeds", Soup = "Char Bean Soup", Recipe = "Recipe: Char Bean Soup",
             Bucket = "Bucket", Mapleweed = "Mapleweed", SnarpRoot = "Snarp Root", Salve = "Snarp Root Salve", SalveRecipe = "Recipe: Snarp Root Salve", Charm = "Cecil's Charm", JeewaSeeds = "Jeewa seeds";
         /// <summary>The farm's story things: they stay with the farm between trips (KEPT).</summary>
-        public static readonly string[] Kept = { Bucket, Mapleweed, SnarpRoot, Salve };
+        public const string Lantern = "Trey's lantern", TreyNote = "Trey's note";
+        public static readonly string[] Kept = { Bucket, Mapleweed, SnarpRoot, Salve, Charm, Lantern, TreyNote };
+        /// <summary>The caves' Fear and light last one trip (TRIP_ONLY).</summary>
+        static readonly string[] TripOnly = { "fear", "fs", "moss", "lit", "rested", "charmUsed", "brave" };
         static readonly string[] BaseHearth = { "met", "cleared", "gifts", "hearth", "thread" };
 
         /// <param name="style">Your Keeper's Style (Serious, Silly, Shy or Smug).</param>
         /// <param name="atHearth">A return trip that lands at Cecil's hearth (the farm already helped).</param>
         /// <param name="flags">Story flags from the last trip (steps 4 to 11), and <paramref name="kept"/> the farm's story things that waited.</param>
         /// <param name="dice">The checks' D20 (seeded in tests).</param>
+        /// <param name="startAt">"cave-&lt;chamber&gt;": start inside the Creek Caves (tests only, like the prototype's HERO.start).</param>
         public FarluckAdventure(FarluckData data, string style, int returnShards = 1, bool atHearth = false, string lifeform = "Leyf", string role = "Maverick",
-            IEnumerable<KeyValuePair<string, int>> flags = null, IEnumerable<KeyValuePair<string, int>> kept = null, IDice dice = null)
+            IEnumerable<KeyValuePair<string, int>> flags = null, IEnumerable<KeyValuePair<string, int>> kept = null, IDice dice = null, string startAt = null)
         {
             Data = data; Style = string.IsNullOrEmpty(style) ? "Serious" : style; Lifeform = lifeform ?? "Leyf"; Role = role ?? "Maverick";
             this.dice = dice ?? new Mulberry32Dice(Environment.TickCount);
@@ -154,6 +159,10 @@ namespace LightKeeper.Core.Farluck
                 StartFlags(flags, kept);
                 Load("yard"); HeroX = 230; HeroY = 450;
                 Say("<em>Back at Farluck.</em> You step out of the light by Cecil's warm hearth. He looks up from his soup. \"Back already? That well's still dry, friend.\"");
+            }
+            else if (startAt != null && startAt.StartsWith("cave-") && Cave.ContainsKey(startAt.Substring(5)))
+            {
+                StartFlags(flags, kept); EnterChamber(startAt.Substring(5), "N");
             }
             else
             {
@@ -166,6 +175,7 @@ namespace LightKeeper.Core.Farluck
         void StartFlags(IEnumerable<KeyValuePair<string, int>> flags, IEnumerable<KeyValuePair<string, int>> kept)
         {
             if (flags != null) foreach (var kv in flags) Flags.Add(kv.Key, kv.Value);
+            foreach (var k in TripOnly) Flags.Remove(k);
             if (kept != null) foreach (var kv in kept) if (Kept.Contains(kv.Key) && kv.Value > 0) AddPack(kv.Key, kv.Value);
         }
 
@@ -194,7 +204,7 @@ namespace LightKeeper.Core.Farluck
         {
             Scene = Data.Scene(id); if (!keep) { HeroX = Scene.Start[0]; HeroY = Scene.Start[1]; }
             FacingRight = true;
-            if (id == "yard") YardEnter(); else if (id == "creek") CreekEnter();
+            if (id == "yard") YardEnter(); else if (id == "creek") CreekEnter(); else if (id == "cavemouth") CaveMouthEnter();
         }
 
         /// <summary>The spots you can click right now (the red thread goes once you take it; the kitchen door comes with Cecil's ankle).</summary>
@@ -206,8 +216,8 @@ namespace LightKeeper.Core.Farluck
             int st = 0;
             if (Data.RoleStats.TryGetValue(Role, out var R) || Data.RoleStats.TryGetValue("Maverick", out R)) st += R.TryGetValue(k, out var a) ? a : 0;
             if (Data.LifeformStats.TryGetValue(Lifeform, out var F)) st += F.TryGetValue(k, out var b) ? b : 0;
-            int r = dice.Roll(20), t = r + st;
-            return (t >= dc, $"{(Data.StatNames.TryGetValue(k, out var n) ? n : k)} check: D20 {r} + {st} = {t} vs {dc}.");
+            int r = dice.Roll(20), pen = CaveId != null ? FearPen : 0, t = r + st - pen;
+            return (t >= dc, $"{(Data.StatNames.TryGetValue(k, out var n) ? n : k)} check: D20 {r} + {st}{(pen != 0 ? $" - {pen} Fear" : "")} = {t} vs {dc}.");
         }
 
         /// <summary>act(h) with a verb. Does nothing while a box is open or a fight is on.</summary>
@@ -216,6 +226,17 @@ namespace LightKeeper.Core.Farluck
             Toasts.Clear();
             var h = Scene.HotSpot(hotId);
             if (h == null || Busy || Box != null) return;
+            if (CaveId != null)
+            {   // in the caves: Fear creeps up, and the dark keeps far spots out of reach
+                Flags.Add("fs", Flags["fs"] + 1);
+                if (Flags["fs"] >= (Flags.Contains("lantern") ? 5 : 3)) { Flags.Add("fs", 0); if (AddFear(1, "The dark presses in.")) return; }
+                if (!CaveLit && Math.Abs(h.CenterX - HeroX) > 260)
+                {
+                    if (verb != "Walk") { Say("It's too dark to see that far. Walk closer."); return; }
+                    float x = h.CenterX > HeroX ? h.CenterX - 200 : h.CenterX + 200; HeroX = x; HeroY = h.Stand[1]; FacingRight = h.CenterX >= x;
+                    Say("You feel your way through the dark."); return;
+                }
+            }
             if (verb == "Look") { HeroFace(h); DoLook(h); return; }
             HeroX = h.Stand[0]; HeroY = h.Stand[1];
             if (h.Exit != null && verb == "Walk") { Load(h.Exit); return; }
@@ -230,6 +251,7 @@ namespace LightKeeper.Core.Farluck
         /// <summary>The spots' answers. False when a spot has nothing for that verb ("any" spots answer every verb).</summary>
         bool Handle(string scene, string id, string v)
         {
+            if (scene.StartsWith("cave-")) return HandleCave(scene.Substring(5), id, v);
             switch (scene + "/" + id)
             {
                 // ---------------------------------------------------------------- steps 1 to 3
@@ -390,6 +412,15 @@ namespace LightKeeper.Core.Farluck
                     Flags.Add("thread2"); AddPack(Thread, 1); Note("Another red cloak thread, in Rotfang's nest. The red cloaks were here."); Load("creek", true);
                     Say("A nest of chewed things. And caught in it, another thread of red cloak cloth.");
                     return true;
+                case "cavemouth/boulders":
+                    if (v != "Look") return false;
+                    Say("Huge fallen boulders choke the cave mouth. The creek bed runs right under them.");
+                    return true;
+                case "cavemouth/gap":
+                    if (v == "Look") { Say("A dark gap between two boulders, just wide enough to squeeze through. That's where the red cloak went."); return true; }
+                    if (!Flags.Contains("c_gap")) Toast("The Creek Caves", "It's dark in there. A Fear meter shows while you're inside: the more afraid you get, the worse your rolls.");
+                    EnterChamber("gap", "N");
+                    return true;
                 case "creek/rotfang":
                     Ask("Narrator", "Something big snores at the bend of the creek bed: Rotfang. Wake it?", new List<Choice> {
                         C("Wake it, weapon ready.", "", () => StartBattle("rotfang")), C("Not yet.", "", () => Say("You back away. The snoring doesn't stop.")) });
@@ -437,17 +468,30 @@ namespace LightKeeper.Core.Farluck
             ["well"] = "You lower the bucket. Squeak. Squeak. Squeak! Gremlins pour out from under the oak roots!",
             ["garden"] = "You step between the rows. Red eyes blink in the dusk. Here they come!",
             ["rotfang"] = "Rotfang wakes, huge and sour, and lumbers out of its nest!",
+            ["nest"] = "Squeak! Rotfang's kin scramble out of the nest!",
+            ["cloaks"] = "The red cloaks turn from the seal. The air goes hot and heavy.",
         };
+        /// <summary>For a cave fight: the Fear meter, your level, and the Fear sigil's curse going in.</summary>
+        public int FightFear => Flags["fear"];
+        public int FightLevel => Math.Max(1, Flags["level"]);
+        public bool FightCurse => Flags.Contains("sigilCurse");
         void StartBattle(string kind) { Busy = true; BattleWaiting = true; FightKind = kind; Say(FightSay[kind]); }
 
         /// <summary>A fight is over (cq-battle-close). Losing ends the trip; your Pack stays behind. <paramref name="plots"/>: the garden's sprouts left (3 each).</summary>
-        public void BattleClosed(bool won, int[] plots = null)
+        /// <param name="fear">The cave fights' Fear meter coming back out.</param>
+        public void BattleClosed(bool won, int[] plots = null, int? fear = null)
         {
             Toasts.Clear();
             Busy = false; BattleWaiting = false;
             if (!won) { Result = new FarluckResult { Type = "ko", Pack = PackOut() }; return; }
             switch (FightKind)
             {
+                case "nest":
+                case "cloaks":
+                    if (fear.HasValue) Flags.Add("fear", fear.Value); Flags.Remove("sigilCurse");
+                    if (FightKind == "nest") { Flags.Add("nestWon"); Load("cave-nest", true); Say("The little gremlins flee squeaking into cracks too small to follow. The nest is clear."); return; }
+                    Flags.Add("cloaksWon"); Load("cave-seal", true); Say("The red cloaks fall to their knees. Their fire gutters out."); CloakTalk();
+                    return;
                 case "well":
                     Flags.Add("wellWon"); Load("spring"); HeroX = 470; HeroY = 470;
                     Say("The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming.");
@@ -509,6 +553,8 @@ namespace LightKeeper.Core.Farluck
                 return;
             }
             if (Flags.Contains("rotfang") && !Flags.Contains("done")) { Finale(); return; }
+            if (Flags.Contains("caveDone") && !Flags.Contains("toldCecil")) { TreyScene(); return; }
+            if (Flags.Contains("caveDone")) { Say("\"Trey's lantern suits you,\" Cecil says softly. \"Keep it lit.\""); return; }
             if (Flags.Contains("done")) { Say("\"Go careful up that creek bed,\" Cecil says. \"And come back and tell me what you find.\""); return; }
             if (Flags.Contains("garden")) { Say("\"Rotfang,\" Cecil says. \"Big sour thing. It nests down the creek bed, past the spring well, and keeps the spring sour.\""); return; }
             if (Flags.Contains("dusk")) { Say("\"Listen,\" Cecil whispers. \"Squeaking, out back. The garden!\""); return; }
@@ -584,6 +630,281 @@ namespace LightKeeper.Core.Farluck
                     Say("Cecil points up the creek bed. \"Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.\"");
                 });
         }
+
+        // ================================================================ the Creek Caves (mission 2)
+        /// <summary>A chamber: its name, its ways out (N, S, E, W; "out" is the daylight), on the right way, lit by itself.</summary>
+        public sealed class Chamber { public string Name; public Dictionary<string, string> Exits; public bool Right, Lit; }
+        /// <summary>The 14 chambers (CAVE). The right way runs straight up the middle; a west loop and an east loop.</summary>
+        public static readonly Dictionary<string, Chamber> Cave = new Dictionary<string, Chamber>
+        {
+            ["gap"] = new Chamber { Name = "Boulder Gap", Exits = new Dictionary<string, string> { ["N"] = "fork", ["S"] = "out" }, Right = true, Lit = true },
+            ["fork"] = new Chamber { Name = "Fork Hall", Exits = new Dictionary<string, string> { ["N"] = "twinA", ["W"] = "twinB", ["E"] = "drip", ["S"] = "gap" }, Right = true },
+            ["drip"] = new Chamber { Name = "The Drip Room", Exits = new Dictionary<string, string> { ["W"] = "fork", ["E"] = "nest", ["N"] = "squeeze" } },
+            ["nest"] = new Chamber { Name = "Gremlin Nest", Exits = new Dictionary<string, string> { ["W"] = "drip" } },
+            ["twinA"] = new Chamber { Name = "A twisting passage", Exits = new Dictionary<string, string> { ["N"] = "grotto", ["S"] = "fork" }, Right = true },
+            ["twinB"] = new Chamber { Name = "A twisting passage", Exits = new Dictionary<string, string> { ["N"] = "rockfall", ["E"] = "fork" } },
+            ["rockfall"] = new Chamber { Name = "The Rockfall", Exits = new Dictionary<string, string> { ["N"] = "ledge", ["S"] = "twinB" } },
+            ["ledge"] = new Chamber { Name = "Chasm Ledge", Exits = new Dictionary<string, string> { ["N"] = "ash", ["S"] = "rockfall" } },
+            ["ash"] = new Chamber { Name = "The Ash Slope", Exits = new Dictionary<string, string> { ["E"] = "hollow", ["S"] = "ledge" } },
+            ["grotto"] = new Chamber { Name = "Glow Grotto", Exits = new Dictionary<string, string> { ["N"] = "hollow", ["S"] = "twinA" }, Right = true, Lit = true },
+            ["squeeze"] = new Chamber { Name = "The Squeeze", Exits = new Dictionary<string, string> { ["N"] = "sigil", ["S"] = "drip" } },
+            ["sigil"] = new Chamber { Name = "The Sigil Wall", Exits = new Dictionary<string, string> { ["W"] = "hollow", ["S"] = "squeeze" } },
+            ["hollow"] = new Chamber { Name = "Trey's Hollow", Exits = new Dictionary<string, string> { ["N"] = "seal", ["W"] = "ash", ["E"] = "sigil", ["S"] = "grotto" }, Right = true },
+            ["seal"] = new Chamber { Name = "The Seal Chamber", Exits = new Dictionary<string, string> { ["S"] = "hollow" }, Right = true, Lit = true },
+        };
+        static readonly Dictionary<string, float[]> Arrive = new Dictionary<string, float[]> { ["N"] = new[] { 480f, 505 }, ["S"] = new[] { 480f, 415 }, ["E"] = new[] { 70f, 465 }, ["W"] = new[] { 890f, 465 } };
+        static readonly Dictionary<string, string> Brave = new Dictionary<string, string>
+        { ["Serious"] = "One step, then the next.", ["Silly"] = "If I sing, the dark has to listen.", ["Shy"] = "(Breathe. I'm braver than I was.)", ["Smug"] = "The dark should be scared of me." };
+
+        /// <summary>The chamber you're in, or null outside the caves.</summary>
+        public string CaveId => Scene != null && Scene.Id.StartsWith("cave-") ? Scene.Id.Substring(5) : null;
+        /// <summary>Lit by itself, by glowmoss, or by Trey's lantern; unlit chambers show only a circle of light around you.</summary>
+        public bool CaveLit => Flags.Contains("lit") || Flags.Contains("lantern");
+        public int Fear => Flags["fear"];
+        public int FearPen => Fear >= 9 ? 3 : Fear >= 6 ? 2 : Fear >= 3 ? 1 : 0;
+        public static string FearState(int f) => f >= 10 ? "Overwhelmed" : f >= 9 ? "Panicked" : f >= 6 ? "Afraid" : f >= 3 ? "Uneasy" : "Calm";
+
+        /// <summary>addFear(n, why): true when it overwhelmed you (back to Cecil's hearth).</summary>
+        bool AddFear(int n, string why = null)
+        {
+            Flags.Add("fear", Math.Max(0, Math.Min(10, Fear + n)));
+            if (n > 0 && why != null) Toast($"Fear {Fear}: {FearState(Fear)}", why);
+            if (Fear >= 10) return Overwhelmed();
+            if (n > 0 && Fear >= 6 && !Flags.Contains("brave"))
+            {
+                Flags.Add("brave"); Flags.Add("fear", Fear - 1);
+                Toast("A brave thought", $"{(Brave.TryGetValue(Style, out var b) ? b : Brave["Serious"])} (Fear {Fear})");
+            }
+            return false;
+        }
+        void LeaveCave() { foreach (var k in TripOnly) Flags.Remove(k); }
+        bool ToHearth(string line) { LeaveCave(); Load("yard"); HeroX = 230; HeroY = 450; Say(line); return true; }
+        bool Overwhelmed()
+        {
+            Toast("Overwhelmed", "The Fear is too much. Everything goes bright.");
+            return ToHearth("Everything goes bright, and the Comet pulls you back to Cecil's warm hearth. Your Pack is still with you. Breathe, then try again.");
+        }
+
+        void CaveMouthEnter()
+        {
+            if (Flags.Contains("cloakSeen")) return;
+            Flags.Add("cloakSeen"); Note("A figure in a red cloak went into the creek caves through a gap in the boulders.");
+            Say("A red cloak, there and gone, between the boulders. Someone knows a way in.");
+        }
+
+        /// <summary>enterChamber(id, dir): walking into a chamber: the light, the map, wrong turns, and what the chamber does.</summary>
+        void EnterChamber(string id, string dir)
+        {
+            Load("cave-" + id); var at = Arrive.TryGetValue(dir, out var a) ? a : Arrive["N"]; HeroX = at[0]; HeroY = at[1];
+            var C = Cave[id]; bool first = !Flags.Contains("c_" + id); Flags.Add("c_" + id);
+            Flags.Remove("lit");
+            if (C.Lit) Flags.Add("lit"); else if (!Flags.Contains("lantern") && Flags["moss"] > 0) { Flags.Add("moss", Flags["moss"] - 1); Flags.Add("lit"); }
+            Load("cave-" + id, true);
+            if (first && !C.Right && AddFear(1, "A wrong turn. The dark feels heavier here.")) return;
+            if (id == "sigil" && !Flags.Contains("sigilOut")) { Flags.Add("sigilCurse"); Say("A burned red sigil glares from the wall. Your heart starts to race."); AddFear(2, "The Fear sigil burns into you."); return; }
+            Say(ChamberSay(id));
+        }
+
+        string ChamberSay(string id)
+        {
+            bool lit = CaveLit;
+            switch (id)
+            {
+                case "gap": return "Daylight leaks in between the boulders behind you. Ahead, the dark waits.";
+                case "fork": return lit ? "Three ways on: west, east, and a tunnel straight ahead. Old water marks streak the walls." : "Three dark ways on. The air moves a little, the way it does near tunnels.";
+                case "drip": return "Drip. Drip. Water ticks somewhere overhead, and something on the ceiling glows faintly green.";
+                case "nest": return Flags.Contains("nestWon") ? "An empty nest of chewed things. The little gremlins have fled deeper in." : "Squeaking! Small red eyes blink in a nest of chewed things.";
+                case "twinA": return lit ? "A twisting passage. A chalk arrow is drawn on the wall." : "A twisting passage. You can just make out a pale mark on the wall.";
+                case "twinB": return lit ? "A twisting passage, very like the other one. A chalk arrow is drawn on the wall." : "A twisting passage. Didn't you just come through here? There's a pale mark on the wall.";
+                case "rockfall": return Flags.Contains("rockMoved") ? "The fallen stones lie heaved aside. The way north is open." : "Fallen stones choke the way north.";
+                case "ledge": return lit ? "A narrow ledge runs along a deep chasm. You can see your footing, just." : "Somewhere very close, the floor just stops. You hear pebbles fall for a long, long time.";
+                case "ash": return "Warm ash and cinders cover a steep slope. Something with fire passed this way.";
+                case "grotto": return "Crystals glow soft and golden all over the walls. It's the first warm light in a long while.";
+                case "squeeze": return "The walls close in to a tight crack going north.";
+                case "sigil": return "The sigil on the wall is rubbed out. The air feels lighter.";
+                case "hollow": return "A mass of Glowvine fills the hollow, glowing a soft blue-green. Something lies very still among the vines.";
+                default: return Flags.Contains("cloaksWon") ? "The seal is quiet now. Warm black rock, and nothing hammering behind it." : "A wall of black, glassy rock seals the way on, still warm, laced with Glowvine. Two figures in red cloaks are hammering at it.";
+            }
+        }
+
+        /// <summary>goWay(dir): walk out of a chamber that way (some ways need a check first).</summary>
+        void GoWay(string dir)
+        {
+            var id = CaveId; var to = Cave[id].Exits[dir];
+            if (to == "out") { LeaveCave(); Load("cavemouth"); HeroX = 480; HeroY = 470; Say("You squeeze back out between the boulders into the daylight. Your Fear melts away."); return; }
+            if (id == "rockfall" && dir == "N" && !Flags.Contains("rockMoved"))
+            {
+                var c = Check("P", 12); if (!c.pass) { Say($"{c.text} The stones won't budge. You turn back."); return; }
+                Flags.Add("rockMoved"); Say($"{c.text} You heave the stones aside!");
+            }
+            if (id == "ledge" && dir == "N" && !CaveLit)
+            {
+                var c = Check("S", 12);
+                if (!c.pass) { Toast("You fall!", "The ledge crumbles in the dark."); ToHearth($"{c.text} Your foot finds nothing. You fall, and fall, and everything goes bright. You wake by Cecil's hearth, not badly hurt. Your Pack is still with you."); return; }
+            }
+            if (id == "ash" && dir == "E" && !Flags.Contains("ashOk"))
+            {
+                var c = Check("S", 12);
+                if (!c.pass) { EnterChamber("ledge", "S"); Say($"{c.text} The ash slides out from under you, and you slither all the way back down to the ledge."); AddFear(1, "You slid back down the Ash Slope."); return; }
+                Flags.Add("ashOk");
+            }
+            if (id == "squeeze" && dir == "N" && !Flags.Contains("squeezeOk"))
+            {
+                var c = Check("S", 12); if (!c.pass) { Say($"{c.text} You get stuck halfway, wriggle free, and back out."); return; }
+                Flags.Add("squeezeOk");
+            }
+            EnterChamber(to, dir);
+        }
+
+        /// <summary>A chamber's spots: its ways out (wayN, wayS, wayE, wayW), and what's in it.</summary>
+        bool HandleCave(string c, string id, string v)
+        {
+            if (id.StartsWith("way") && id.Length == 4)
+            {
+                string d = id.Substring(3);
+                if (v == "Walk" || v == "Use") GoWay(d);
+                else Say(Cave[c].Exits[d] == "out" ? "Daylight, between the boulders." : "A dark opening. You can feel cool air moving through it.");
+                return true;
+            }
+            switch (c + "/" + id)
+            {
+                case "fork/walls":
+                    if (v != "Look") return false;
+                    Say("Old water marks run along the walls, sloping toward the tunnel straight ahead. The creek used to flow this way."); Note("In the Creek Caves, the old water marks point the right way: straight up the middle.");
+                    return true;
+                case "drip/moss":
+                    if (v == "Look") Say("Glowmoss on the ceiling, soft and green. A pinch of it would light your way for a while.");
+                    else if (v == "Take") { Flags.Add("moss", 4); Flags.Add("lit"); Load("cave-drip", true); Say("You pinch some glowmoss. It will light the next 4 chambers you walk into."); }
+                    else return false;
+                    return true;
+                case "nest/nest":
+                    if (Flags.Contains("nestWon")) Say("Just chewed bones and twigs now."); else StartBattle("nest");
+                    return true;
+                case "twinA/arrow":
+                case "twinB/arrow":
+                    if (v != "Look") return false;
+                    if (c == "twinB" && Style == "Shy") { Say("A chalk arrow points ahead. But look closer: it's been smudged out and drawn again, crooked. It used to point back the way you came."); Note("Someone turned one of Treywind's arrows to point the wrong way."); return true; }
+                    Say("A chalk arrow points ahead, deeper in. Neat little letters beside it: T."); Note("Treywind's chalk arrows mark the way. T was here.");
+                    return true;
+                case "rockfall/stones":
+                    if (v != "Look") return false;
+                    Say(Flags.Contains("rockMoved") ? "Heaved aside. The way north is open." : "Big stones, fallen fresh. With a good heave, they might move.");
+                    return true;
+                case "ledge/chasm":
+                    if (v != "Look") return false;
+                    Say(CaveLit ? "A deep crack in the floor. The ledge beside it is narrow, but you can see where to step." : "You can't see the bottom. You can't see the edge, either. Light would help.");
+                    return true;
+                case "grotto/crystals":
+                    if (v == "Look") Say("Golden crystals, warm to the touch. Sitting near them feels like sitting by a fire.");
+                    else if (v == "Use")
+                    {
+                        if (Flags.Contains("rested")) { Say("You've rested here already. The glow still helps a little."); return true; }
+                        Flags.Add("rested"); AddFear(-3); Say($"You sit by the crystals and let the warm light fill you up. Your Fear eases. (Fear {Fear})");
+                    }
+                    else return false;
+                    return true;
+                case "sigil/sigil":
+                    if (v == "Look") Say(Flags.Contains("sigilOut") ? "Just a smear of soot now." : "A sigil burned into the stone, angry red. Looking at it makes your hands shake.");
+                    else if (v == "Use")
+                    {
+                        if (Flags.Contains("sigilOut")) { Say("It's gone. Good."); return true; }
+                        if (!Has(Charm)) { Say("Your hand won't go near it."); return true; }
+                        Flags.Add("sigilOut"); Flags.Remove("sigilCurse"); Load("cave-sigil", true);
+                        Say("You press Cecil's Charm against the sigil. The red fades to grey, then to nothing. Fear can't stand a thing made with care."); Note("Cecil's Charm rubs out a Fear sigil.");
+                    }
+                    else return false;
+                    return true;
+                case "hollow/vines":
+                    if (v != "Look") return false;
+                    if (Fear >= 9) { Say("Just shadows and vines. Your heart is pounding too hard to look closely."); return true; }
+                    Flags.Add("vineSeen"); Say("The Glowvine stirs as you look at it. It grabs at anyone who walks straight in. You pick out a careful way around.");
+                    return true;
+                case "hollow/trey":
+                    if (v == "Look") { Say(Flags.Contains("trey") ? "Treywind rests here, peaceful among the glowing vines." : "Something lies in the Glowvine, very still. A faint light glows beside it."); return true; }
+                    if (Flags.Contains("trey")) { Say("Treywind rests here, peaceful among the glowing vines."); return true; }
+                    if (!Flags.Contains("vineSeen")) { Flags.Add("vineSeen"); Say("The Glowvine snaps around your boots! You work yourself free, slowly, heart pounding."); AddFear(1, "Caught in the Glowvine."); return true; }
+                    Ask("Narrator", "Treywind is here, tangled in the Glowvine as if asleep. They passed on while doing good. Beside them lie a worn stringbow, a pack, a note for Cecil, and a lantern, still faintly lit.",
+                        new List<Choice> { C("(Take the lantern and the note, gently.)") }, () =>
+                        {
+                            Flags.Add("trey"); Flags.Add("lantern"); Flags.Add("lit"); AddPack(Lantern, 1); AddPack(TreyNote, 1); Load("cave-hollow", true);
+                            Note("Treywind died here in the caves, caught in the Glowvine. Their lantern lights the way now, and there's a note for Cecil.");
+                            Toast("Trey's lantern", "It lights every chamber, and Fear rises more slowly (every 5 things instead of 3).");
+                            Say("Trey's lantern. It still holds a little light, as if it waited for you.");
+                        });
+                    return true;
+                case "seal/seal":
+                    if (v == "Look") Say("Black, glassy rock, poured hot over the way and left to cool, laced with Glowvine. Behind it, the creek's source, and something bright. It isn't yours to open.");
+                    else if (v == "Use") Say(Flags.Contains("cloaksWon") ? "You rest your hand on it. Warm. Whatever is behind it will wait for someone bright." : "The cloaks are in the way.");
+                    else return false;
+                    return true;
+                case "seal/cloaks":
+                    if (Flags.Contains("cloaksWon")) { Say("Only a scorch mark where they stood."); return true; }
+                    if (v == "Talk")
+                        Ask("Narrator", "\"Hello?\" you call. The cloaks only turn, and the dark leans in. The Fear in the chamber is their only answer.",
+                            new List<Choice> { C("Ready your weapon.", "", () => StartBattle("cloaks")), C("Back away, for now.", "", () => Say("You step back into the shadows. The hammering starts again.")) });
+                    else
+                        Ask("Narrator", "The two red cloaks turn from the seal. Heat rolls off them. Fight?",
+                            new List<Choice> { C("Ready your weapon.", "", () => StartBattle("cloaks")), C("Not yet.", "", () => Say("You step back into the shadows. The hammering starts again.")) });
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>The Charm's slot: hold it tight in the caves for -2 Fear, once a trip.</summary>
+        public void UseCharm()
+        {
+            Toasts.Clear();
+            if (Busy || Box != null) return;
+            if (CaveId == null) { Say("You turn Cecil's Charm over in your hand. It smells like Snarp Root and creek water."); return; }
+            if (!Has(Charm)) { Say("You don't have Cecil's Charm."); return; }
+            if (Flags.Contains("charmUsed")) { Say("You hold the Charm tight. It already helped once this trip."); return; }
+            Flags.Add("charmUsed"); AddFear(-2); Say($"You hold Cecil's Charm tight. Something made with care. Your Fear eases. (Fear {Fear})");
+        }
+
+        /// <summary>After the red cloaks: a word with the one that's left, the way cleared, then home.</summary>
+        void CloakTalk()
+        {
+            Ask("Red Cloak", "\"We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open.\"", new List<Choice> {
+                C("\"Who tells you?\"", "", () => Say("\"I never saw a face. Only a voice, hot as a furnace.\"")),
+                C("\"Why the Fear?\"", "", () => Say("\"Fear is fuel. The more Talus is afraid, the closer it comes.\" The cloak shivers. \"It. Starvos.\"")) },
+                () =>
+                {
+                    AddPack("Torn red cloak", 1); AddPack("Black glass token", 1);
+                    Note("The red cloaks work for the Legion of Starvos. They sealed the caves and feed Fear into Talus to keep the Rift open. One got away.");
+                    Ask("Narrator", "The other cloak melts away into a seam of glowing rock before you can ask anything. It leaves a torn red cloak and a warm black token of glassy stone. You clear the nests, cut back the Glowvine, and set Trey's chalk arrows right.",
+                        new List<Choice> { C("\"Someone bright will come for what's behind that seal.\"") }, () =>
+                        {
+                            Flags.Add("caveDone"); Flags.Add("level", 3); Flags.Remove("fear");
+                            Note("The way to the seal is clear now. Someone bright will come for what's behind it. Not us, and that's all right.");
+                            Toast("Level 3!", "Treywind will teach you a second ability, back on the Comet.");
+                            var opts = new List<Choice> { C("Walk out to Cecil.", "", WalkOutToCecil) };
+                            if (Has(Shard)) opts.Add(C("Break a Return Shard and go home.", "", () => { TakePack(Shard); FinishHome("shard"); }));
+                            Ask("Narrator", "The Creek Caves are quiet. How do you go home?", opts);
+                        });
+                });
+        }
+
+        void WalkOutToCecil()
+        {
+            LeaveCave(); Load("yard"); HeroX = 560; HeroY = 470;
+            Say("Back through the cleared cave, lit and safe, and down the creek bed. Cecil is waiting by the fence."); TreyScene();
+        }
+
+        void TreyScene()
+        {
+            Ask("Cecil", "\"You found Trey.\" Cecil holds the note a long while. \"They always did go too far for a good thing. Thank you for bringing them home to me.\"", new List<Choice> {
+                C("\"They were brave, Cecil.\""),
+                C("\"They're not gone, Cecil. Not really.\"", "Serious", null, true),
+                C("\"Their arrows were very neat. Very bossy.\"", "Silly", null, true),
+                C("(Sit with him by the fence.)", "Shy", null, true),
+                C("\"I told you I'd find them.\"", "Smug") },
+                () =>
+                {
+                    Flags.Add("toldCecil"); if (Has(TreyNote)) TakePack(TreyNote); Note("You gave Cecil Treywind's note.");
+                    Say("Cecil smiles, a little wet around the eyes. \"Go on home, friend. My hearth's here when you need it.\"");
+                });
+        }
+
 
         /// <summary>The Return Shard slot: go home (asks first). Says so when there is no shard left.</summary>
         public void UseShard()
