@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Castle Comet art lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--void:#0c0f1f;--hall:#171c35;--stone:#262c4d;--line:#3b4370;--ink:#ede7d6;--soft:#a8a6bd;--comet:#f0c04f}
+body{margin:0;background:var(--void);color:var(--ink);font-family:"Alegreya Sans",system-ui,sans-serif}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 60px}
+h1{font-family:Marcellus,Georgia,serif;color:var(--comet);margin:0 0 4px;font-weight:400}
+h2{font-family:Marcellus,Georgia,serif;color:var(--comet);font-weight:400;margin:36px 0 6px;border-top:1px solid var(--line);padding-top:20px}
+p{color:var(--soft);margin:0 0 12px;max-width:80ch}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.card{background:var(--hall);border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px}
+.card h3{margin:2px 0 6px;font-size:1.05rem}.card h3 b{color:var(--comet);margin-right:6px}
+.card small{color:var(--soft);display:block;margin-top:6px;line-height:1.35}
+svg,img{display:block;width:100%;height:auto;border-radius:6px}
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#0b0e1c;border-radius:6px;padding:6px}
+.doors div{text-align:center;font-size:.75rem;color:var(--soft)}
+.wide{grid-template-columns:1fr}
+</style></head><body><main>
+<h1>Castle Comet art lab</h1>
+<p>New looks for the hall doors, the hall wall, the Courtyard and the castle on its comet. <b>A</b> in each group is today's art. Pick a letter per group (or mix: "doors C with the B signs").</p>
+
+<h2>1. Hall doors</h2>
+<p>Each door in its three states: <b>built</b> (a finished room), <b>ready to build</b> (you have a plan, gather the makings), <b>sealed</b> (not yet). Same size and spot as today, so they drop straight into the hall.</p>
+<div class="grid" id="doors"></div>
+
+<h2>2. The hall wall</h2>
+<p>The long hall you walk along. Shown with doors B so you can judge them together.</p>
+<div class="grid wide" id="halls"></div>
+
+<h2>3. The Courtyard</h2>
+<p>The open courtyard on the comet's rock with the Teleportation Station. Bruxanna and Wexler stand here in the game.</p>
+<div class="grid" id="yards"></div>
+
+<h2>4. The castle on the comet</h2>
+<p>The outside view: the opening's "high above, a comet circles Talus" painting, and the castle's title card.</p>
+<div class="grid" id="comets"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const BAKED = "../../PathOfTheLightKeeper/Assets/_Project/Art/Scenes/Resources/Scenes/";
+const OL = 'stroke="#14111c" stroke-width="2.5" stroke-linejoin="round"';
+let uid = 0; const U = p => p + (uid++);
+function rnd(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const stars = (seed, n, w = 960, h = 540) => { const r = rnd(seed); let s = ""; for (let i = 0; i < n; i++) s += `<circle cx="${(r() * w).toFixed(1)}" cy="${(r() * h).toFixed(1)}" r="${(r() * 1.4 + .3).toFixed(2)}" fill="#fff" opacity="${(.35 + r() * .6).toFixed(2)}"/>`; return s; };
+const arch = (x0, x1, top, base, spring) => `M${x0} ${base} V${spring} Q${(x0 + x1) / 2} ${top} ${x1} ${spring} V${base}Z`;
+/* the Light Keeper leaf (the frame corners) */
+const leaf = (x, y, s, fill = "#e8c260") => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 12 Q-12 -10 10 -14 Q2 -6 2 0 Q10 0 14 -8 Q10 10 -14 12Z" fill="${fill}"/><circle cx="11" cy="-13" r="3" fill="#fff2c8"/></g>`;
+
+/* ================================================================ doors: viewBox 0 0 132 238, center x 66, floor y 234 */
+const DW = 132, DH = 238, FLOORY = 234;
+function doorA(state) { return `<img src="${BAKED}door-${state}.png" alt="">`; }
+function voussoirs(x0, x1, top, spring, base, col = "#8d8aa0", dark = "#5c5a70") {
+  // a stone arch frame: blocks around the arch and down the jambs
+  let s = `<path d="${arch(x0 - 12, x1 + 12, top - 14, base, spring)}" fill="${dark}" ${OL}/>`;
+  const cx = (x0 + x1) / 2, rx = (x1 - x0) / 2 + 6, ry = spring - top + 7;
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI - i * Math.PI / 8, a2 = Math.PI - (i + 1) * Math.PI / 8;
+    if (i === 8) break;
+    const p = (ang, k) => [cx + Math.cos(ang) * (rx + k), spring - Math.sin(ang) * (ry + k)];
+    const [ax, ay] = p(a, 0), [bx, by] = p(a2, 0), [cx2, cy2] = p(a2, 12), [dx, dy] = p(a, 12);
+    s += `<path d="M${ax} ${ay} L${bx} ${by} L${cx2} ${cy2} L${dx} ${dy}Z" fill="${i % 2 ? col : "#a19eb4"}" stroke="#14111c" stroke-width="1.5"/>`;
+  }
+  for (let y = spring; y < base - 4; y += 22) for (const side of [-1, 1]) {
+    const x = side < 0 ? x0 - 12 : x1; s += `<rect x="${x}" y="${y}" width="12" height="${Math.min(22, base - y)}" fill="${(y / 22) % 2 ? col : "#a19eb4"}" stroke="#14111c" stroke-width="1.5"/>`;
+  }
+  return s;
+}
+function doorB(state, sign) {
+  const x0 = 22, x1 = 110, top = 22, spring = 70, base = FLOORY;
+  let s = `<svg viewBox="0 0 ${DW} ${DH}">`;
+  s += voussoirs(x0, x1, top, spring, base);
+  if (state === "built") {
+    const g = U("oak");
+    s += `<defs><linearGradient id="${g}" x1="0" x2="1"><stop offset="0" stop-color="#6a4426"/><stop offset=".5" stop-color="#8a5a32"/><stop offset="1" stop-color="#5a3a20"/></linearGradient></defs>`;
+    s += `<path d="${arch(x0, x1, top, base, spring)}" fill="url(#${g})" ${OL}/>`;
+    for (let x = x0 + 11; x < x1; x += 11) s += `<path d="M${x} ${x === 66 ? 26 : 34 + Math.abs(x - 66) * .5} V${base}" stroke="#3a2414" stroke-width="${x === 66 ? 3 : 1.4}"/>`;
+    for (const y of [92, 178]) s += `<path d="M${x0 + 2} ${y} H${x1 - 2}" stroke="#2a2a32" stroke-width="7"/><path d="M${x0 + 2} ${y} H${x1 - 2}" stroke="#55545e" stroke-width="4"/>${[30, 50, 82, 102].map(x => `<circle cx="${x}" cy="${y}" r="1.6" fill="#9a98a8"/>`).join("")}`;
+    s += `<circle cx="53" cy="142" r="6" fill="none" stroke="#c99a3c" stroke-width="3"/><circle cx="79" cy="142" r="6" fill="none" stroke="#c99a3c" stroke-width="3"/>`;
+    s += `<circle cx="53" cy="135" r="2.5" fill="#55545e"/><circle cx="79" cy="135" r="2.5" fill="#55545e"/>`;
+    s += `<path d="M58 ${top - 16} L74 ${top - 16} L70 ${top - 4} L62 ${top - 4}Z" fill="#e8c260" ${OL}/>${leaf(66, top - 10, .32, "#7a2e1c")}`;
+    s += `<ellipse cx="66" cy="${base}" rx="40" ry="4" fill="#ffd27a" opacity=".35"/>`;
+  } else if (state === "buildable") {
+    s += `<path d="${arch(x0, x1, top, base, spring)}" fill="#1d2240" ${OL}/>`;
+    s += `<path d="${arch(x0 + 3, x1 - 3, top + 3, base, spring)}" fill="none" stroke="#f0c04f" stroke-width="2.5" stroke-dasharray="8 6"/>`;
+    // scaffold
+    s += `<path d="M36 ${base} V60 M96 ${base} V60 M30 112 H102 M30 172 H102 M36 172 L96 112 M36 112 L96 172" stroke="#3a2414" stroke-width="7" stroke-linecap="round"/><path d="M36 ${base} V60 M96 ${base} V60 M30 112 H102 M30 172 H102 M36 172 L96 112 M36 112 L96 172" stroke="#b07a42" stroke-width="4" stroke-linecap="round"/>`;
+    // the plans, pinned up
+    s += `<g transform="rotate(-4 66 140)"><rect x="46" y="124" width="40" height="30" rx="2" fill="#f3e6c8" ${OL}/><path d="M52 132 h28 M52 139 h22 M52 146 h26" stroke="#8a6a3a" stroke-width="1.6"/><circle cx="66" cy="124" r="2.5" fill="#c99a3c"/></g>`;
+    s += `<g opacity=".9">${[[28, 222], [44, 228], [96, 224]].map(([x, y]) => `<rect x="${x}" y="${y - 6}" width="12" height="7" rx="1" fill="#8d8aa0" ${OL}/>`).join("")}</g>`;
+  } else {
+    s += `<path d="${arch(x0, x1, top, base, spring)}" fill="#2a2d44" ${OL}/>`;
+    const r = rnd(9); let row = 0;
+    for (let y = base - 18; y > top + 6; y -= 18, row++) for (let x = x0 + (row % 2 ? -10 : 0); x < x1; x += 26) {
+      const w = 22 + r() * 6, xx = Math.max(x0 + 2, x), ww = Math.min(x1 - 2, x + w) - xx; if (ww < 8) continue;
+      const inArch = y > spring || Math.abs(xx + ww / 2 - 66) < 44 * Math.sqrt(Math.max(0, 1 - ((spring - y) / (spring - top)) ** 2));
+      if (inArch) s += `<rect x="${xx}" y="${y}" width="${ww}" height="16" rx="3" fill="${["#4a4b62", "#55566e", "#424358"][Math.floor(r() * 3)]}" stroke="#1a1a26" stroke-width="1.5"/>`;
+    }
+  }
+  if (sign) s += signFor(sign);
+  return s + `</svg>`;
+}
+/* little hanging signs above built doors */
+function signFor(kind) {
+  const ico = {
+    scrap: `<path d="M-8 6 L6 -8 M2 -10 Q10 -10 10 -2" stroke="#3a2414" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M-9 7 l3 -3" stroke="#9aa0aa" stroke-width="4"/>`,
+    farm: `<path d="M0 8 V-2" stroke="#4a6a2a" stroke-width="2.4"/><path d="M0 -1 Q-9 -3 -9 -10 Q-1 -9 0 -1Z M0 -3 Q8 -6 9 -12 Q1 -12 0 -3Z" fill="#8fc274" stroke="#2a3a1a" stroke-width="1.2"/>`,
+    kitchen: `<path d="M-9 -2 H9 Q9 9 0 9 Q-9 9 -9 -2Z" fill="#3a3a44" stroke="#14111c" stroke-width="1.2"/><path d="M-4 -6 q2 -3 0 -6 M3 -6 q2 -3 0 -6" stroke="#ede7d6" stroke-width="1.4" fill="none"/>`,
+  }[kind] || "";
+  return `<g transform="translate(66 9)"><path d="M-14 -8 V-2 M14 -8 V-2" stroke="#3a3a44" stroke-width="1.5"/><rect x="-17" y="-2" width="34" height="22" rx="4" fill="#c99a6a" ${OL}/><g transform="translate(0 9) scale(.8)">${ico}</g></g>`;
+}
+function doorC(state) {
+  const x0 = 24, x1 = 108, top = 34, spring = 80, base = FLOORY;
+  const id = U("cd"), gl = U("gl");
+  let s = `<svg viewBox="0 0 ${DW} ${DH}"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a5a"/><stop offset="1" stop-color="#1b1a3a"/></linearGradient>
+    <radialGradient id="${gl}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#82cbd9" stop-opacity="0"/></radialGradient></defs>`;
+  // a smooth comet-rock frame with a gold rim
+  s += `<path d="${arch(x0 - 10, x1 + 10, top - 12, base, spring)}" fill="#6c6f8f" ${OL}/><path d="${arch(x0 - 4, x1 + 4, top - 5, base, spring)}" fill="none" stroke="#c99a3c" stroke-width="3"/>`;
+  if (state === "built") {
+    s += `<path d="${arch(x0, x1, top, base, spring)}" fill="url(#${id})" ${OL}/>`;
+    s += `<path d="M66 ${top + 4} V${base}" stroke="#c99a3c" stroke-width="2.5"/>`;
+    // a star of crystal shards set in the door
+    const cy = 120; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, L = i % 2 ? 16 : 26, x = 66 + Math.cos(a) * L, y = cy + Math.sin(a) * L;
+      s += `<path d="M66 ${cy} L${66 + Math.cos(a + .18) * L * .45} ${cy + Math.sin(a + .18) * L * .45} L${x} ${y} L${66 + Math.cos(a - .18) * L * .45} ${cy + Math.sin(a - .18) * L * .45}Z" fill="#82cbd9" stroke="#14111c" stroke-width="1.2"/>`; }
+    s += `<circle cx="66" cy="${cy}" r="22" fill="url(#${gl})"/><circle cx="66" cy="${cy}" r="5" fill="#e8f8ff" ${OL}/>`;
+    s += `<circle cx="56" cy="176" r="3.5" fill="#e8c260" ${OL}/><circle cx="76" cy="176" r="3.5" fill="#e8c260" ${OL}/>`;
+    s += `<path d="M58 ${top - 18} L66 ${top - 30} L74 ${top - 18} L66 ${top - 8}Z" fill="#82cbd9" ${OL}/><circle cx="66" cy="${top - 19}" r="16" fill="url(#${gl})"/>`;
+    s += `<path d="M${x0 + 6} ${base - 1} H${x1 - 6}" stroke="#ffe9a0" stroke-width="3" opacity=".8"/><ellipse cx="66" cy="${base + 1}" rx="46" ry="5" fill="#ffe9a0" opacity=".3"/>`;
+  } else if (state === "buildable") {
+    s += `<path d="${arch(x0, x1, top, base, spring)}" fill="#121530" ${OL}/>`;
+    // a door made of light, still forming
+    s += `<path d="${arch(x0 + 6, x1 - 6, top + 6, base - 2, spring)}" fill="#82cbd9" opacity=".12"/><path d="${arch(x0 + 6, x1 - 6, top + 6, base - 2, spring)}" fill="none" stroke="#bff0ff" stroke-width="2" stroke-dasharray="3 7" opacity=".9"/>`;
+    const r = rnd(4); for (let i = 0; i < 16; i++) { const x = x0 + 10 + r() * 64, y = top + 20 + r() * 190; s += `<path d="M${x} ${y - 4} L${x + 2.5} ${y} L${x} ${y + 4} L${x - 2.5} ${y}Z" fill="#bff0ff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`; }
+    s += `<circle cx="66" cy="${top - 19}" r="5" fill="#f0c04f" ${OL}/><path d="M66 ${top - 26} v-4 M66 ${top - 12} v4 M59 ${top - 19} h-4 M73 ${top - 19} h4" stroke="#f0c04f" stroke-width="2"/>`;
+  } else {
+    s += `<path d="${arch(x0, x1, top, base, spring)}" fill="#3c3e58" ${OL}/>`;
+    s += `<path d="M30 60 L52 92 L44 130 L70 160 L62 204 L80 232 M52 92 L84 104 L98 140 M44 130 L28 150" stroke="#23243a" stroke-width="2.5" fill="none"/>`;
+    s += `<path d="M84 104 L98 140 L88 176" stroke="#82cbd9" stroke-width="1.6" fill="none" opacity=".55"/>`;
+  }
+  return s + `</svg>`;
+}
+const doorSets = [
+  ["A", "Today", "The current flat arches.", s => doorA(s)],
+  ["B", "Oak and iron", "A stone archway with a keystone; oak planks, iron bands and ring pulls; warm light under the door. Ready to build: scaffolding with the plans pinned up. Sealed: rough stones fill the arch.", s => doorB(s)],
+  ["C", "Comet crystal", "Comet-rock frame with a gold rim; a dark starlit door with a star of blue crystal and a glowing keystone. Ready to build: a door of light still forming. Sealed: cracked comet rock with one blue vein.", s => doorC(s)],
+  ["D", "Oak and iron with signs", "B, with a little painted sign over each finished room (Scrap Yard pick, Farm sprout, Kitchen pot, and so on).", (s, i) => doorB(s, s === "built" ? ["scrap", "farm", "kitchen"][i] : null)],
+];
+$("doors").innerHTML = doorSets.map(([k, name, note, f]) => `<div class="card"><h3><b>${k}</b>${name}</h3><div class="doors">${["built", "buildable", "open"].map((st, i) => `<div>${f(st, i)}${["built", "ready to build", "sealed"][i]}</div>`).join("")}</div><small>${note}</small></div>`).join("");
+
+/* ================================================================ hall walls: 900 x 400, floor at 330, doors at 160 / 450 / 740 */
+function hallB() {
+  const w = 900, g = U("fl"), win = U("win");
+  let s = `<svg viewBox="0 0 ${w} 400"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4258"/><stop offset="1" stop-color="#2a2434"/></linearGradient>
+    <linearGradient id="${win}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1030"/><stop offset="1" stop-color="#2a2a5a"/></linearGradient><radialGradient id="${win}g"><stop offset="0" stop-color="#ffd27a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>`;
+  // stone blocks, each a little different
+  const r = rnd(5); s += `<rect width="${w}" height="330" fill="#55546a"/>`;
+  for (let y = 0, row = 0; y < 330; y += 30, row++) for (let x = row % 2 ? -30 : 0; x < w; x += 60) s += `<rect x="${x + 1.5}" y="${y + 1.5}" width="57" height="27" rx="3" fill="${["#6a6880", "#625f78", "#716f88", "#5d5b72"][Math.floor(r() * 4)]}"/>`;
+  s += `<rect width="${w}" height="330" fill="#0a0818" opacity=".28"/>`;
+  // pillars between the doors, with banners
+  for (const x of [15, 305, 595, 885]) s += `<rect x="${x - 18}" y="0" width="36" height="330" fill="#7d7a92" ${OL}/><rect x="${x - 24}" y="300" width="48" height="30" fill="#8d8aa0" ${OL}/><rect x="${x - 24}" y="34" width="48" height="16" fill="#8d8aa0" ${OL}/>`;
+  for (const x of [305, 595]) s += `<path d="M${x - 16} 56 H${x + 16} V170 L${x} 156 L${x - 16} 170Z" fill="#7a2e1c" ${OL}/><path d="M${x - 16} 60 H${x + 16}" stroke="#e8c260" stroke-width="3"/>${leaf(x, 104, .9)}`;
+  // tall windows with Talus in one of them
+  for (const x of [80, 230, 375, 520, 670, 815]) {
+    s += `<path d="${arch(x - 22, x + 22, 92, 236, 132)}" fill="url(#${win})" ${OL}/><path d="M${x} 104 V236 M${x - 22} 182 H${x + 22}" stroke="#14111c" stroke-width="3"/>`;
+    s += stars(x, 6, 40, 120).replace(/cx="([\d.]+)" cy="([\d.]+)"/g, (m, a, b) => `cx="${(x - 20 + +a).toFixed(1)}" cy="${(110 + +b).toFixed(1)}"`);
+  }
+  s += `<circle cx="520" cy="214" r="15" fill="#1f4f88"/><path d="M510 210 q6 -5 12 0 q-4 6 -12 0Z" fill="#6f9a44"/><circle cx="520" cy="214" r="17" fill="none" stroke="#7fc8ff" stroke-width="2" opacity=".5"/>`;
+  // torches with warm light
+  for (const x of [160, 450, 740].flatMap(d => [d - 100, d + 100])) s += `<circle cx="${x}" cy="248" r="46" fill="url(#${win}g)"/><path d="M${x - 6} 256 h12 l-3 18 h-6z" fill="#3a3326" ${OL}/><path d="M${x} 236 q-9 10 0 20 q9 -10 0 -20z" fill="#f0c04f"/><path d="M${x} 244 q-4 5 0 10 q4 -5 0 -10z" fill="#fff2c8"/>`;
+  // flagstone floor with a runner
+  s += `<rect y="330" width="${w}" height="70" fill="url(#${g})"/>`;
+  for (let x = 0; x < w; x += 64) s += `<path d="M${x} 330 L${x - 30} 400" stroke="#1e1a26" stroke-width="2"/>`;
+  s += `<path d="M0 352 H${w} M0 378 H${w}" stroke="#1e1a26" stroke-width="2"/><rect y="344" width="${w}" height="26" fill="#7a2e1c" opacity=".9"/><path d="M0 348 H${w} M0 366 H${w}" stroke="#e8c260" stroke-width="2" opacity=".8"/>`;
+  s += `<path d="M0 330 H${w}" stroke="#8d8aa0" stroke-width="4"/>`;
+  for (const [i, x] of [160, 450, 740].entries()) s += `<g transform="translate(${x - 66} 96)">${doorB(["built", "buildable", "open"][i]).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</g>`;
+  return s + `</svg>`;
+}
+function hallC() {
+  const w = 900, g = U("rk"), fl = U("fl2"), port = U("pt");
+  let s = `<svg viewBox="0 0 ${w} 400"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c5a"/><stop offset="1" stop-color="#5a5c7a"/></linearGradient>
+    <linearGradient id="${fl}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2c48"/><stop offset="1" stop-color="#14152a"/></linearGradient>
+    <radialGradient id="${port}g"><stop offset="0" stop-color="#bff0ff" stop-opacity=".4"/><stop offset="1" stop-color="#bff0ff" stop-opacity="0"/></radialGradient><radialGradient id="${port}" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".8" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient></defs>`;
+  s += `<rect width="${w}" height="330" fill="url(#${g})"/>`;
+  // rough comet rock in big slabs, with glowing crystal veins
+  const r = rnd(12);
+  for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * 300; s += `<path d="M${x} ${y} l${20 + r() * 40} ${-8 + r() * 16} l${10 + r() * 20} ${20 + r() * 20} l${-30 - r() * 30} ${10 + r() * 10}Z" fill="#14111c" opacity=".12"/>`; }
+  for (let i = 0; i < 7; i++) { let x = 40 + i * 130 + r() * 40, y = 10, d = `M${x} ${y}`; for (let k = 0; k < 6; k++) { x += -18 + r() * 36; y += 24 + r() * 26; d += ` L${x.toFixed(0)} ${y.toFixed(0)}`; } s += `<path d="${d}" stroke="#82cbd9" stroke-width="5" fill="none" opacity=".18"/><path d="${d}" stroke="#bff0ff" stroke-width="1.6" fill="none" opacity=".7"/>`; }
+  // crystal clusters along the top
+  for (let x = 20; x < w; x += 70 + r() * 40) for (let k = 0; k < 3; k++) { const h = 14 + r() * 22, xx = x + k * 8; s += `<path d="M${xx} 0 L${xx + 4} ${h} L${xx + 8} 0Z" fill="#82cbd9" stroke="#14111c" stroke-width="1.2" opacity=".9"/>`; }
+  // round portholes: Talus, the Nebrom sun, stars
+  for (const [x, kind] of [[80, "s"], [305, "t"], [595, "n"], [820, "s"]]) {
+    s += `<circle cx="${x}" cy="150" r="44" fill="#8d8aa0" ${OL}/><circle cx="${x}" cy="150" r="34" fill="#080a1c" ${OL}/>`;
+    if (kind === "t") s += `<circle cx="${x + 8}" cy="160" r="24" fill="url(#${port})"/><path d="M${x - 6} 150 q10 -8 20 0 q-8 8 -20 0Z" fill="#6f9a44"/>`;
+    if (kind === "n") s += `<circle cx="${x - 6}" cy="146" r="12" fill="#e88a3a"/><ellipse cx="${x - 6}" cy="146" rx="20" ry="4" fill="none" stroke="#e8c260" stroke-width="2"/>`;
+    s += stars(x + 3, 8, 50, 50).replace(/cx="([\d.]+)" cy="([\d.]+)"/g, (m, a, b) => `cx="${(x - 25 + +a).toFixed(1)}" cy="${(125 + +b).toFixed(1)}"`);
+    s += `<path d="M${x - 34} 150 H${x + 34} M${x} 116 V184" stroke="#8d8aa0" stroke-width="2" opacity=".5"/>`;
+  }
+  // blue-gold lanterns on chains
+  for (const x of [160, 450, 740].flatMap(d => [d - 95, d + 95])) s += `<path d="M${x} 0 V220" stroke="#2a2a38" stroke-width="2"/><circle cx="${x}" cy="236" r="40" fill="url(#${port}g)"/><path d="M${x - 9} 222 h18 l-3 26 h-12z" fill="#2a2a38" ${OL}/><rect x="${x - 6}" y="226" width="12" height="18" fill="#bff0ff" opacity=".85"/><path d="M${x - 11} 222 h22" stroke="#c99a3c" stroke-width="3"/>`;
+  // polished dark floor with reflections
+  s += `<rect y="330" width="${w}" height="70" fill="url(#${fl})"/><path d="M0 330 H${w}" stroke="#c99a3c" stroke-width="3"/>`;
+  for (const x of [160, 450, 740]) s += `<ellipse cx="${x}" cy="350" rx="60" ry="8" fill="#bff0ff" opacity=".07"/>`;
+  for (let x = 0; x < w; x += 90) s += `<path d="M${x} 330 L${x - 40} 400" stroke="#3b4370" stroke-width="1.5" opacity=".6"/>`;
+  for (const [i, x] of [160, 450, 740].entries()) s += `<g transform="translate(${x - 66} 96)">${doorC(["built", "buildable", "open"][i]).replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</g>`;
+  return s + `</svg>`;
+}
+const hallSets = [
+  ["A", "Today", "Blue bricks, arched windows, small flames.", `<img src="${BAKED}hall.png" alt="" style="object-fit:cover;object-position:0 0;aspect-ratio:900/400">`],
+  ["B", "Great hall (with doors B)", "Warm grey stone blocks, pillars with red banners and the Light Keeper leaf, tall starry windows (Talus in one), torches with pools of light, flagstones with a long red runner.", hallB()],
+  ["C", "Comet rock (with doors C)", "The castle grown out of the comet: pale rock with glowing blue crystal veins and crystals along the ceiling, round portholes (Talus, the Nebrom sun, stars), blue-gold lanterns, a polished dark floor.", hallC()],
+];
+$("halls").innerHTML = hallSets.map(([k, n, note, art]) => `<div class="card"><h3><b>${k}</b>${n}</h3>${art}<small>${note}</small></div>`).join("");
+
+/* ================================================================ courtyards: 800 x 300 (same as the room scenes) */
+function talus(x, y, R, id) {
+  return `<defs><radialGradient id="${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".7" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient><clipPath id="${id}c"><circle cx="${x}" cy="${y}" r="${R}"/></clipPath></defs>
+  <circle cx="${x}" cy="${y}" r="${R + 8}" fill="#7fc8ff" opacity=".18"/><circle cx="${x}" cy="${y}" r="${R}" fill="url(#${id})" ${OL}/>
+  <g clip-path="url(#${id}c)"><path d="M${x - R * .7} ${y - R * .2} q${R * .3} ${-R * .4} ${R * .6} ${-R * .2} q${R * .2} ${R * .3} ${-R * .1} ${R * .5}Z" fill="#6f9a44"/><path d="M${x + R * .1} ${y + R * .3} q${R * .4} ${-R * .2} ${R * .6} ${R * .1} q${-R * .1} ${R * .4} ${-R * .5} ${R * .3}Z" fill="#8aa05a"/>
+  <path d="M${x - R} ${y} q${R} ${-R * .15} ${R * 2} 0" stroke="#fff" stroke-width="${R * .08}" opacity=".3" fill="none"/><circle cx="${x + R * .5}" cy="${y + R * .5}" r="${R}" fill="#000" opacity=".4"/></g>`;
+}
+function station(cx, cy, k, glow) {
+  let s = `<ellipse cx="${cx}" cy="${cy + 6}" rx="${150 * k}" ry="${30 * k}" fill="#3a3c58" ${OL}/><ellipse cx="${cx}" cy="${cy}" rx="${150 * k}" ry="${30 * k}" fill="#8d8aa0" ${OL}/><ellipse cx="${cx}" cy="${cy}" rx="${118 * k}" ry="${22 * k}" fill="#6c6f8f"/>`;
+  s += `<ellipse cx="${cx}" cy="${cy}" rx="${96 * k}" ry="${17 * k}" fill="none" stroke="#82cbd9" stroke-width="3" opacity=".9"/><ellipse cx="${cx}" cy="${cy}" rx="${60 * k}" ry="${10 * k}" fill="none" stroke="#bff0ff" stroke-width="2" stroke-dasharray="6 5"/>`;
+  if (glow) s += `<path d="M${cx - 90 * k} ${cy} L${cx - 40 * k} ${cy - 200} L${cx + 40 * k} ${cy - 200} L${cx + 90 * k} ${cy}Z" fill="#bff0ff" opacity=".10"/>`;
+  const pts = [...Array(8)].map((_, i) => { const a = i * Math.PI / 4 - Math.PI / 2; return [cx + 128 * k * Math.cos(a), cy + 24 * k * Math.sin(a)]; }).sort((a, b) => a[1] - b[1]);
+  for (const [x, y] of pts) s += `<path d="M${x - 7 * k} ${y} L${x - 4 * k} ${y - 48 * k} L${x} ${y - 62 * k} L${x + 4 * k} ${y - 48 * k} L${x + 7 * k} ${y}Z" fill="#82cbd9" ${OL}/><path d="M${x - 1} ${y - 50 * k} L${x} ${y - 60 * k}" stroke="#e8f8ff" stroke-width="2"/>`;
+  return s;
+}
+function yardB() {
+  const sk = U("ysk"), tl = U("tal");
+  let s = `<svg viewBox="0 0 800 300"><defs><linearGradient id="${sk}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1030"/><stop offset="1" stop-color="#3a3466"/></linearGradient></defs><rect width="800" height="300" fill="url(#${sk})"/>${stars(31, 60, 800, 170)}`;
+  s += talus(640, 70, 70, tl) + `<circle cx="150" cy="56" r="20" fill="#e88a3a" ${OL}/><ellipse cx="150" cy="56" rx="34" ry="6" fill="none" stroke="#e8c260" stroke-width="2.5"/>`;
+  // castle walls and towers ringing the yard
+  s += `<path d="M0 170 V120 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 V170Z" fill="#5d5b72" ${OL}/><path d="M640 170 V128 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 V170Z" fill="#5d5b72" ${OL}/>`;
+  s += `<rect x="20" y="70" width="44" height="100" fill="#6a6880" ${OL}/><path d="M14 72 L42 30 L70 72Z" fill="#3a3a5a" ${OL}/><path d="M42 30 V14 l14 5 l-14 5" fill="#c99a3c" stroke="#14111c" stroke-width="1"/><rect x="36" y="98" width="10" height="16" rx="5" fill="#ffd27a"/>`;
+  s += `<rect x="736" y="80" width="40" height="90" fill="#6a6880" ${OL}/><path d="M730 82 L756 44 L782 82Z" fill="#3a3a5a" ${OL}/><rect x="751" y="104" width="10" height="16" rx="5" fill="#ffd27a"/>`;
+  // flagstones and rock
+  s += `<path d="M0 170 Q400 150 800 170 V300 H0Z" fill="#a8a6bd" ${OL}/>`;
+  const r = rnd(8); for (let i = 0; i < 40; i++) { const x = r() * 800, y = 180 + r() * 110; s += `<ellipse cx="${x}" cy="${y}" rx="${14 + r() * 16}" ry="${5 + r() * 4}" fill="#8d8aa0" opacity=".55"/>`; }
+  // planters with the first green
+  for (const x of [130, 690]) s += `<rect x="${x - 26}" y="214" width="52" height="22" rx="3" fill="#7a5634" ${OL}/><path d="M${x - 16} 214 q4 -16 0 -22 M${x} 214 q-4 -18 2 -26 M${x + 14} 214 q4 -12 -2 -18" stroke="#6f9a44" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  s += station(400, 236, 1, true);
+  return s + `</svg>`;
+}
+function yardC() {
+  const sk = U("ysk");
+  let s = `<svg viewBox="0 0 800 300"><defs><linearGradient id="${sk}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a1240"/><stop offset=".6" stop-color="#3a2a5a"/><stop offset="1" stop-color="#6a3a5a"/></linearGradient></defs><rect width="800" height="300" fill="url(#${sk})"/>${stars(44, 70, 800, 200)}`;
+  // the comet's own tail streaming across the sky
+  s += `<path d="M820 30 Q500 60 -20 150 L-20 190 Q520 100 820 70Z" fill="#bfe4ff" opacity=".14"/><path d="M820 46 Q480 80 -20 170" stroke="#e8f6ff" stroke-width="2" opacity=".35" fill="none"/>`;
+  s += `<circle cx="120" cy="80" r="40" fill="#1f4f88" ${OL}/><path d="M96 74 q14 -12 30 -2 q-10 14 -30 2Z" fill="#6f9a44"/><circle cx="140" cy="96" r="40" fill="#000" opacity=".35"/>`;
+  // crater rim
+  s += `<path d="M0 200 L60 150 L110 170 L170 140 L230 176 L300 160 Q400 150 500 160 L570 176 L630 140 L690 166 L740 146 L800 180 V300 H0Z" fill="#6c6f8f" ${OL}/>`;
+  s += `<path d="M0 210 Q400 180 800 210 V300 H0Z" fill="#9a98b2" ${OL}/>`;
+  // rune circle with a floating crystal ring
+  s += `<ellipse cx="400" cy="246" rx="160" ry="32" fill="#4a4c6a" ${OL}/>`;
+  for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, x = 400 + 136 * Math.cos(a), y = 246 + 27 * Math.sin(a); s += `<path d="M${x - 4} ${y} h8 M${x} ${y - 3} v6" stroke="#bff0ff" stroke-width="2" opacity=".85"/>`; }
+  s += `<ellipse cx="400" cy="246" rx="110" ry="20" fill="none" stroke="#82cbd9" stroke-width="2"/><ellipse cx="400" cy="160" rx="96" ry="18" fill="none" stroke="#bff0ff" stroke-width="3" opacity=".7"/>`;
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, x = 400 + 96 * Math.cos(a), y = 160 + 18 * Math.sin(a); s += `<path d="M${x} ${y - 12} L${x + 6} ${y} L${x} ${y + 12} L${x - 6} ${y}Z" fill="#82cbd9" ${OL}/>`; }
+  s += `<path d="M330 246 L360 168 L440 168 L470 246Z" fill="#bff0ff" opacity=".1"/>`;
+  // lanterns on posts
+  for (const x of [190, 610]) s += `<path d="M${x} 250 V190" stroke="#2a2a38" stroke-width="4"/><circle cx="${x}" cy="186" r="22" fill="#ffd27a" opacity=".15"/><rect x="${x - 7}" y="176" width="14" height="18" rx="3" fill="#ffd27a" ${OL}/>`;
+  return s + `</svg>`;
+}
+const yardSets = [
+  ["A", "Today", "Night sky, a ringed planet and the moon, the crystal circle on pale rock.", `<img src="${BAKED}room-yard.png" alt="">`],
+  ["B", "Inside the walls", "Talus hangs big in the sky with the Nebrom sun beside it. Towers and crenellated walls ring the yard, flagstones, planters with the first green, and a raised round dais with eight crystal pillars and a soft beam.", yardB()],
+  ["C", "On the crater's rim", "Dusk colors with the comet's own tail streaming overhead, a crater rim of comet rock, a rune circle with a floating ring of crystals above it, and lanterns on posts.", yardC()],
+];
+$("yards").innerHTML = yardSets.map(([k, n, note, art]) => `<div class="card"><h3><b>${k}</b>${n}</h3>${art}<small>${note}</small></div>`).join("");
+
+/* ================================================================ the castle on the comet: 960 x 540 */
+function rockB(cx, cy, k) {
+  // the comet's rock: layered, with crystals under it
+  let s = `<path d="M${cx - 170 * k} ${cy} Q${cx - 130 * k} ${cy + 90 * k} ${cx - 20 * k} ${cy + 130 * k} Q${cx + 80 * k} ${cy + 110 * k} ${cx + 180 * k} ${cy - 4 * k} Q${cx} ${cy - 30 * k} ${cx - 170 * k} ${cy}Z" fill="#4a4660" ${OL}/>`;
+  s += `<path d="M${cx - 150 * k} ${cy + 20 * k} Q${cx - 60 * k} ${cy + 40 * k} ${cx + 160 * k} ${cy + 12 * k}" stroke="#2c2a3c" stroke-width="3" fill="none"/><path d="M${cx - 110 * k} ${cy + 64 * k} Q${cx} ${cy + 80 * k} ${cx + 110 * k} ${cy + 50 * k}" stroke="#2c2a3c" stroke-width="3" fill="none"/>`;
+  for (const [dx, dy, h] of [[-80, 92, 40], [-40, 112, 54], [10, 118, 46], [60, 100, 36], [-110, 70, 30]]) s += `<path d="M${cx + (dx - 8) * k} ${cy + dy * k} L${cx + dx * k} ${cy + (dy + h) * k} L${cx + (dx + 8) * k} ${cy + dy * k}Z" fill="#82cbd9" ${OL}/>`;
+  return s;
+}
+function castleB(cx, cy, k) {
+  const t = (x, y, w, h, roof) => `<rect x="${cx + x * k}" y="${cy + y * k}" width="${w * k}" height="${h * k}" fill="#6a6880" ${OL}/>` +
+    (roof ? `<path d="M${cx + (x - 5) * k} ${cy + y * k} L${cx + (x + w / 2) * k} ${cy + (y - h * .55) * k} L${cx + (x + w + 5) * k} ${cy + y * k}Z" fill="#3a3a6a" ${OL}/><path d="M${cx + (x + w / 2) * k} ${cy + (y - h * .55) * k} v${-16 * k} l${14 * k} ${5 * k} l${-14 * k} ${5 * k}" fill="#c99a3c" stroke="#14111c" stroke-width="1"/>`
+      : [...Array(Math.floor(w / 10))].map((_, i) => `<rect x="${cx + (x + i * 10 + 1) * k}" y="${cy + (y - 7) * k}" width="${6 * k}" height="${7 * k}" fill="#6a6880" ${OL}/>`).join(""));
+  const win = (x, y) => `<rect x="${cx + x * k}" y="${cy + y * k}" width="${6 * k}" height="${10 * k}" rx="${3 * k}" fill="#ffd27a"/>`;
+  let s = t(-140, -30, 280, 34) + t(-120, -70, 40, 74, true) + t(80, -64, 36, 68, true) + t(-40, -120, 54, 124, true) + t(-70, -56, 30, 60) + t(30, -50, 40, 54);
+  s += `<path d="M${cx - 16 * k} ${cy + 4 * k} V${cy - 18 * k} Q${cx - 2 * k} ${cy - 32 * k} ${cx + 12 * k} ${cy - 18 * k} V${cy + 4 * k}Z" fill="#2a2434" ${OL}/>`;
+  for (const [x, y] of [[-108, -50], [-96, -30], [-28, -100], [-6, -100], [-17, -74], [92, -44], [-60, -40], [40, -36], [56, -36], [-130, -16], [118, -16]]) s += win(x, y);
+  s += `<path d="M${cx - 40 * k} ${cy - 34 * k} L${cx - 10 * k} ${cy - 250 * k} L${cx + 14 * k} ${cy - 250 * k} L${cx + 40 * k} ${cy - 34 * k}Z" fill="#bff0ff" opacity=".08"/>`;
+  return s;
+}
+function cometB() {
+  const bg = U("cb"), tail = U("tl"), tl = U("tal");
+  let s = `<svg viewBox="0 0 960 540"><defs><radialGradient id="${bg}" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="#141a44"/><stop offset="1" stop-color="#05060f"/></radialGradient>
+    <linearGradient id="${tail}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#e8f6ff" stop-opacity=".7"/><stop offset=".4" stop-color="#9fd8ff" stop-opacity=".3"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/></linearGradient></defs>
+    <rect width="960" height="540" fill="url(#${bg})"/>${stars(13, 240)}`;
+  s += talus(840, 580, 260, tl);
+  s += `<path d="M330 300 Q160 320 -40 420 L-40 520 Q200 380 340 350Z" fill="url(#${tail})"/><path d="M340 280 Q180 270 -40 300 L-40 340 Q200 300 340 310Z" fill="url(#${tail})" opacity=".6"/>`;
+  const r = rnd(66); for (let i = 0; i < 40; i++) { const x = 330 - r() * 360, y = 300 + (330 - x) * (.2 + r() * .35) + (r() - .5) * 40; s += `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(r() * 2 + .6).toFixed(1)}" fill="#e8f6ff" opacity="${(r() * .8).toFixed(2)}"/>`; }
+  s += rockB(470, 300, 1.15) + castleB(470, 300, 1.15);
+  s += `<circle cx="300" cy="200" r="7" fill="#6c6f8f" ${OL}/><circle cx="640" cy="240" r="5" fill="#6c6f8f" ${OL}/>`;
+  return s + `</svg>`;
+}
+function cometC() {
+  const bg = U("cc"), glow = U("gw"), tail = U("tc");
+  let s = `<svg viewBox="0 0 960 540"><defs><radialGradient id="${bg}" cx=".5" cy=".5" r=".75"><stop offset="0" stop-color="#1d2a5a"/><stop offset="1" stop-color="#070816"/></radialGradient>
+    <radialGradient id="${glow}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff4c8" stop-opacity=".55"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${tail}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></linearGradient></defs>
+    <rect width="960" height="540" fill="url(#${bg})"/>${stars(91, 200)}`;
+  // a storybook comet: an icy nucleus with a long golden tail and rings of light
+  s += `<path d="M560 230 Q300 360 -40 560 L80 560 Q330 380 590 270Z" fill="url(#${tail})"/><path d="M540 250 Q340 420 120 560" stroke="#fff4c8" stroke-width="2" opacity=".4" fill="none"/>`;
+  s += `<circle cx="600" cy="230" r="190" fill="url(#${glow})"/>`;
+  for (const [rx, ry, o] of [[220, 50, .35], [260, 62, .2]]) s += `<ellipse cx="600" cy="250" rx="${rx}" ry="${ry}" fill="none" stroke="#ffe9a0" stroke-width="2" opacity="${o}" transform="rotate(-12 600 250)"/>`;
+  s += `<path d="M470 250 Q490 330 600 350 Q710 336 740 250 Q600 214 470 250Z" fill="#cfe4f2" ${OL}/><path d="M500 266 Q600 290 720 262 M520 300 Q600 316 700 296" stroke="#9ab8d0" stroke-width="3" fill="none"/>`;
+  // a gold-outlined castle silhouette
+  s += `<path d="M500 254 V196 h14 v-12 h14 v12 h16 V150 L560 128 L576 150 V200 h14 V112 L606 86 L622 112 V200 h16 V160 L654 140 L670 160 V200 h14 v-12 h14 v12 h12 V254Z" fill="#2a2c4a" stroke="#e8c260" stroke-width="3" stroke-linejoin="round"/>`;
+  for (const [x, y] of [[556, 168], [600, 130], [612, 130], [606, 160], [650, 174], [526, 214], [690, 214], [580, 220], [636, 220]]) s += `<rect x="${x}" y="${y}" width="6" height="10" rx="3" fill="#ffd27a"/>`;
+  s += `<path d="M606 86 V66 l16 6 l-16 6" fill="#e8c260"/>`;
+  const r = rnd(5); for (let i = 0; i < 6; i++) { const x = 380 + r() * 460, y = 120 + r() * 260; if (Math.hypot(x - 600, y - 240) < 150) continue; s += `<path d="M${x} ${y} l${8 + r() * 10} ${-4} l${4} ${8} l${-12} ${5}Z" fill="#6c6f8f" ${OL}/>`; }
+  return s + `</svg>`;
+}
+const cometSets = [
+  ["A", "Today", "The opening's comet painting: a small castle on a dark rock with a pale streak.", `<img src="${BAKED}wi-6.png" alt="">`],
+  ["B", "Castle on the rock", "A bigger, richer castle: a tall keep and towers with blue roofs and gold flags, crenellated walls, lit windows and the Teleportation Station's beam rising from the courtyard. The rock is layered with blue crystals under it, the tail streams off as glowing dust, and Talus rises below.", cometB()],
+  ["C", "Storybook comet", "An icy comet nucleus with a long golden tail and rings of light, the castle as a gold-outlined silhouette with lit windows, small rocks drifting by. Simpler and more iconic; works as a title card or map icon.", cometC()],
+];
+$("comets").innerHTML = cometSets.map(([k, n, note, art]) => `<div class="card"><h3><b>${k}</b>${n}</h3>${art}<small>${note}</small></div>`).join("");
+</script></body></html>
