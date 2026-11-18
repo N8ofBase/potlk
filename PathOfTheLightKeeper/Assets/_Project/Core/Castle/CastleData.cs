@@ -16,7 +16,7 @@ namespace LightKeeper.Core.Castle
         public bool HasCost => Cost.Count > 0;
     }
     public sealed class SectionInfo { public string Key, Name, Who, Talk, Text; public List<KeyValuePair<string, int>> Cost = new List<KeyValuePair<string, int>>(); }
-    public sealed class RecipeInfo { public string Id, Name, Effect; public bool Cecil; public List<KeyValuePair<string, int>> Needs = new List<KeyValuePair<string, int>>(); }
+    public sealed class RecipeInfo { public string Id, Name, Effect; public bool Cecil; public int Level = 1; public List<KeyValuePair<string, int>> Needs = new List<KeyValuePair<string, int>>(); }
     public sealed class CorridorInfo { public string Name, Who, Text; }
     /// <summary>A room upgrade (FARM_UPGRADES): the level it reaches, its cost, what it needs first ("farluck") and what it does.</summary>
     /// <summary>A layer of the Scrap Yard dig-down (DIG_LAYERS).</summary>
@@ -25,6 +25,9 @@ namespace LightKeeper.Core.Castle
     public sealed class DigTool { public string Id, Name, Text; public int Level; }
     /// <summary>A salvage set (SALVAGE_SETS): 3 pieces restore it for its reward.</summary>
     public sealed class SalvageSet { public string Id, Name; public int Coins, Shards; public List<KeyValuePair<string, int>> Mats = new List<KeyValuePair<string, int>>(); }
+    /// <summary>What cooking is like at a Kitchen level (COOK_LEVELS): ingredients to chop, simmer seconds, pots, whether
+    /// the green band narrows, spices to season with, and how much higher each quality's total is.</summary>
+    public sealed class CookLevel { public int Chop, Pots = 1, Season, Harder; public double Simmer; public bool Narrow; }
     public sealed class UpgradeInfo { public int Level; public string Needs, Text; public List<KeyValuePair<string, int>> Cost = new List<KeyValuePair<string, int>>(); }
     public sealed class GearInfo
     {
@@ -60,6 +63,11 @@ namespace LightKeeper.Core.Castle
         public List<int> FarmCellLevels = new List<int>();
         public List<UpgradeInfo> FarmUpgrades = new List<UpgradeInfo>();
         public List<UpgradeInfo> ScrapUpgrades = new List<UpgradeInfo>();
+        public List<UpgradeInfo> KitchenUpgrades = new List<UpgradeInfo>();
+        /// <summary>COOK_LEVELS for Kitchen levels 1, 2 and 3.</summary>
+        public List<CookLevel> CookLevels = new List<CookLevel>();
+        public List<string> Spices = new List<string>();
+        public double ChopMs = 1500, SpiceShowMs = 3000, SpiceWaitMs = 12000;
         /// <summary>DIG_POOL: digs for a dig-down run, by Scrap Yard level.</summary>
         public List<int> DigPool = new List<int>();
         public List<DigLayer> DigLayers = new List<DigLayer>();
@@ -109,7 +117,15 @@ namespace LightKeeper.Core.Castle
                 Section = B(r, "section"), Cost = Counts(r, "cost"),
             }).ToList();
             d.Sections = D(root["sections"]).Select(kv => { var s = D(kv.Value); return new SectionInfo { Key = kv.Key, Name = S(s, "name"), Who = S(s, "who"), Talk = S(s, "talk"), Text = S(s, "text"), Cost = Counts(s, "cost") }; }).ToList();
-            d.Recipes = L(root["recipes"]).Select(D).Select(r => new RecipeInfo { Id = S(r, "id"), Name = S(r, "name"), Effect = S(r, "effect"), Cecil = B(r, "cecil"), Needs = Counts(r, "needs") }).ToList();
+            d.Recipes = L(root["recipes"]).Select(D).Select(r => new RecipeInfo { Id = S(r, "id"), Name = S(r, "name"), Effect = S(r, "effect"), Cecil = B(r, "cecil"), Level = Math.Max(1, I(r, "level")), Needs = Counts(r, "needs") }).ToList();
+            if (root.TryGetValue("kitchen", out var ko))
+            {
+                var kc = D(ko);
+                d.KitchenUpgrades = L(kc["upgrades"]).Select(D).Select(u => new UpgradeInfo { Level = I(u, "level"), Needs = S(u, "needs"), Text = S(u, "text"), Cost = Counts(u, "cost") }).ToList();
+                d.CookLevels = L(kc["levels"]).Select(D).Select(l => new CookLevel { Chop = I(l, "chop"), Pots = I(l, "pots"), Season = I(l, "season"), Harder = I(l, "harder"), Simmer = (double)l["simmer"], Narrow = B(l, "narrow") }).ToList();
+                d.Spices = L(kc["spices"]).Cast<string>().ToList();
+                d.ChopMs = (double)kc["chopMs"]; d.SpiceShowMs = (double)kc["spiceShowMs"]; d.SpiceWaitMs = (double)kc["spiceWaitMs"];
+            }
             d.HallOrder = L(root["hallOrder"]).Cast<string>().ToList();
             if (root.TryGetValue("cookSeconds", out var cs) && cs is double secs) d.CookSeconds = secs;
             foreach (var kv in D(root["gameNames"])) d.GameNames[kv.Key] = (string)kv.Value;

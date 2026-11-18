@@ -122,6 +122,21 @@ namespace LightKeeper.EditorTools
                 Shot("10-cook");
                 for (int f = 0; f < 2000 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; hub.StepCook(1 / 60f); }
                 hub.StepCook(1 / 60f); Shot("11-cooked");
+                // Kitchen level 3: Hearty Comet Stew (chop, two pots, season)
+                S.SetLevel("kitchen", 3); S.tier = 3; foreach (var k in new[] { "quobulb", "snarproot", "halowart" }) S.SetCrop(k, 1); S.SetCrop("charbean", 2);
+                hub.ShowKitchen(); Shot("11a-kitchen-levels");
+                hub.StartCook(hub.Data.Recipe("stew"));
+                for (int f = 0; f < 200; f++) { if (hub.Cook.ChopX > 48 && hub.Cook.ChopX < 52) hub.ChopNow(); hub.StepCook(1 / 60f); }
+                Shot("11b-cook-chop");
+                for (int f = 0; f < 2400 && hub.Cook.Stage != LightKeeper.Core.Castle.CookGame.Simmering; f++) hub.StepCook(1 / 60f);
+                for (int f = 0; f < 600; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; hub.Cook.Holding2 = hub.Cook.Heat2 < hub.Cook.ZoneCenter2; hub.StepCook(1 / 60f); }
+                Shot("11c-cook-two-pots");
+                for (int f = 0; f < 4000 && hub.Cook.Stage == LightKeeper.Core.Castle.CookGame.Simmering; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; hub.Cook.Holding2 = hub.Cook.Heat2 < hub.Cook.ZoneCenter2; if (hub.Cook.CueOn) hub.StirNow(); hub.StepCook(1 / 60f); }
+                for (int f = 0; f < 60; f++) hub.StepCook(1 / 60f);
+                Shot("11d-cook-season");
+                for (int f = 0; f < 1200 && !hub.Cook.Done; f++) { if (!hub.Cook.CallingSpices(hub.CookClock) && f % 20 == 0 && hub.Cook.Got < hub.Cook.Seq.Count) hub.SpiceNow(hub.Data.Spices.IndexOf(hub.Cook.Seq[hub.Cook.Got])); hub.StepCook(1 / 60f); }
+                hub.StepCook(1 / 60f); Shot("11e-stew-done");
+                S.SetLevel("kitchen", 1); S.tier = 1;
                 hub.ShowRoom("barracks"); Shot("12-barracks");
                 hub.ShowCourtyard(); Shot("13-courtyard");
                 S.AddM("stone", 5); S.AddM("wood", 3); S.AddM("taroil", 2);

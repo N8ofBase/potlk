@@ -337,7 +337,7 @@ namespace LightKeeper.Game.Castle
             Clear("kitchen"); RoomId = "kitchen"; Cook = null;
             GameShell("kitchen", "Cook a dish");
             var have = string.Join(", ", S.crops.Where(c => c.n > 0).Select(c => $"{Data.Crop(c.k).Name} {c.n}"));
-            Words(main, $"You have: {(have.Length > 0 ? have : "no crops yet")}. Pick a recipe.", 15, Soft);
+            Words(main, $"Kitchen level <b>{S.Level("kitchen")}</b>. You have: {(have.Length > 0 ? have : "no crops yet")}. Pick a recipe.", 15, Soft);
             var grid = Row(main, 1020, 8);
             foreach (var r in Data.Recipes)
             {
@@ -363,17 +363,27 @@ namespace LightKeeper.Game.Castle
                     var chip = Ui.HBox(needs, 4, new RectOffset(0, 0, 0, 0)); IconImage(chip, n.Key, 20);
                     Ui.Label(chip, $"{n.Value} {Data.Crop(n.Key).Name}", 13, S.Crop(n.Key) >= n.Value ? Ink : Ember).horizontalOverflow = HorizontalWrapMode.Overflow;
                 }
-                Ui.Label(card, r.Effect, 13, Soft);
+                Ui.Label(card, (r.Level > S.Level("kitchen") ? $"Needs Kitchen level {r.Level}. " : "") + r.Effect, 13, Soft);
                 var recipe = r;
                 var btn = card.gameObject.AddComponent<Button>(); btn.targetGraphic = bg; btn.interactable = can;
                 btn.onClick.AddListener(() => StartCook(recipe));
                 if (!can) card.gameObject.AddComponent<CanvasGroup>().alpha = .45f;
             }
             if (!Data.Recipes.Any(Rules.CanCook)) Words(main, "Nothing to cook yet. Grow some crops on the Farm first.", 15, Soft);
+            if (Rules.KitchenUpLabel is string up) Btn(Row(main), up, () =>
+            {
+                bool bought = Rules.UpgradeKitchen(out var said); Keep();
+                ShowKitchen(); if (bought) RefreshSide();
+                Words(main, said, 16, Ink);
+            });
         }
 
         public void StirNow() => Cook?.Stir(cookClock);
-        RectTransform heatZone, heatMarker; Text cueText, statText; double cookClock; bool cookShown;
+        public void ChopNow() => Cook?.Chop(cookClock);
+        public void SpiceNow(int i) => Cook?.Spice(i, cookClock);
+        public double CookClock => cookClock;
+        RectTransform[] heatZones, heatMarkers; RectTransform chopItem; Image chopIcon;
+        GameObject chopStage, simmerStage, seasonStage; Text cueText, statText, howText, spiceText; double cookClock; bool cookShown;
 
         public void StartCook(RecipeInfo r)
         {
@@ -382,20 +392,48 @@ namespace LightKeeper.Game.Castle
             Cook = new CookGame(Rules, Dice, r, cookClock); Keep();
             Clear("kitchen"); RoomId = "kitchen"; cookShown = false;
             GameShell("kitchen", r.Name);
-            Words(main, "Hold <b>Bellows</b> (or the space bar) to raise the heat, let go to cool. Keep the marker in the green band. When Bruxanna shouts <b>Stir!</b>, click Stir quickly.", 15, Soft);
-            var holder = Ui.Box(main, "Heat holder"); Ui.Size(holder, 1000, 58);
-            var heat = Ui.Raw(holder, "Heat", HeatGradient()); Ui.Pin(heat.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(1000, 54)); heat.rectTransform.pivot = new Vector2(0, 1);
-            heat.gameObject.AddComponent<RectMask2D>(); Ui.Outline(heat.rectTransform, 1, Line);
-            heatZone = Ui.Box(heat.rectTransform, "Zone", new Color(.56f, .76f, .45f, .3f)); heatZone.anchorMin = new Vector2(0, 0); heatZone.anchorMax = new Vector2(0, 1); heatZone.pivot = new Vector2(0, .5f);
-            Ui.Outline(heatZone, 2, Leaf);
-            heatMarker = Ui.Box(heat.rectTransform, "Marker", Ink); heatMarker.anchorMin = new Vector2(0, 0); heatMarker.anchorMax = new Vector2(0, 1); heatMarker.pivot = new Vector2(.5f, .5f); heatMarker.sizeDelta = new Vector2(6, 8);
-            cueText = Ui.Label(main, "", 22, Comet, FontStyle.Bold); Ui.Size(cueText, -1, 34);
-            var row = Row(main);
-            var bellows = Btn(row, "Bellows", null, true);
-            var tr = bellows.gameObject.AddComponent<EventTrigger>();
-            void On(EventTriggerType t, bool v) { var e = new EventTrigger.Entry { eventID = t }; e.callback.AddListener(_ => { if (Cook != null) Cook.Holding = v; }); tr.triggers.Add(e); }
-            On(EventTriggerType.PointerDown, true); On(EventTriggerType.PointerUp, false); On(EventTriggerType.PointerExit, false);
+            howText = Words(main, "", 15, Soft);
+            float W = 1000;
+
+            // Chop: ingredients slide across; the knife's band is 40% to 60%
+            var chop = Ui.VBox(main, 8, new RectOffset(0, 0, 0, 0)); chopStage = chop.gameObject;
+            var board = Ui.Box(chop, "Board", Ui.Hex("#5a3e26")); Ui.Size(board, W, 54); board.gameObject.AddComponent<RectMask2D>(); Ui.Outline(board, 1, Line);
+            var knife = Ui.Box(board, "Knife", new Color(.91f, .76f, .38f, .25f)); knife.anchorMin = new Vector2(.4f, 0); knife.anchorMax = new Vector2(.6f, 1); knife.offsetMin = knife.offsetMax = Vector2.zero; Ui.Outline(knife, 2, Comet);
+            chopItem = Ui.Box(board, "Ingredient"); chopItem.anchorMin = chopItem.anchorMax = new Vector2(0, .5f); chopItem.sizeDelta = new Vector2(40, 40);
+            chopIcon = IconImage(chopItem, r.Needs[0].Key, 36); var ir = chopIcon.rectTransform; ir.anchorMin = ir.anchorMax = new Vector2(.5f, .5f); ir.anchoredPosition = Vector2.zero; ir.sizeDelta = Vector2.one * 36;
+            Btn(Row(chop), "Chop", ChopNow, true);
+
+            // Simmer: one or two pots
+            var sim = Ui.VBox(main, 8, new RectOffset(0, 0, 0, 0)); simmerStage = sim.gameObject;
+            int pots = Cook.Lv.Pots; heatZones = new RectTransform[pots]; heatMarkers = new RectTransform[pots];
+            for (int p = 0; p < pots; p++)
+            {
+                var holder = Ui.Box(sim, "Heat holder " + p); Ui.Size(holder, W, 58);
+                var heat = Ui.Raw(holder, "Heat", HeatGradient()); Ui.Pin(heat.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(W, 54)); heat.rectTransform.pivot = new Vector2(0, 1);
+                heat.gameObject.AddComponent<RectMask2D>(); Ui.Outline(heat.rectTransform, 1, Line);
+                var zone = Ui.Box(heat.rectTransform, "Zone", new Color(.56f, .76f, .45f, .3f)); zone.anchorMin = new Vector2(0, 0); zone.anchorMax = new Vector2(0, 1); zone.pivot = new Vector2(0, .5f);
+                Ui.Outline(zone, 2, Leaf);
+                var mk = Ui.Box(heat.rectTransform, "Marker", Ink); mk.anchorMin = new Vector2(0, 0); mk.anchorMax = new Vector2(0, 1); mk.pivot = new Vector2(.5f, .5f); mk.sizeDelta = new Vector2(6, 8);
+                heatZones[p] = zone; heatMarkers[p] = mk;
+            }
+            cueText = Ui.Label(sim, "", 22, Comet, FontStyle.Bold); Ui.Size(cueText, -1, 34);
+            var row = Row(sim);
+            for (int p = 0; p < pots; p++)
+            {
+                int pot = p;
+                var bellows = Btn(row, pots == 2 ? $"Bellows {p + 1} ({(p == 0 ? "F" : "J")})" : "Bellows", null, true);
+                var tr = bellows.gameObject.AddComponent<EventTrigger>();
+                void On(EventTriggerType t, bool v) { var e = new EventTrigger.Entry { eventID = t }; e.callback.AddListener(_ => { if (Cook == null) return; if (pot == 0) Cook.Holding = v; else Cook.Holding2 = v; }); tr.triggers.Add(e); }
+                On(EventTriggerType.PointerDown, true); On(EventTriggerType.PointerUp, false); On(EventTriggerType.PointerExit, false);
+            }
             Btn(row, "Stir", StirNow);
+
+            // Season: Bruxanna calls the spices, then you tap them back
+            var sea = Ui.VBox(main, 8, new RectOffset(0, 0, 0, 0)); seasonStage = sea.gameObject;
+            spiceText = Ui.Label(sea, "", 22, Comet, FontStyle.Bold); Ui.Size(spiceText, -1, 34);
+            var spices = Row(sea);
+            for (int i = 0; i < Data.Spices.Count; i++) { int k = i; Btn(spices, Data.Spices[i], () => SpiceNow(k)); }
+
             statText = Words(main, "", 16, Soft);
             DrawCook();
         }
@@ -412,12 +450,35 @@ namespace LightKeeper.Game.Castle
 
         void DrawCook()
         {
-            if (Cook == null || heatZone == null) return;
-            float W = 1000;
-            heatZone.anchoredPosition = new Vector2((float)(Cook.ZoneCenter - CookGame.ZoneWidth / 2) / 100 * W, 0); heatZone.sizeDelta = new Vector2((float)CookGame.ZoneWidth / 100 * W, 0);
-            heatMarker.anchoredPosition = new Vector2((float)Cook.Heat / 100 * W, 0);
-            cueText.text = Cook.Cue;
-            statText.text = $"Time: <b>{Cook.SecondsLeft:0.0}</b>s     In the green: <b>{Cook.Pct}</b>%     Stirs: <b>{Cook.Stirs}</b>";
+            if (Cook == null || heatZones == null) return;
+            float W = 1000; var c = Cook;
+            chopStage.SetActive(c.Stage == CookGame.Chopping); simmerStage.SetActive(c.Stage == CookGame.Simmering); seasonStage.SetActive(c.Stage == CookGame.Seasoning);
+            if (c.Stage == CookGame.Chopping)
+            {
+                howText.text = "Click <b>Chop</b> (or Space) as each ingredient slides under the knife.";
+                chopItem.anchoredPosition = new Vector2((float)c.ChopX / 100 * W, 0);
+                chopIcon.sprite = Icon(c.Recipe.Needs[c.ChopIndex % c.Recipe.Needs.Count].Key); chopIcon.color = c.Chopped(c.ChopIndex) ? new Color(1, 1, 1, .3f) : Color.white;
+                statText.text = $"Chopped: <b>{c.ChopHits}</b> of {c.Lv.Chop}";
+            }
+            else if (c.Stage == CookGame.Simmering)
+            {
+                howText.text = c.Lv.Pots == 2 ? "Two pots! Hold <b>Bellows 1</b> (or F) and <b>Bellows 2</b> (or J) to keep both markers in their green bands. Click Stir when Bruxanna calls."
+                    : "Hold <b>Bellows</b> (or the space bar) to raise the heat, let go to cool. Keep the marker in the green band" + (c.Lv.Narrow ? " (it narrows near the end)" : "") + ". When Bruxanna shouts <b>Stir!</b>, click Stir quickly.";
+                for (int p = 0; p < heatZones.Length; p++)
+                {
+                    double zc = p == 0 ? c.ZoneCenter : c.ZoneCenter2, heat = p == 0 ? c.Heat : c.Heat2;
+                    heatZones[p].anchoredPosition = new Vector2((float)(zc - c.ZoneWidth / 2) / 100 * W, 0); heatZones[p].sizeDelta = new Vector2((float)c.ZoneWidth / 100 * W, 0);
+                    heatMarkers[p].anchoredPosition = new Vector2((float)heat / 100 * W, 0);
+                }
+                cueText.text = c.Cue;
+                statText.text = $"Time: <b>{c.SecondsLeft:0.0}</b>s     In the green: <b>{c.Pct}</b>%     Stirs: <b>{c.Stirs}</b>";
+            }
+            else
+            {
+                howText.text = "Bruxanna calls out the spices. Then click them back in the same order.";
+                spiceText.text = c.CallingSpices(cookClock) ? "Bruxanna calls: " + string.Join(", ", c.Seq) : "Your turn! Click the spices in order.";
+                statText.text = $"Spices: <b>{c.Got}</b> of {c.Lv.Season}";
+            }
         }
 
         /// <summary>One frame of cooking (from Update; tests and screenshots call it with their own time).</summary>
@@ -425,13 +486,23 @@ namespace LightKeeper.Game.Castle
         {
             if (Cook == null || cookShown) return;
             var kb = Keyboard.current;
-            if (kb != null && !Box.IsOpen) { if (kb.spaceKey.wasPressedThisFrame) Cook.Holding = true; if (kb.spaceKey.wasReleasedThisFrame) Cook.Holding = false; }
+            if (kb != null && !Box.IsOpen)
+            {
+                if (Cook.Stage == CookGame.Chopping && kb.spaceKey.wasPressedThisFrame) ChopNow();
+                if (Cook.Lv.Pots == 2)
+                {
+                    if (kb.fKey.wasPressedThisFrame) Cook.Holding = true; if (kb.fKey.wasReleasedThisFrame) Cook.Holding = false;
+                    if (kb.jKey.wasPressedThisFrame) Cook.Holding2 = true; if (kb.jKey.wasReleasedThisFrame) Cook.Holding2 = false;
+                }
+                else if (Cook.Stage == CookGame.Simmering) { if (kb.spaceKey.wasPressedThisFrame) Cook.Holding = true; if (kb.spaceKey.wasReleasedThisFrame) Cook.Holding = false; }
+            }
             cookClock += (dt < 0 ? Time.deltaTime : dt) * 1000;
             bool done = Cook.Step(cookClock);
             DrawCook();
             if (done)
             {
                 cookShown = true; Keep();
+                chopStage.SetActive(false); simmerStage.SetActive(false); seasonStage.SetActive(false); howText.text = "";
                 ResultLine(Cook.Result, ShowKitchen, "Cook another");
                 RefreshSide();
             }

@@ -81,12 +81,28 @@ namespace LightKeeper.PlayModeTests
                 Assert.AreEqual(0, hub.S.Crop("gorgrain"), "the Gorgrain goes in the pot");
                 for (int f = 0; f < 2400 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; if (hub.Cook.CueOn) hub.StirNow(); hub.StepCook(1 / 60f); if (f % 60 == 0) yield return null; }
                 Assert.IsTrue(hub.Cook.Done, "30 seconds at the hearth");
+                var porridge = hub.Cook.Result.Text;
+
+                // Kitchen level 2: a Jeewa Tart in stages (chop, simmer, season)
+                hub.S.SetLevel("kitchen", 2); hub.S.SetCrop("jeewa", 2); hub.S.SetCrop("gorgrain", 1);
+                hub.StartCook(hub.Data.Recipe("tart"));
+                Assert.AreEqual(LightKeeper.Core.Castle.CookGame.Chopping, hub.Cook.Stage, "a level 2 dish starts at the chopping board");
+                for (int f = 0; f < 4000 && !hub.Cook.Done; f++)
+                {
+                    var c = hub.Cook;
+                    if (c.Stage == LightKeeper.Core.Castle.CookGame.Chopping && c.ChopX > 47 && c.ChopX < 53 && !c.Chopped(c.ChopIndex)) hub.ChopNow();
+                    c.Holding = c.Heat < c.ZoneCenter; if (c.CueOn) hub.StirNow();
+                    if (c.Stage == LightKeeper.Core.Castle.CookGame.Seasoning && !c.CallingSpices(hub.CookClock) && f % 10 == 0 && c.Got < c.Seq.Count) hub.SpiceNow(hub.Data.Spices.IndexOf(c.Seq[c.Got]));
+                    hub.StepCook(1 / 60f); if (f % 120 == 0) yield return null;
+                }
+                Assert.IsTrue(hub.Cook.Done, "chopped, simmered and seasoned");
+                Assert.AreEqual(6, hub.Cook.ChopHits, "every ingredient chopped"); Assert.AreEqual(4, hub.Cook.Got, "every spice in order");
                 yield return null;
 
                 var saved = GameSave.Load();
                 Assert.AreEqual(2, saved.castle.day);
                 CollectionAssert.IsSubsetOf(new[] { "farm", "kitchen" }, saved.castle.built);
-                Debug.Log($"[CastleTest] dig down: {hub.Down.Message} | cook: {hub.Cook.Result.Text} | dishes {string.Join(", ", saved.castle.dishes)}");
+                Debug.Log($"[CastleTest] dig down: {hub.Down.Message} | cook: {porridge} | tart: {hub.Cook.Result.Text} | dishes {string.Join(", ", saved.castle.dishes)}");
 
                 hub.ShowCourtyard(); yield return null;
                 hub.ShowRoom("barracks"); yield return null;

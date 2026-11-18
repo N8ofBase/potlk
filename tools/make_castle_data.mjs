@@ -84,7 +84,7 @@ const harness = new Function(...Object.keys(env), `
   function showHub() {} function showRoom() {}
   ${fnAt('rest')}
   ${games}
-  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, COOK_SECONDS, FARM_LAYOUT, FARM_UPGRADES, SCRAP_UPGRADES, DIG_POOL, DIG_LAYERS, DIG_TOOLS, SALVAGE_SETS, get digNow() { return digNow; }, known, dig, farm, kitchen, rest };
+  return { get S() { return S; }, set S(v) { S = v; }, FORGE, START, COLORS, CROP, MATS, TIERS, PERKS, ROOMS, SECTIONS, HALL_ORDER, GAME_NAME, CORRIDORS, RECIPES, COOK_SECONDS, FARM_LAYOUT, FARM_UPGRADES, SCRAP_UPGRADES, KITCHEN_UPGRADES, COOK_LEVELS, SPICES, CHOP_MS, SPICE_SHOW_MS, SPICE_WAIT_MS, get cookNow() { return cookNow; }, DIG_POOL, DIG_LAYERS, DIG_TOOLS, SALVAGE_SETS, get digNow() { return digNow; }, known, dig, farm, kitchen, rest };
 `)(...Object.values(env));
 
 // ---------------------------------------------------------------- 1. the data
@@ -101,6 +101,7 @@ const data = {
   sections: H.SECTIONS,
   recipes: H.RECIPES,
   cookSeconds: H.COOK_SECONDS,
+  kitchen: { upgrades: H.KITCHEN_UPGRADES, levels: H.COOK_LEVELS.slice(1), spices: H.SPICES, chopMs: H.CHOP_MS, spiceShowMs: H.SPICE_SHOW_MS, spiceWaitMs: H.SPICE_WAIT_MS },
   scrap: { upgrades: H.SCRAP_UPGRADES, pool: H.DIG_POOL, layers: H.DIG_LAYERS, tools: H.DIG_TOOLS, salvage: H.SALVAGE_SETS },
   hallOrder: H.HALL_ORDER,
   gameNames: H.GAME_NAME,
@@ -209,20 +210,32 @@ function cookOnce(pr, recipe) {
   const btn = $('#view').querySelectorAll('[data-r]').find(b => b.dataset.r === recipe);
   const start = clock;
   click(btn);
-  const skill = pr(), react = 3 + Math.floor(pr() * 70), lazy = pr() * .6, wobble = 10 + pr() * 60;
-  let hold = '', stirFrames = [], f = 0;
+  const pots = H.COOK_LEVELS[H.RECIPES.find(r => r.id === recipe).level || 1].pots;
+  const skill = pr(), react = 3 + Math.floor(pr() * 70), lazy = pr() * .6, wobble = 10 + pr() * 60, memory = pr();
+  let hold = '', hold2 = '', stirFrames = [], chopFrames = [], spiceTaps = [], f = 0, chopK = -1;
   const pct = s => parseFloat(s);
+  const holdFor = n => { const heat = pct($('#mk' + n).style.left || '20'), zl = pct($('#zone' + n).style.left || '39'), zw = pct($('#zone' + n).style.width || '22'); return heat < zl + zw / 2 + (skill - .5) * 30 + (pr() - .5) * wobble; };
   while (frames.length) {
     clock += 16;
-    const heat = pct($('#mk').style.left || '20'), zl = pct($('#zone').style.left || '39'), zc = zl + 11;
-    const h = heat < zc + (skill - .5) * 30 + (pr() - .5) * wobble;
-    fire($('#bellows'), h ? 'pointerdown' : 'pointerup');
-    hold += h ? '1' : '0';
-    if ($('#cue').innerHTML === '<b>Stir!</b>' && pr() < (1 - lazy) / react * 3) { click($('#stir')); stirFrames.push(f); }
+    const stage = H.cookNow.stage;
+    const h = stage === 'simmer' && holdFor(''), h2 = stage === 'simmer' && pots === 2 && holdFor('2');
+    fire($('#bellows'), h ? 'pointerdown' : 'pointerup'); fire($('#bellows2'), h2 ? 'pointerdown' : 'pointerup');
+    hold += h ? '1' : '0'; hold2 += h2 ? '1' : '0';
+    if (stage === 'simmer' && $('#cue').innerHTML === '<b>Stir!</b>' && pr() < (1 - lazy) / react * 3) { click($('#stir')); stirFrames.push(f); }
+    if (stage === 'chop') { // tap once per ingredient, near the knife if skilled; now and then a wild tap
+      const x = pct($('#chopItem').style.left || '0'), k = Math.floor((clock - start) / H.CHOP_MS);
+      if ((k !== chopK && x >= 38 + (1 - skill) * 10 && pr() < .2 + skill * .3) || pr() < .004) { click($('#chop')); chopFrames.push(f); chopK = k; }
+    }
+    if (stage === 'season' && $('#spiceCall').innerHTML.startsWith('Your') && pr() < .08) {
+      const want = H.SPICES.indexOf(H.cookNow.seq[H.cookNow.got]), i = pr() < .55 + memory * .45 ? want : Math.floor(pr() * 4);
+      const sb = $('#view').querySelectorAll('[data-sp]').find(b => +b.dataset.sp === i); click(sb); spiceTaps.push([f, i]);
+    }
     const cb = frames.shift(); cb(clock); f++;
   }
-  return { game: 'cook', recipe, start, hold, stirFrames, out: said(), after: snap() };
+  return { game: 'cook', recipe, start, hold, hold2, stirFrames, chopFrames, spiceTaps, out: said(), after: snap() };
 }
+// The Kitchen's upgrade button.
+function kitchenUpOnce() { H.kitchen(); click($('#upBtn')); return { game: 'kitchenUp', out: said(), after: snap() }; }
 
 const walks = [];
 for (let w = 0; w < 80; w++) {
@@ -233,22 +246,23 @@ for (let w = 0; w < 80; w++) {
   if (w % 3 === 0) S.warm = { shnee: true, faux: true };
   S.seeds = { gorgrain: 4 + w % 3, charbean: 3 }; if (S.tier >= 1) { S.seeds.jeewa = 3; S.seeds.pinclover = 1; } if (S.tier >= 2) S.seeds.meloon = 2;
   if (w % 5 === 2) S.buckets = 1;
-  S.crops = { gorgrain: w % 4 + 1, charbean: w % 5 }; if (S.tier >= 1) { S.crops.jeewa = 2; S.crops.pinclover = 1; } if (S.tier >= 2) S.crops.meloon = 1 + w % 2;
+  S.crops = { gorgrain: w % 4 + 1, charbean: w % 5 }; if (S.tier >= 1) { S.crops.jeewa = 2; S.crops.pinclover = 1; } if (S.tier >= 2) { S.crops.meloon = 1 + w % 2; S.crops.pinclover = 2; } if (S.tier >= 3) Object.assign(S.crops, { quobulb: 2, snarproot: 2, halowart: 2, charbean: 4 });
   S.recipes = w % 2 ? ['soup'] : [];
   if (w % 7 === 3) S.met.firstMeal = true;
-  S.levels = { farm: 1 + w % 3, scrap: 1 + (w >> 1) % 4 }; if (w % 9 === 4) S.salvage = { gear: 2, map: 1 }; S.farluckDone = w % 2 === 0; if (w % 4 === 1) S.mats = { stone: 14, wood: 10, taroil: 5 };
+  S.levels = { farm: 1 + w % 3, scrap: 1 + (w >> 1) % 4, kitchen: 1 + (w >> 2) % 3 }; if (w % 9 === 4) S.salvage = { gear: 2, map: 1 }; S.farluckDone = w % 2 === 0; if (w % 4 === 1) S.mats = { stone: 14, wood: 10, taroil: 5 };
   H.S = S;
   const setup = { tier: S.tier, day: S.day, warm: Object.keys(S.warm), seeds: { ...S.seeds }, crops: { ...S.crops }, recipes: [...S.recipes], firstMeal: !!S.met.firstMeal, levels: { ...S.levels }, salvage: { ...S.salvage }, farluckDone: S.farluckDone, mats: { ...S.mats }, buckets: S.buckets };
   const games = [];
   const plays = 2 + Math.floor(pr() * 3);
   for (let p = 0; p < plays; p++) {
     const k = pr();
-    if (k < .1 && H.SCRAP_UPGRADES.some(u => u.level === (H.S.levels.scrap || 1) + 1)) games.push(scrapUpOnce());
+    if (k > .94 && H.KITCHEN_UPGRADES.some(u => u.level === (H.S.levels.kitchen || 1) + 1)) games.push(kitchenUpOnce());
+    else if (k < .1 && H.SCRAP_UPGRADES.some(u => u.level === (H.S.levels.scrap || 1) + 1)) games.push(scrapUpOnce());
     else if (k < .4) games.push((H.S.levels.scrap || 1) >= 2 ? digDownOnce(pr) : digOnce(pr, pr() < .7));
     else if (k < .75) games.push(farmSession(pr));
     else {
-      const can = H.RECIPES.filter(r => (!r.cecil || (H.S.recipes || []).includes(r.id)) && Object.keys(r.needs).every(H.known) && Object.entries(r.needs).every(([c, v]) => (H.S.crops[c] || 0) >= v));
-      if (can.length) games.push(cookOnce(pr, can[Math.floor(pr() * can.length)].id)); else games.push((H.S.levels.scrap || 1) >= 2 ? digDownOnce(pr) : digOnce(pr, true));
+      const can = H.RECIPES.filter(r => (r.level || 1) <= (H.S.levels.kitchen || 1) && (!r.cecil || (H.S.recipes || []).includes(r.id)) && Object.keys(r.needs).every(H.known) && Object.entries(r.needs).every(([c, v]) => (H.S.crops[c] || 0) >= v));
+      if (can.length) { const top = can.reduce((a, r) => (r.level || 1) > (a.level || 1) ? r : a); games.push(cookOnce(pr, pr() < .5 ? top.id : can[Math.floor(pr() * can.length)].id)); } else games.push((H.S.levels.scrap || 1) >= 2 ? digDownOnce(pr) : digOnce(pr, true));
     }
   }
   walks.push({ seed: w + 1, setup, games });
@@ -256,4 +270,4 @@ for (let w = 0; w < 80; w++) {
 mkdirSync(outFix, { recursive: true });
 writeFileSync(join(outFix, 'castle.json'), JSON.stringify({ source: 'castle-comet.html dig/farm/kitchen/cook/rest', walks }));
 const count = g => walks.flatMap(w => w.games).filter(x => x.game === g).length;
-console.log(`${join(outFix, 'castle.json')}: ${walks.length} walks, ${count("dig")} digs, ${count("digDown")} dig-downs, ${count("scrapUp")} Scrap Yard upgrades, ${count('farm')} farm sessions, ${count('cook')} cooks`);
+console.log(`${join(outFix, 'castle.json')}: ${walks.length} walks, ${count("dig")} digs, ${count("digDown")} dig-downs, ${count("scrapUp")} Scrap Yard upgrades, ${count("kitchenUp")} Kitchen upgrades, ${count('farm')} farm sessions, ${count('cook')} cooks`);

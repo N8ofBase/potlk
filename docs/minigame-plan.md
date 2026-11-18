@@ -88,6 +88,14 @@ The digs are a starting guess; each find gives back 2 digs. A beginner never mee
 
 **Level 3: Two pots.** A second hearth: keep two heat bars in their bands at once (Bellows A and B), and some stews need both. Burnt food is lost, so hard dishes are a real risk.
 
+**Built (Nov 17).** In castle-comet.html `cook` (COOK_LEVELS) and Unity `CookGame`. Each recipe has a Kitchen level: porridge and soup are level 1, the tart and cooler level 2, and the stew level 3.
+- **Level 2:** 6 ingredients to chop, a 30-second simmer with a narrowing band, and 4 spices.
+- **Level 3:** chop, then two pots for 45 seconds (F and J), then 5 spices.
+- **Scoring:** chopping adds half your hits, minus up to 3 for wrong taps. Each spice in order adds 1, and a wrong one takes 1 off.
+- **Thresholds:** each quality needs 3 more at level 2 and 6 more at level 3. A burnt dish is lost.
+- **Upgrades:** level 2 costs 4 Stone, 4 Wood and 1 Tar Oil. Level 3 costs 6 Stone, 4 Wood and 3 Tar Oil, plus the recipe book from Umatu.
+- **Note:** a careful player gets Delicious often; tune the thresholds after playtesting.
+
 **Quality:** every dish comes out Plain, Good or Perfect. Perfect makes the effect stronger: more Life, or a longer buff.
 
 ## The other rooms: minigame options (pick one per room, or mix)

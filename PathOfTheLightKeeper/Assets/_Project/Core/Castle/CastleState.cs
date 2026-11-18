@@ -145,9 +145,10 @@ namespace LightKeeper.Core.Castle
             (wilted > 0 ? $" {wilted} {(wilted == 1 ? "plot has" : "plots have")} wilted." : "");
 
         /// <summary>UPGRADE_NEEDS: what a room upgrade waits for (Farluck Farm done, or a region of Talus found).</summary>
-        public bool NeedsMet(string needs) => needs == "farluck" ? S.farluckDone : needs == "tier2" ? S.tier >= 2 : needs == "tier3" ? S.tier >= 3 : true;
+        public bool NeedsMet(string needs) => needs == "farluck" ? S.farluckDone : needs == "tier2" ? S.tier >= 2 : needs == "tier3" || needs == "book" ? S.tier >= 3 : true;
         public static string LockedText(string needs) => needs == "farluck" ? "Cecil of Farluck Farm knows how to bring water to a field. Help him first, and he'll show you."
-            : needs == "tier2" ? "The fallen halls are locked tight. The old vault keys are somewhere in Hinon." : needs == "tier3" ? "The vault doors need a key from Umatu." : "";
+            : needs == "tier2" ? "The fallen halls are locked tight. The old vault keys are somewhere in Hinon." : needs == "tier3" ? "The vault doors need a key from Umatu."
+            : needs == "book" ? "Bruxanna wants the old recipe book from Umatu before she lights a second hearth." : "";
         public string CostList(IEnumerable<KeyValuePair<string, int>> cost) => string.Join(", ", cost.Select(c => $"{c.Value} {Data.MatName(c.Key)}"));
 
         /// <summary>The Scrap Yard's next level, or null at the top.</summary>
@@ -164,6 +165,23 @@ namespace LightKeeper.Core.Castle
             foreach (var c in up.Cost) S.AddM(c.Key, -c.Value);
             S.SetLevel("scrap", up.Level);
             message = $"Shnee grins. \"Scrap Yard level {up.Level}! Each dig goes deeper now.\"";
+            return true;
+        }
+
+        /// <summary>The Kitchen's next level, or null at the top.</summary>
+        public UpgradeInfo NextKitchenUp => Data.KitchenUpgrades.FirstOrDefault(u => u.Level == S.Level("kitchen") + 1);
+        public string KitchenUpLabel => NextKitchenUp is UpgradeInfo up ? $"Kitchen level {up.Level}: {up.Text} ({CostList(up.Cost)})" : null;
+
+        /// <summary>The Kitchen's upgrade button (kitchen()).</summary>
+        public bool UpgradeKitchen(out string message)
+        {
+            var up = NextKitchenUp; message = null;
+            if (up == null) return false;
+            if (up.Needs != null && !NeedsMet(up.Needs)) { message = LockedText(up.Needs); return false; }
+            if (!CanAfford(up.Cost)) { message = $"You need {CostList(up.Cost)}. Salvage a little more first."; return false; }
+            foreach (var c in up.Cost) S.AddM(c.Key, -c.Value);
+            S.SetLevel("kitchen", up.Level);
+            message = $"Bruxanna claps. \"Kitchen level {up.Level}! Now we can cook properly.\"";
             return true;
         }
 
@@ -206,7 +224,7 @@ namespace LightKeeper.Core.Castle
         // ---------------------------------------------------------------- the Kitchen's recipe list
         public bool RecipeLearned(RecipeInfo r) => !r.Cecil || S.recipes.Contains(r.Id);
         public bool RecipeKnown(RecipeInfo r) => r.Needs.All(n => Known(n.Key));
-        public bool CanCook(RecipeInfo r) => RecipeLearned(r) && r.Needs.All(n => S.Crop(n.Key) >= n.Value);
+        public bool CanCook(RecipeInfo r) => r.Level <= S.Level("kitchen") && RecipeLearned(r) && r.Needs.All(n => S.Crop(n.Key) >= n.Value);
         /// <summary>Where a recipe's ingredients come from, for one you can't make yet.</summary>
         public string RecipeRegion(RecipeInfo r) => Data.Tiers[r.Needs.Max(n => Data.TierOf(n.Key).Tier)].Region;
 

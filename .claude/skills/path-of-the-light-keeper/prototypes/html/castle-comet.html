@@ -295,6 +295,10 @@ img.mini { width: 20px; height: 20px; vertical-align: -5px; margin-right: 4px; o
 .recipes small { color: var(--soft); }
 .heat { position: relative; height: 54px; border-radius: 8px; background: linear-gradient(90deg, #1f2a44, #4b2a22 55%, #7a2a1a); border: 1px solid var(--line); overflow: hidden; }
 .heat .zone { position: absolute; top: 0; bottom: 0; background: rgba(143, 194, 116, .3); border-left: 2px solid var(--leaf); border-right: 2px solid var(--leaf); }
+.chopTrack { position: relative; height: 54px; border-radius: 8px; background: #5a3e26; border: 1px solid var(--line); overflow: hidden; }
+.chopTrack .knife { position: absolute; left: 40%; width: 20%; top: 0; bottom: 0; background: rgba(232, 194, 96, .25); border-left: 2px solid var(--comet); border-right: 2px solid var(--comet); }
+.chopTrack .chopItem { position: absolute; top: 8px; margin-left: -18px; width: 36px; height: 36px; display: grid; place-items: center; font-size: 1.4rem; }
+.chopTrack .chopItem img { width: 32px; height: 32px; }
 .heat .marker { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; background: var(--ink); border-radius: 3px; box-shadow: 0 0 10px var(--ember); }
 .stirCue { min-height: 2.4em; display: flex; align-items: center; gap: 10px; }
 .stirCue b { color: var(--comet); font-family: var(--display); font-size: 1.2rem; }
@@ -2226,66 +2230,134 @@ function farm() {
 /* The Kitchen game lasts COOK_SECONDS (N8 Nov 17: 30 seconds for beginner dishes, longer for advanced ones).
    Stir points scale by 15 / COOK_SECONDS so a longer cook does not make a good dish easier. */
 const COOK_SECONDS = 30;
-const RECIPES = [ // placeholder recipes from N8's plants; effects to be tuned
-  { id: "porridge", name: "Gorgrain Porridge", needs: { gorgrain: 2 }, effect: "restores 1D6 Life on Talus" },
-  { id: "soup", name: "Char Bean Soup", cecil: true, needs: { charbean: 2, gorgrain: 1 }, effect: "restores 2D6 Life on Talus" },
-  { id: "tart", name: "Jeewa Tart", needs: { jeewa: 2, gorgrain: 1 }, effect: "+1 Speed for your next battle" },
-  { id: "cooler", name: "Meloon Cooler", needs: { meloon: 1, pinclover: 1 }, effect: "+1 Defense for your next battle" },
-  { id: "stew", name: "Hearty Comet Stew", needs: { quobulb: 1, snarproot: 1, charbean: 2, halowart: 1 }, effect: "+3 Max Life for your next quest" }
+const RECIPES = [ // placeholder recipes from N8's plants; effects to be tuned. level: the Kitchen level that cooks it
+  { id: "porridge", name: "Gorgrain Porridge", level: 1, needs: { gorgrain: 2 }, effect: "restores 1D6 Life on Talus" },
+  { id: "soup", name: "Char Bean Soup", level: 1, cecil: true, needs: { charbean: 2, gorgrain: 1 }, effect: "restores 2D6 Life on Talus" },
+  { id: "tart", name: "Jeewa Tart", level: 2, needs: { jeewa: 2, gorgrain: 1 }, effect: "+1 Speed for your next battle" },
+  { id: "cooler", name: "Meloon Cooler", level: 2, needs: { meloon: 1, pinclover: 1 }, effect: "+1 Defense for your next battle" },
+  { id: "stew", name: "Hearty Comet Stew", level: 3, needs: { quobulb: 1, snarproot: 1, charbean: 2, halowart: 1 }, effect: "+3 Max Life for your next quest" }
 ];
+/* Kitchen levels (N8 2026-11-17, docs/minigame-plan.md). Level 1: one pot (today's game). Level 2: Chop (tap as each
+   ingredient slides under the knife), Simmer (the green band narrows over the last third), Season (repeat Bruxanna's
+   spices). Level 3: Chop, two pots at once, Season. Harder dishes need a higher total for each quality. */
+const COOK_LEVELS = [null,
+  { chop: 0, simmer: COOK_SECONDS, pots: 1, narrow: false, season: 0, harder: 0 },
+  { chop: 6, simmer: COOK_SECONDS, pots: 1, narrow: true, season: 4, harder: 3 },
+  { chop: 6, simmer: 45, pots: 2, narrow: true, season: 5, harder: 6 }];
+const KITCHEN_UPGRADES = [
+  { level: 2, cost: { stone: 4, wood: 4, taroil: 1 }, text: "Add a chopping block and a spice rack" },
+  { level: 3, cost: { stone: 6, wood: 4, taroil: 3 }, needs: "book", text: "Build a second hearth" }
+];
+const SPICES = ["Salt", "Pepper", "Herbs", "Honey"];
+const CHOP_MS = 1500, SPICE_SHOW_MS = 3000, SPICE_WAIT_MS = 12000;
+UPGRADE_NEEDS.book = () => S.tier >= 3;
+UPGRADE_LOCKED.book = "Bruxanna wants the old recipe book from Umatu before she lights a second hearth.";
+const nextKitchenUp = () => KITCHEN_UPGRADES.find(u => u.level === lvl("kitchen") + 1);
 function kitchen() {
-  const can = r => (!r.cecil || (S.recipes || []).includes(r.id)) && Object.entries(r.needs).every(([k, v]) => C(k) >= v);
+  const level = lvl("kitchen"), up = nextKitchenUp();
+  const can = r => (r.level || 1) <= level && (!r.cecil || (S.recipes || []).includes(r.id)) && Object.entries(r.needs).every(([k, v]) => C(k) >= v);
   const have = Object.entries(S.crops).filter(([k, v]) => v > 0).map(([k, v]) => `${CROP[k].name} ${v}`).join(", ") || "no crops yet";
   gameShell("kitchen", "Cook a dish", `
-    <p class="note">You have: ${have}. Pick a recipe.</p>
-    <div class="recipes">${RECIPES.map(r => r.cecil && !(S.recipes || []).includes(r.id) ? `<button type="button" disabled><b>Char Bean Soup</b><small>${S.farluckDone ? "Cecil of Farluck Farm knows this one" : "A recipe from Farluck Farm. Learn it there."}</small></button>` : !Object.keys(r.needs).every(known) ? `<button type="button" disabled><b>Unknown recipe</b><small>Needs ingredients from ${TIERS[Math.max(...Object.keys(r.needs).map(k => tierOf(k).tier))].region}</small></button>` : `<button type="button" data-r="${r.id}" ${can(r) ? "" : "disabled"}><b>${r.name}</b><span class="need">${Object.entries(r.needs).map(([k, v]) => `<span class="${C(k) >= v ? "" : "short"}"><img class="mini" src="${iconOf(k)}" alt="">${v} ${CROP[k].name}</span>`).join("")}</span><small>${r.effect}</small></button>`).join("")}</div>
+    <p class="note">Kitchen level <b>${level}</b>. You have: ${have}. Pick a recipe.</p>
+    <div class="recipes">${RECIPES.map(r => r.cecil && !(S.recipes || []).includes(r.id) ? `<button type="button" disabled><b>Char Bean Soup</b><small>${S.farluckDone ? "Cecil of Farluck Farm knows this one" : "A recipe from Farluck Farm. Learn it there."}</small></button>` : !Object.keys(r.needs).every(known) ? `<button type="button" disabled><b>Unknown recipe</b><small>Needs ingredients from ${TIERS[Math.max(...Object.keys(r.needs).map(k => tierOf(k).tier))].region}</small></button>` : `<button type="button" data-r="${r.id}" ${can(r) ? "" : "disabled"}><b>${r.name}</b><span class="need">${Object.entries(r.needs).map(([k, v]) => `<span class="${C(k) >= v ? "" : "short"}"><img class="mini" src="${iconOf(k)}" alt="">${v} ${CROP[k].name}</span>`).join("")}</span><small>${(r.level || 1) > level ? `Needs Kitchen level ${r.level}. ` : ""}${r.effect}</small></button>`).join("")}</div>
     ${RECIPES.some(can) ? "" : '<p class="note">Nothing to cook yet. Grow some crops on the Farm first.</p>'}
-    <div id="cook"></div>`);
+    ${up ? `<div class="btns"><button class="btn" type="button" id="upBtn">Kitchen level ${up.level}: ${up.text} (${costList(up.cost)})</button></div>` : ""}
+    <div id="cook"></div><div class="result" id="res"></div>`);
   $("#view").querySelectorAll("[data-r]").forEach(b => b.onclick = () => cook(RECIPES.find(r => r.id === b.dataset.r)));
+  if (up) $("#upBtn").onclick = () => {
+    if (up.needs && !UPGRADE_NEEDS[up.needs]()) { $("#res").innerHTML = `<p>${UPGRADE_LOCKED[up.needs]}</p>`; return; }
+    if (!canAfford(up.cost)) { $("#res").innerHTML = `<p>You need ${costList(up.cost)}. Salvage a little more first.</p>`; return; }
+    Object.entries(up.cost).forEach(([k, v]) => addM(k, -v)); S.levels = { ...(S.levels || {}), kitchen: up.level }; save();
+    kitchen(); $("#res").innerHTML = `<p>Bruxanna claps. "Kitchen level ${up.level}! Now we can cook properly."</p>`;
+  };
 }
+let cookNow = null; // the dish in progress (the parity walker reads its stage)
 function cook(rec) {
+  const lv = COOK_LEVELS[rec.level || 1], pots = lv.pots;
   Object.entries(rec.needs).forEach(([k, v]) => S.crops[k] = C(k) - v); save();
   $("#view").querySelectorAll("[data-r]").forEach(b => b.disabled = true);
+  const potHTML = n => `<div class="heat"><div class="zone" id="zone${n}"></div><div class="marker" id="mk${n}"></div></div>`;
   $("#cook").innerHTML = `<div class="game">
     <h3 style="font-size:1.1rem">${rec.name}</h3>
-    <p class="note">Hold <b>Bellows</b> (or the space bar) to raise the heat, let go to cool. Keep the marker in the green band. When Bruxanna shouts <b>Stir!</b>, tap Stir quickly.</p>
-    <div class="heat"><div class="zone" id="zone"></div><div class="marker" id="mk"></div></div>
-    <div class="stirCue" id="cue" aria-live="polite"></div>
-    <div class="btns"><button class="btn primary" type="button" id="bellows">Bellows</button><button class="btn" type="button" id="stir">Stir</button></div>
-    <div class="stat">Time: <b id="secs">${COOK_SECONDS.toFixed(1)}</b>s &nbsp; In the green: <b id="pct">0</b>% &nbsp; Stirs: <b id="stirs">0</b></div>
+    <p class="note" id="how"></p>
+    <div id="chopStage" hidden><div class="chopTrack"><div class="knife"></div><div class="chopItem" id="chopItem"></div></div><div class="btns"><button class="btn primary" type="button" id="chop">Chop</button></div></div>
+    <div id="simmerStage" hidden>${potHTML("")}${pots === 2 ? potHTML("2") : ""}
+      <div class="stirCue" id="cue" aria-live="polite"></div>
+      <div class="btns"><button class="btn primary" type="button" id="bellows">${pots === 2 ? "Bellows 1" : "Bellows"}</button>${pots === 2 ? `<button class="btn primary" type="button" id="bellows2">Bellows 2</button>` : ""}<button class="btn" type="button" id="stir">Stir</button></div></div>
+    <div id="seasonStage" hidden><p class="stirCue" id="spiceCall" aria-live="polite"></p><div class="btns">${SPICES.map((s, i) => `<button class="btn" type="button" data-sp="${i}">${s}</button>`).join("")}</div></div>
+    <div class="stat" id="stat"></div>
     <div class="result" id="res"></div></div>`;
-  let heat = 20, hold = false, zc = 50, zDir = 1, inZone = 0, ticks = 0, stirs = 0, stirMiss = 0, cueAt = 0, cueOn = false, endAt = performance.now() + COOK_SECONDS * 1000, nextCue = performance.now() + 2500, last = performance.now();
-  const zw = 22, mk = $("#mk"), zone = $("#zone");
-  const press = v => { hold = v; };
-  const bl = $("#bellows");
-  bl.addEventListener("pointerdown", e => { e.preventDefault(); press(true); });
-  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => bl.addEventListener(ev, () => press(false)));
-  document.onkeydown = e => { if (e.key === " " && $("#dlgBack").hidden) { e.preventDefault(); press(true); } };
-  document.onkeyup = e => { if (e.key === " ") press(false); };
-  $("#stir").onclick = () => { if (cueOn) { stirs++; cueOn = false; $("#stirs").textContent = stirs; $("#cue").innerHTML = "Nice stir!"; } };
+  const st = cookNow = { stage: null, seq: [], got: 0 };
+  let heat = 20, hold = false, zc = 50, zDir = 1, heat2 = 20, hold2 = false, zc2 = 45, zDir2 = -1, inZone = 0, inZone2 = 0, ticks = 0, zw = 22;
+  let stirs = 0, stirMiss = 0, cueAt = 0, cueOn = false, endAt = 0, nextCue = 0, stageAt = 0, last = performance.now();
+  let chopHits = 0, chopMiss = 0, chopped = [], seasonWrong = false, seasonDone = false;
+  const how = {
+    chop: "Tap <b>Chop</b> as each ingredient slides under the knife.",
+    simmer: pots === 2 ? "Two pots! Hold <b>Bellows 1</b> (or F) and <b>Bellows 2</b> (or J) to keep both markers in their green bands. Tap Stir when Bruxanna calls."
+      : `Hold <b>Bellows</b> (or the space bar) to raise the heat, let go to cool. Keep the marker in the green band${lv.narrow ? " (it narrows near the end)" : ""}. When Bruxanna shouts <b>Stir!</b>, tap Stir quickly.`,
+    season: "Bruxanna calls out the spices. Then tap them back in the same order."
+  };
+  const begin = (stage, t) => {
+    st.stage = stage; stageAt = t;
+    ["chop", "simmer", "season"].forEach(s => $("#" + s + "Stage").hidden = s !== stage);
+    $("#how").innerHTML = how[stage];
+    if (stage === "simmer") { endAt = t + lv.simmer * 1000; nextCue = t + 2500; }
+    if (stage === "season") { st.seq = [...Array(lv.season)].map(() => pick(SPICES)); st.got = 0; $("#spiceCall").innerHTML = "Bruxanna calls: <b>" + st.seq.join(", ") + "</b>"; }
+  };
+  const after = (stage, t) => stage === "chop" ? begin("simmer", t) : stage === "simmer" && lv.season ? begin("season", t) : null;
+  const press = (v, n) => { if (n === 2) hold2 = v; else hold = v; };
+  const wireBellows = (id, n) => { const bl = $(id); bl.addEventListener("pointerdown", e => { e.preventDefault(); press(true, n); }); ["pointerup", "pointerleave", "pointercancel"].forEach(ev => bl.addEventListener(ev, () => press(false, n))); };
+  wireBellows("#bellows", 1); if (pots === 2) wireBellows("#bellows2", 2);
+  const keyPot = k => pots === 2 ? (k === "f" ? 1 : k === "j" ? 2 : 0) : k === " " ? 1 : 0;
+  document.onkeydown = e => { const n = keyPot(e.key.toLowerCase()); if (n && $("#dlgBack").hidden) { e.preventDefault(); press(true, n); } };
+  document.onkeyup = e => { const n = keyPot(e.key.toLowerCase()); if (n) press(false, n); };
+  $("#stir").onclick = () => { if (cueOn) { stirs++; cueOn = false; $("#cue").innerHTML = "Nice stir!"; nextCue = performance.now() + 1800 + Math.random() * 1800; } };
+  $("#chop").onclick = () => {
+    if (st.stage !== "chop") return;
+    const e = performance.now() - stageAt, k = Math.floor(e / CHOP_MS), x = (e % CHOP_MS) / CHOP_MS * 100;
+    if (k < lv.chop && !chopped[k] && x >= 40 && x <= 60) { chopped[k] = true; chopHits++; } else chopMiss++;
+  };
+  $("#view").querySelectorAll("[data-sp]").forEach(b => b.onclick = () => {
+    if (st.stage !== "season" || seasonDone || performance.now() - stageAt < SPICE_SHOW_MS) return;
+    if (SPICES[+b.dataset.sp] === st.seq[st.got]) { st.got++; if (st.got === st.seq.length) seasonDone = true; } else { seasonWrong = true; seasonDone = true; }
+  });
+  const showStat = () => $("#stat").innerHTML = st.stage === "chop" ? `Chopped: <b>${chopHits}</b> of ${lv.chop}`
+    : st.stage === "season" ? `Spices: <b>${st.got}</b> of ${lv.season}`
+    : `Time: <b>${(Math.max(0, endAt - last) / 1000).toFixed(1)}</b>s &nbsp; In the green: <b>${Math.round((inZone + inZone2) / (pots * Math.max(1, ticks)) * 100)}</b>% &nbsp; Stirs: <b>${stirs}</b>`;
   const step = t => {
     const dt = Math.min(40, t - last) / 1000; last = t;
-    heat += (hold ? 55 : -38) * dt; heat = Math.max(0, Math.min(100, heat));
-    zc += zDir * 7 * dt; if (zc > 70) zDir = -1; if (zc < 32) zDir = 1;
-    zone.style.left = (zc - zw / 2) + "%"; zone.style.width = zw + "%"; mk.style.left = heat + "%";
-    ticks++; if (Math.abs(heat - zc) <= zw / 2) inZone++;
-    $("#pct").textContent = Math.round(inZone / ticks * 100);
-    if (!cueOn && t > nextCue) { cueOn = true; cueAt = t; $("#cue").innerHTML = "<b>Stir!</b>"; }
-    if (cueOn && t - cueAt > 1300) { cueOn = false; stirMiss++; $("#cue").textContent = "Missed the stir."; nextCue = t + 1800 + Math.random() * 1800; }
-    const left = Math.max(0, endAt - t); $("#secs").textContent = (left / 1000).toFixed(1);
-    if (left <= 0) return finish();
+    if (st.stage === "chop") {
+      const e = t - stageAt, k = Math.floor(e / CHOP_MS);
+      if (k >= lv.chop) after("chop", t);
+      else { $("#chopItem").style.left = ((e % CHOP_MS) / CHOP_MS * 100).toFixed(1) + "%"; $("#chopItem").innerHTML = chopped[k] ? "✂" : `<img class="mini" src="${iconOf(Object.keys(rec.needs)[k % Object.keys(rec.needs).length])}" alt="">`; }
+    } else if (st.stage === "simmer") {
+      const frac = (t - stageAt) / (lv.simmer * 1000);
+      zw = lv.narrow && frac > 2 / 3 ? 22 - 24 * (frac - 2 / 3) : 22;
+      heat += (hold ? 55 : -38) * dt; heat = Math.max(0, Math.min(100, heat));
+      zc += zDir * 7 * dt; if (zc > 70) zDir = -1; if (zc < 32) zDir = 1;
+      if (pots === 2) { heat2 += (hold2 ? 55 : -38) * dt; heat2 = Math.max(0, Math.min(100, heat2)); zc2 += zDir2 * 6 * dt; if (zc2 > 70) zDir2 = -1; if (zc2 < 32) zDir2 = 1; }
+      ["", "2"].slice(0, pots).forEach((n, i) => { const c = i ? zc2 : zc; $("#zone" + n).style.left = (c - zw / 2) + "%"; $("#zone" + n).style.width = zw + "%"; $("#mk" + n).style.left = (i ? heat2 : heat) + "%"; });
+      ticks++; if (Math.abs(heat - zc) <= zw / 2) inZone++; if (pots === 2 && Math.abs(heat2 - zc2) <= zw / 2) inZone2++;
+      if (!cueOn && t > nextCue) { cueOn = true; cueAt = t; $("#cue").innerHTML = "<b>Stir!</b>"; }
+      if (cueOn && t - cueAt > 1300) { cueOn = false; stirMiss++; $("#cue").textContent = "Missed the stir."; nextCue = t + 1800 + Math.random() * 1800; }
+      if (endAt - t <= 0) { if (!lv.season) return finish(); after("simmer", t); }
+    } else if (st.stage === "season") {
+      if (t - stageAt >= SPICE_SHOW_MS && $("#spiceCall").innerHTML.startsWith("Bruxanna")) $("#spiceCall").innerHTML = "Your turn! Tap the spices in order.";
+      if (seasonDone || t - stageAt > SPICE_SHOW_MS + SPICE_WAIT_MS) return finish();
+    }
+    showStat();
     raf = requestAnimationFrame(step);
   };
-  const origStir = $("#stir").onclick;
-  $("#stir").onclick = () => { const was = cueOn; origStir(); if (was) nextCue = performance.now() + 1800 + Math.random() * 1800; };
   const finish = () => {
     cancelAnimationFrame(raf); raf = null; document.onkeydown = null; document.onkeyup = null;
-    $("#bellows").disabled = true; $("#stir").disabled = true; $("#cue").textContent = "";
-    const pct = Math.round(inZone / ticks * 100), bonus = Math.round(pct / 10) + Math.round((stirs * 2 - stirMiss) * 15 / COOK_SECONDS), roll = d20(), total = roll + bonus;
-    $("#res").innerHTML = `<span id="die"></span><p id="out">Taste check: D20 + ${bonus} (${pct}% in the green, ${stirs} stirs${stirMiss ? `, ${stirMiss} missed` : ""})...</p>`;
+    ["#bellows", "#bellows2", "#stir", "#chop"].forEach(id => { if ($(id)) $(id).disabled = true; }); $("#cue").textContent = "";
+    const pct = Math.round((inZone + inZone2) / (pots * ticks) * 100), h = lv.harder;
+    const bonus = Math.round(pct / 10) + Math.round((stirs * 2 - stirMiss) * 15 / lv.simmer) + (lv.chop ? Math.floor(chopHits / 2) - Math.min(3, chopMiss) : 0) + (lv.season ? st.got - (seasonWrong ? 1 : 0) : 0);
+    const roll = d20(), total = roll + bonus;
+    $("#res").innerHTML = `<span id="die"></span><p id="out">Taste check: D20 + ${bonus} (${pct}% in the green, ${stirs} stirs${stirMiss ? `, ${stirMiss} missed` : ""}${lv.chop ? `, ${chopHits} of ${lv.chop} chopped` : ""}${lv.season ? `, ${st.got} of ${lv.season} spices` : ""})...</p>`;
     rollAnim($("#die"), roll, () => {
-      const q = roll === 20 ? "Legendary" : roll === 1 || total < 8 ? "Burnt" : total >= 22 ? "Delicious" : total >= 15 ? "Tasty" : "Plain";
-      let msg = `You rolled ${roll}, total ${total}. `;
+      const q = roll === 20 ? "Legendary" : roll === 1 || total < 8 + h ? "Burnt" : total >= 22 + h ? "Delicious" : total >= 15 + h ? "Tasty" : "Plain";
+      let msg = `You rolled ${roll}, total ${total}${h ? ` (a level ${rec.level} dish needs ${15 + h} for Tasty)` : ""}. `;
       if (q === "Burnt") msg += `The ${rec.name} is burnt. Bruxanna eats it anyway. "Still better than paste!"`;
       else {
         S.dishes.push(`${q} ${rec.name}`); S.coins += { Plain: 1, Tasty: 2, Delicious: 3, Legendary: 5 }[q];
@@ -2297,6 +2369,7 @@ function cook(rec) {
       $("#again").onclick = kitchen; $("#home").onclick = showHub;
     });
   };
+  begin(lv.chop ? "chop" : "simmer", last); showStat();
   raf = requestAnimationFrame(step);
 }
 

@@ -353,6 +353,7 @@
   {
    "id": "porridge",
    "name": "Gorgrain Porridge",
+   "level": 1,
    "needs": {
     "gorgrain": 2
    },
@@ -361,6 +362,7 @@
   {
    "id": "soup",
    "name": "Char Bean Soup",
+   "level": 1,
    "cecil": true,
    "needs": {
     "charbean": 2,
@@ -371,6 +373,7 @@
   {
    "id": "tart",
    "name": "Jeewa Tart",
+   "level": 2,
    "needs": {
     "jeewa": 2,
     "gorgrain": 1
@@ -380,6 +383,7 @@
   {
    "id": "cooler",
    "name": "Meloon Cooler",
+   "level": 2,
    "needs": {
     "meloon": 1,
     "pinclover": 1
@@ -389,6 +393,7 @@
   {
    "id": "stew",
    "name": "Hearty Comet Stew",
+   "level": 3,
    "needs": {
     "quobulb": 1,
     "snarproot": 1,
@@ -399,6 +404,64 @@
   }
  ],
  "cookSeconds": 30,
+ "kitchen": {
+  "upgrades": [
+   {
+    "level": 2,
+    "cost": {
+     "stone": 4,
+     "wood": 4,
+     "taroil": 1
+    },
+    "text": "Add a chopping block and a spice rack"
+   },
+   {
+    "level": 3,
+    "cost": {
+     "stone": 6,
+     "wood": 4,
+     "taroil": 3
+    },
+    "needs": "book",
+    "text": "Build a second hearth"
+   }
+  ],
+  "levels": [
+   {
+    "chop": 0,
+    "simmer": 30,
+    "pots": 1,
+    "narrow": false,
+    "season": 0,
+    "harder": 0
+   },
+   {
+    "chop": 6,
+    "simmer": 30,
+    "pots": 1,
+    "narrow": true,
+    "season": 4,
+    "harder": 3
+   },
+   {
+    "chop": 6,
+    "simmer": 45,
+    "pots": 2,
+    "narrow": true,
+    "season": 5,
+    "harder": 6
+   }
+  ],
+  "spices": [
+   "Salt",
+   "Pepper",
+   "Herbs",
+   "Honey"
+  ],
+  "chopMs": 1500,
+  "spiceShowMs": 3000,
+  "spiceWaitMs": 12000
+ },
  "scrap": {
   "upgrades": [
    {

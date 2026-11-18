@@ -75,7 +75,7 @@ namespace LightKeeper.Core.Tests
         [Test]
         public void WalksMatchThePrototype()
         {
-            int digs = 0, steps = 0, cooks = 0, downs = 0, downActs = 0;
+            int digs = 0, steps = 0, cooks = 0, downs = 0, downActs = 0, staged = 0;
             foreach (var wo in walks)
             {
                 var w = D(wo); var setup = D(w["setup"]);
@@ -166,25 +166,35 @@ namespace LightKeeper.Core.Tests
                         {
                             double t = (double)g["start"];
                             var cook = new CookGame(rules, dice, data.Recipe((string)g["recipe"]), t);
-                            var hold = (string)g["hold"]; var stirs = new HashSet<int>(L(g["stirFrames"]).Select(I));
+                            var hold = (string)g["hold"]; var hold2 = (string)g["hold2"];
+                            var stirs = new HashSet<int>(L(g["stirFrames"]).Select(I)); var chops = new HashSet<int>(L(g["chopFrames"]).Select(I));
+                            var spices = L(g["spiceTaps"]).Select(L).ToDictionary(p => I(p[0]), p => I(p[1]));
                             for (int f = 0; f < hold.Length; f++)
                             {
                                 t += 16;
-                                cook.Holding = hold[f] == '1';
+                                cook.Holding = hold[f] == '1'; cook.Holding2 = hold2[f] == '1';
                                 if (stirs.Contains(f)) cook.Stir(t);
+                                if (chops.Contains(f)) cook.Chop(t);
+                                if (spices.TryGetValue(f, out var sp)) cook.Spice(sp, t);
                                 bool done = cook.Step(t);
                                 Assert.AreEqual(f == hold.Length - 1, done, where + " frame " + f);
                             }
                             Assert.AreEqual(Expected(g["out"]), Said(cook.Result, null), where);
-                            cooks++;
+                            cooks++; if (cook.Lv.Chop > 0) staged++;
+                            break;
+                        }
+                        case "kitchenUp":
+                        {
+                            rules.UpgradeKitchen(out var said);
+                            Assert.AreEqual(Expected(g["out"]), Said(null, said), where);
                             break;
                         }
                     }
                     Assert.AreEqual(Snap(D(g.ContainsKey("after") ? g["after"] : D(L(g["steps"]).Last())["after"])), Snap(s), where + " castle after");
                 }
             }
-            UnityEngine.Debug.Log($"[CastleParity] {walks.Count} walks: {digs} digs, {downs} dig-downs ({downActs} moves), {steps} farm steps, {cooks} cooks match");
-            Assert.Greater(digs, 20); Assert.Greater(downs, 50); Assert.Greater(steps, 200); Assert.Greater(cooks, 30);
+            UnityEngine.Debug.Log($"[CastleParity] {walks.Count} walks: {digs} digs, {downs} dig-downs ({downActs} moves), {steps} farm steps, {cooks} cooks ({staged} in stages) match");
+            Assert.Greater(digs, 20); Assert.Greater(downs, 50); Assert.Greater(staged, 15); Assert.Greater(steps, 200); Assert.Greater(cooks, 30);
         }
 
         // ---------------------------------------------------------------- the rules around the games

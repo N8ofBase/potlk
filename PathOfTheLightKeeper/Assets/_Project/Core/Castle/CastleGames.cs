@@ -418,21 +418,31 @@ namespace LightKeeper.Core.Castle
     }
 
     /// <summary>
-    /// The Kitchen (castle-comet.html cook()): COOK_SECONDS (30) at the hearth. Hold the bellows to raise the heat and keep
-    /// the marker in the green band (it drifts); stir when Bruxanna calls. Then a D20 taste check plus how well you did,
-    /// with stir points scaled by 15 / seconds so a longer cook isn't easier. Step it with the time in milliseconds
-    /// (the prototype's requestAnimationFrame time).
+    /// The Kitchen (castle-comet.html cook()). A recipe cooks at its Kitchen level (COOK_LEVELS):
+    /// level 1 is one pot for COOK_SECONDS (30): hold the bellows to keep the marker in the green band (it drifts), and stir
+    /// when Bruxanna calls. Level 2 adds Chop (tap as each ingredient slides under the knife, 40% to 60% across) before, and
+    /// Season (repeat Bruxanna's spices in order) after, and the band narrows over the last third. Level 3 simmers two pots
+    /// at once for 45 seconds. Then a D20 taste check plus how well you did; harder dishes need a higher total. Step it with
+    /// the time in milliseconds (the prototype's requestAnimationFrame time); tap before stepping, as the page does.
     /// </summary>
     public sealed class CookGame
     {
-        public const double ZoneWidth = 22;
-        public readonly double Seconds;
+        public const string Chopping = "chop", Simmering = "simmer", Seasoning = "season";
         readonly CastleRules rules; readonly IDice dice;
         public readonly RecipeInfo Recipe;
+        public readonly CookLevel Lv;
+        /// <summary>How long the simmer lasts, in seconds.</summary>
+        public readonly double Seconds;
+        public string Stage { get; private set; }
         public double Heat { get; private set; } = 20;
+        public double Heat2 { get; private set; } = 20;
         public double ZoneCenter { get; private set; } = 50;
-        int zDir = 1;
+        public double ZoneCenter2 { get; private set; } = 45;
+        /// <summary>The green band's width in percent (22, narrowing to 14 at level 2 and up).</summary>
+        public double ZoneWidth { get; private set; } = 22;
+        int zDir = 1, zDir2 = -1;
         public int InZone { get; private set; }
+        public int InZone2 { get; private set; }
         public int Ticks { get; private set; }
         public int Stirs { get; private set; }
         public int StirMiss { get; private set; }
@@ -440,20 +450,51 @@ namespace LightKeeper.Core.Castle
         /// <summary>What Bruxanna just said: "Stir!", "Nice stir!", "Missed the stir." or nothing.</summary>
         public string Cue { get; private set; } = "";
         public bool Holding { get; set; }
+        public bool Holding2 { get; set; }
+        public int ChopHits { get; private set; }
+        public int ChopMiss { get; private set; }
+        /// <summary>The ingredient under way (0 to Chop-1) and how far across the board it is (0 to 100).</summary>
+        public int ChopIndex { get; private set; }
+        public double ChopX { get; private set; }
+        readonly HashSet<int> chopped = new HashSet<int>();
+        public bool Chopped(int k) => chopped.Contains(k);
+        /// <summary>The spices Bruxanna calls, and how many you've repeated so far.</summary>
+        public List<string> Seq { get; private set; } = new List<string>();
+        public int Got { get; private set; }
+        bool seasonWrong, seasonDone;
         public bool Done { get; private set; }
         public GameResult Result { get; private set; }
         public string Quality { get; private set; }
         public double SecondsLeft { get; private set; }
-        public int Pct => Ticks == 0 ? 0 : Pick.Round((double)InZone / Ticks * 100);
-        double cueAt, endAt, nextCue, last;
+        public int Pct => Ticks == 0 ? 0 : Pick.Round((double)(InZone + InZone2) / (Lv.Pots * Ticks) * 100);
+        double cueAt, endAt, nextCue, last, stageAt;
 
         /// <summary>Starts cooking at time now (ms): the ingredients go in the pot.</summary>
         public CookGame(CastleRules rules, IDice dice, RecipeInfo recipe, double now)
         {
-            this.rules = rules; this.dice = dice; Recipe = recipe; Seconds = SecondsLeft = rules.Data.CookSeconds;
+            this.rules = rules; this.dice = dice; Recipe = recipe;
+            Lv = rules.Data.CookLevels.Count >= recipe.Level ? rules.Data.CookLevels[recipe.Level - 1] : new CookLevel { Simmer = rules.Data.CookSeconds };
+            Seconds = Lv.Simmer; SecondsLeft = Seconds;
             foreach (var n in recipe.Needs) rules.S.SetCrop(n.Key, rules.S.Crop(n.Key) - n.Value);
-            endAt = now + Seconds * 1000; nextCue = now + 2500; last = now;
+            last = now;
+            Begin(Lv.Chop > 0 ? Chopping : Simmering, now);
         }
+
+        void Begin(string stage, double t)
+        {
+            Stage = stage; stageAt = t;
+            if (stage == Simmering) { endAt = t + Seconds * 1000; nextCue = t + 2500; }
+            if (stage == Seasoning) { Seq = Enumerable.Range(0, Lv.Season).Select(_ => Pick.One(dice, rules.Data.Spices)).ToList(); Got = 0; }
+        }
+
+        void After(string stage, double t)
+        {
+            if (stage == Chopping) Begin(Simmering, t);
+            else if (stage == Simmering && Lv.Season > 0) Begin(Seasoning, t);
+        }
+
+        /// <summary>True while the spices are being called (taps don't count yet).</summary>
+        public bool CallingSpices(double now) => Stage == Seasoning && now - stageAt < rules.Data.SpiceShowMs;
 
         /// <summary>Tap Stir: counts only while Bruxanna is calling for it.</summary>
         public void Stir(double now)
@@ -463,30 +504,74 @@ namespace LightKeeper.Core.Castle
             nextCue = now + 1800 + dice.Next() * 1800;
         }
 
-        /// <summary>One frame at time t (ms). True when the time is up (then Result is set).</summary>
+        /// <summary>Tap Chop: a hit if the ingredient is under the knife (40% to 60% across) and not chopped yet.</summary>
+        public void Chop(double now)
+        {
+            if (Done || Stage != Chopping) return;
+            double e = now - stageAt, x = e % rules.Data.ChopMs / rules.Data.ChopMs * 100; int k = (int)Math.Floor(e / rules.Data.ChopMs);
+            if (k < Lv.Chop && !chopped.Contains(k) && x >= 40 && x <= 60) { chopped.Add(k); ChopHits++; } else ChopMiss++;
+        }
+
+        /// <summary>Tap a spice (its index in the spice rack). A wrong one ends the seasoning.</summary>
+        public void Spice(int i, double now)
+        {
+            if (Done || Stage != Seasoning || seasonDone || now - stageAt < rules.Data.SpiceShowMs) return;
+            if (rules.Data.Spices[i] == Seq[Got]) { Got++; if (Got == Seq.Count) seasonDone = true; }
+            else { seasonWrong = true; seasonDone = true; }
+        }
+
+        /// <summary>One frame at time t (ms). True when the dish is done (then Result is set).</summary>
         public bool Step(double t)
         {
             if (Done) return true;
             double dt = Math.Min(40, t - last) / 1000; last = t;
-            Heat += (Holding ? 55 : -38) * dt; Heat = Math.Max(0, Math.Min(100, Heat));
-            ZoneCenter += zDir * 7 * dt; if (ZoneCenter > 70) zDir = -1; if (ZoneCenter < 32) zDir = 1;
-            Ticks++; if (Math.Abs(Heat - ZoneCenter) <= ZoneWidth / 2) InZone++;
-            if (!CueOn && t > nextCue) { CueOn = true; cueAt = t; Cue = "Stir!"; }
-            if (CueOn && t - cueAt > 1300) { CueOn = false; StirMiss++; Cue = "Missed the stir."; nextCue = t + 1800 + dice.Next() * 1800; }
-            double left = Math.Max(0, endAt - t); SecondsLeft = left / 1000;
-            if (left <= 0) { Finish(); return true; }
+            if (Stage == Chopping)
+            {
+                double e = t - stageAt; int k = (int)Math.Floor(e / rules.Data.ChopMs);
+                if (k >= Lv.Chop) After(Chopping, t);
+                else { ChopIndex = k; ChopX = e % rules.Data.ChopMs / rules.Data.ChopMs * 100; }
+            }
+            else if (Stage == Simmering)
+            {
+                double frac = (t - stageAt) / (Seconds * 1000);
+                ZoneWidth = Lv.Narrow && frac > 2.0 / 3 ? 22 - 24 * (frac - 2.0 / 3) : 22;
+                Heat += (Holding ? 55 : -38) * dt; Heat = Math.Max(0, Math.Min(100, Heat));
+                ZoneCenter += zDir * 7 * dt; if (ZoneCenter > 70) zDir = -1; if (ZoneCenter < 32) zDir = 1;
+                if (Lv.Pots == 2)
+                {
+                    Heat2 += (Holding2 ? 55 : -38) * dt; Heat2 = Math.Max(0, Math.Min(100, Heat2));
+                    ZoneCenter2 += zDir2 * 6 * dt; if (ZoneCenter2 > 70) zDir2 = -1; if (ZoneCenter2 < 32) zDir2 = 1;
+                }
+                Ticks++; if (Math.Abs(Heat - ZoneCenter) <= ZoneWidth / 2) InZone++; if (Lv.Pots == 2 && Math.Abs(Heat2 - ZoneCenter2) <= ZoneWidth / 2) InZone2++;
+                if (!CueOn && t > nextCue) { CueOn = true; cueAt = t; Cue = "Stir!"; }
+                if (CueOn && t - cueAt > 1300) { CueOn = false; StirMiss++; Cue = "Missed the stir."; nextCue = t + 1800 + dice.Next() * 1800; }
+                SecondsLeft = Math.Max(0, endAt - t) / 1000;
+                if (endAt - t <= 0)
+                {
+                    if (Lv.Season == 0) { Finish(); return true; }
+                    After(Simmering, t);
+                }
+            }
+            else if (Stage == Seasoning)
+            {
+                if (seasonDone || t - stageAt > rules.Data.SpiceShowMs + rules.Data.SpiceWaitMs) { Finish(); return true; }
+            }
             return false;
         }
 
         void Finish()
         {
             Done = true; Cue = ""; CueOn = false;
-            var S = rules.S;
-            int pct = Pct, bonus = Pick.Round(pct / 10.0) + Pick.Round((Stirs * 2 - StirMiss) * 15 / Seconds), roll = dice.Roll(20), total = roll + bonus;
-            var lead = $"Taste check: D20 + {bonus} ({pct}% in the green, {Stirs} stirs{(StirMiss > 0 ? $", {StirMiss} missed" : "")})...";
-            var q = roll == 20 ? "Legendary" : roll == 1 || total < 8 ? "Burnt" : total >= 22 ? "Delicious" : total >= 15 ? "Tasty" : "Plain";
+            var S = rules.S; int h = Lv.Harder;
+            int pct = Pct;
+            int bonus = Pick.Round(pct / 10.0) + Pick.Round((Stirs * 2 - StirMiss) * 15 / Seconds)
+                + (Lv.Chop > 0 ? ChopHits / 2 - Math.Min(3, ChopMiss) : 0) + (Lv.Season > 0 ? Got - (seasonWrong ? 1 : 0) : 0);
+            int roll = dice.Roll(20), total = roll + bonus;
+            var lead = $"Taste check: D20 + {bonus} ({pct}% in the green, {Stirs} stirs{(StirMiss > 0 ? $", {StirMiss} missed" : "")}" +
+                $"{(Lv.Chop > 0 ? $", {ChopHits} of {Lv.Chop} chopped" : "")}{(Lv.Season > 0 ? $", {Got} of {Lv.Season} spices" : "")})...";
+            var q = roll == 20 ? "Legendary" : roll == 1 || total < 8 + h ? "Burnt" : total >= 22 + h ? "Delicious" : total >= 15 + h ? "Tasty" : "Plain";
             Quality = q;
-            var msg = $"You rolled {roll}, total {total}. ";
+            var msg = $"You rolled {roll}, total {total}{(h > 0 ? $" (a level {Recipe.Level} dish needs {15 + h} for Tasty)" : "")}. ";
             if (q == "Burnt") msg += $"The {Recipe.Name} is burnt. Bruxanna eats it anyway. \"Still better than paste!\"";
             else
             {
