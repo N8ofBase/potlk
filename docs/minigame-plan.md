@@ -1,4 +1,4 @@
-# Castle minigames: a ladder from beginner to advanced (draft for N8)
+# Castle minigames: a ladder from beginner to advanced (approved by N8, Nov 17)
 
 N8, Nov 17: "Need to rethink and complicate the farming game. Need to not have a stream at first. That is an advanced option.
 Think like Farmville plots. Salvage is good, but need advanced versions of that too. Love the kitchen and want to make that
@@ -90,7 +90,7 @@ The digs are a starting guess; each find gives back 2 digs. A beginner never mee
 
 ## The other rooms: minigame options (pick one per room, or mix)
 
-Each room gets the same ladder: a gentle level 1, then harder levels as you upgrade it. **★ = my pick.** Ideas already in the design overview (Tata's brews and stage show, Sloan's symbols and breath, the Trades' timing, mixing and matching games) are used where they fit.
+Each room gets the same ladder: a gentle level 1, then harder levels as you upgrade it. **★ = the pick (N8 approved the starred picks, Nov 17).** Ideas already in the design overview (Tata's brews and stage show, Sloan's symbols and breath, the Trades' timing, mixing and matching games) are used where they fit.
 
 ### Training Ground (Treywind)
 Today it opens the 3v3 practice battle.
