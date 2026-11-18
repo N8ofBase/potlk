@@ -144,6 +144,19 @@ namespace LightKeeper.Core.Battle
             "Powerful" => "Heavy Blow", "Perceptive" => "Weak Point", "Deadeye" => "Steady Aim", "Brave" => "Courage",
             "Gentle" => "Kind Hands", "Organic" => "Herbal Poultice", "Mysterious" => "Shadowstep", _ => null,
         };
+        static readonly Dictionary<string, string> FeatureWords = new Dictionary<string, string>
+        {
+            ["Heavy Blow"] = "A weapon hit with +1d6 damage that shoves the foe 2 hexes.", ["Weak Point"] = "A weapon attack that ignores cover and Defend.",
+            ["Steady Aim"] = "A weapon attack that can't miss (and can't crit).", ["Courage"] = "-2 Fear, and +1 to hit for 2 rounds.",
+            ["Kind Hands"] = "Heal 1d6, and -1 Fear.", ["Herbal Poultice"] = "Heal 1d8 and cure Plagued.",
+            ["Shadowstep"] = "Vanish and reappear up to 4 hexes away, with +2 to hit for the rest of the turn.",
+        };
+        /// <summary>The action for the bar (BattleFlow.Feature), or null for the Features that are always on.</summary>
+        public FeatureHook Hook() => FeatureAction == null ? null : new FeatureHook
+        {
+            Name = FeatureAction, Feature = Feature, Text = FeatureWords[FeatureAction], Aim = FeatureAim, Ready = FeatureReady,
+            Foes = u => B.WeaponTargets(u), Spots = ShadowSpots, Use = (u, t, h) => UseFeature(u, t, h),
+        };
         /// <summary>"foe" (a weapon attack on a foe in reach), "spot" (Shadowstep: a hex), or "self".</summary>
         public string FeatureAim => FeatureAction switch { "Heavy Blow" => "foe", "Weak Point" => "foe", "Steady Aim" => "foe", "Shadowstep" => "spot", _ => "self" };
         public bool FeatureUsed { get; private set; }

@@ -197,7 +197,7 @@ namespace LightKeeper.PlayModeTests
         [UnityTest]
         public IEnumerator RotfangFightPlaysToTheEnd()
         {
-            SparringBattle.Farluck = true; SparringBattle.FarluckKind = "rotfang";
+            SparringBattle.Farluck = true; SparringBattle.FarluckKind = "rotfang"; SparringBattle.FarluckFeature = "Powerful";
             SparringBattle.Lead = new SparringBattle.TeamPick("Sapien", "Champion", "", 0); SparringBattle.LastWinner = null;
             float scale = Time.timeScale;
             try
@@ -207,6 +207,8 @@ namespace LightKeeper.PlayModeTests
                 var battle = Object.FindAnyObjectByType<SparringBattle>();
                 for (int f = 0; f < 30 && battle.Flow == null; f++) yield return null;
                 Assert.AreEqual("Rotfang", battle.Fight.Boss.Name); Assert.AreEqual(20, battle.Fight.Boss.Max);
+                Assert.AreEqual("Heavy Blow", battle.Flow.Feature?.Name, "the Powerful Feature's action is on the bar");
+                Assert.IsTrue(battle.Flow.Actions(battle.Fight.You).Any(b => b.Act == "feature"), "a Feature button");
                 battle.watch = true; Time.timeScale = 20;
                 float until = Time.realtimeSinceStartup + 90;
                 while (SparringBattle.LastWinner == null && Time.realtimeSinceStartup < until) yield return null;   // the end banner sets it
@@ -215,7 +217,7 @@ namespace LightKeeper.PlayModeTests
                 Assert.IsTrue(battle.Flow.B.Log.Any(l => l.Text.StartsWith("Screech!")) || battle.Flow.B.Round < 2, "Rotfang screeches from round 2");
                 yield return new WaitForSecondsRealtime(.2f);
             }
-            finally { Time.timeScale = scale; SparringBattle.Farluck = false; SparringBattle.FarluckKind = "shed"; SparringBattle.Lead = null; SparringBattle.LastWinner = null; }
+            finally { Time.timeScale = scale; SparringBattle.Farluck = false; SparringBattle.FarluckKind = "shed"; SparringBattle.FarluckFeature = null; SparringBattle.Lead = null; SparringBattle.LastWinner = null; }
         }
     }
 }

@@ -82,7 +82,7 @@ namespace LightKeeper.Game.Farluck
             save = GameSave.Load();
             dice = new Mulberry32Dice(diceSeed != 0 ? diceSeed : (Environment.TickCount ^ Guid.NewGuid().GetHashCode()) | 1);
             if (Trip == null) Trip = new FarluckAdventure(Data, save.style, Math.Max(0, save.castle.returnShards), StartAtHearth, save.lifeform, save.role,
-                save.castle.farluckFlags.Select(c => new KeyValuePair<string, int>(c.k, c.n)), save.castle.farluckKept.Select(c => new KeyValuePair<string, int>(c.k, c.n)), dice);
+                save.castle.farluckFlags.Select(c => new KeyValuePair<string, int>(c.k, c.n)), save.castle.farluckKept.Select(c => new KeyValuePair<string, int>(c.k, c.n)), dice, null, save.feature);
             Finished = null; leaving = false;
             BuildUi();
             heroPos = new Vector2(Trip.HeroX, Trip.HeroY); drawnScene = null; saidSeen = 0;
@@ -402,7 +402,7 @@ namespace LightKeeper.Game.Farluck
             yield return new WaitForSeconds(.9f);
             SparringBattle.Lead = new SparringBattle.TeamPick(save.lifeform, save.role, save.focus ?? "", save.skin) { pick1 = save.ability };
             SparringBattle.Farluck = true; SparringBattle.FarluckKind = Adv.FightKind; SparringBattle.FarluckName = null; SparringBattle.LastPlots = null; SparringBattle.LastFear = null;
-            SparringBattle.FarluckLevel = Adv.FightLevel; SparringBattle.FarluckFear = Adv.FightFear; SparringBattle.FarluckCurse = Adv.FightCurse;
+            SparringBattle.FarluckLevel = Adv.FightLevel; SparringBattle.FarluckFear = Adv.FightFear; SparringBattle.FarluckCurse = Adv.FightCurse; SparringBattle.FarluckFeature = save.feature;
             SparringBattle.ReturnScene = SceneName; SparringBattle.LastWinner = null;
             if (Application.isPlaying) SceneManager.LoadScene("Sparring3v3_Prototype");
         }

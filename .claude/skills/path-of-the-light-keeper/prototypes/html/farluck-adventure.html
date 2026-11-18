@@ -666,7 +666,7 @@ Object.assign(SCENES,{
         Take:()=>{ if(flags.bucketA) return say("Nothing else in there but thorns."); flags.bucketA=1; addPack("Bucket",1); load("orchard",true); say("You work the bucket free. Your hands get scratched, and the bucket gets free."); }},
       {id:"maple",name:"Soft leaves by the fence",show:()=>!flags.maple,shape:`<rect x="730" y="430" width="140" height="50" fill="transparent"/>`,stand:[790,490],
         Look:()=>say("Mapleweed, the soft leaves that are good on a cut."),
-        Take:()=>{ flags.maple=1; addPack("Mapleweed",1); load("orchard",true); say("You pick a handful of Mapleweed."); }},
+        Take:()=>{ flags.maple=1; addPack("Mapleweed",FEAT==="Organic"?2:1); load("orchard",true); say(FEAT==="Organic"?"You pick a handful of Mapleweed, and your forager's eye finds a second patch.":"You pick a handful of Mapleweed."); }},
       {id:"east",name:"On to the spring well",shape:`<rect x="880" y="300" width="80" height="230" fill="transparent"/>`,stand:[930,460],exit:"spring"}
     ]},
   spring:{ name:"The spring well", bounds:[40,400,900,515], start:[70,465],
@@ -764,7 +764,7 @@ SCENES.yard.hot.push(
   {id:"east",name:"Path to the orchard",show:()=>!!flags.ankle,shape:`<rect x="880" y="300" width="80" height="230" fill="transparent"/>`,stand:[930,465],exit:"orchard"},
   {id:"corner",name:"Soft corner of the yard",show:()=>!!flags.ankle&&!flags.snarp,shape:`<rect x="360" y="440" width="100" height="50" fill="transparent"/>`,stand:[410,495],
     Look:()=>say("Soft, dark soil by the fence. Cecil said Snarp Root grows here."),
-    Take:()=>{ flags.snarp=1; addPack("Snarp Root",1); say("You dig up a knobbly Snarp Root. It smells like a wet cellar."); }},
+    Take:()=>{ flags.snarp=1; addPack("Snarp Root",FEAT==="Organic"?2:1); say(FEAT==="Organic"?"You dig up two knobbly Snarp Roots. They smell like a wet cellar.":"You dig up a knobbly Snarp Root. It smells like a wet cellar."); }},
   {id:"garden",name:"Round the back, to the garden",show:()=>!!flags.dusk,shape:`<rect x="20" y="190" width="60" height="110" fill="transparent"/>`,stand:[60,440],exit:"garden"}
 );
 SCENES.yard.enter=()=>{
@@ -893,8 +893,11 @@ function addFear(n,why){
 function leaveCave(){ TRIP_ONLY.forEach(k=>delete flags[k]); renderFear(); }
 function toHearth(line){ leaveCave(); load("yard"); hero.x=hero.tx=230; hero.y=hero.ty=450; placeHero(); say(line); return true; }
 function overwhelmed(){ toast("Overwhelmed","The Fear is too much. Everything goes bright."); return toHearth("Everything goes bright, and the Comet pulls you back to Cecil's warm hearth. Your Pack is still with you. Breathe, then try again."); }
-function check(k,dc){ const S=heroStats(), r=1+Math.floor(Math.random()*20), pen=caveId()?fearPen():0, t=r+S.st[k]-pen;
-  return {pass:t>=dc, text:`${STATN[k]} check: D20 ${r} + ${S.st[k]}${pen?` - ${pen} Fear`:""} = ${t} vs ${dc}.`}; }
+/* Features outside fights (N8, Nov 18): Powerful +2 on Power checks, Wise +1 on every check, Mystical's Inner Light (Fear rises every 4 things
+   instead of 3, and the Glowvine can't catch you), Organic's Forager (an extra Mapleweed or Snarp Root). The rest work in fights. */
+const FEAT=(HERO&&HERO.feature)||null;
+function check(k,dc){ const S=heroStats(), r=1+Math.floor(Math.random()*20), pen=caveId()?fearPen():0, fb=(FEAT==="Powerful"&&k==="P"?2:0)+(FEAT==="Wise"?1:0), t=r+S.st[k]+fb-pen;
+  return {pass:t>=dc, text:`${STATN[k]} check: D20 ${r} + ${S.st[k]}${fb?` + ${fb} ${FEAT}`:""}${pen?` - ${pen} Fear`:""} = ${t} vs ${dc}.`}; }
 /* walking into a chamber: the light, the map, wrong turns, and what the chamber does when you arrive */
 function enterChamber(id,dir){
   load("cave-"+id); const [x,y]=ARRIVE[dir]||ARRIVE.N; hero.x=hero.tx=x; hero.y=hero.ty=y; placeHero();
@@ -959,11 +962,12 @@ const CAVE_SPOTS={
     Use:()=>{ if(flags.sigilOut) return say("It's gone. Good."); if(!pack["Cecil's Charm"]) return say("Your hand won't go near it.");
       flags.sigilOut=1; delete flags.sigilCurse; load("cave-sigil",true); say("You press Cecil's Charm against the sigil. The red fades to grey, then to nothing. Fear can't stand a thing made with care."); note("Cecil's Charm rubs out a Fear sigil."); }}],
   hollow:[{id:"vines",name:"Glowvine",shape:`<rect x="120" y="300" width="300" height="140" fill="transparent"/>`,stand:[480,470],
-    Look:()=>{ if((flags.fear||0)>=9) return say("Just shadows and vines. Your heart is pounding too hard to look closely."); flags.vineSeen=1; say("The Glowvine stirs as you look at it. It grabs at anyone who walks straight in. You pick out a careful way around."); }},
+    Look:()=>{ if((flags.fear||0)>=9&&FEAT!=="Mystical") return say("Just shadows and vines. Your heart is pounding too hard to look closely."); flags.vineSeen=1; say("The Glowvine stirs as you look at it. It grabs at anyone who walks straight in. You pick out a careful way around."); }},
     {id:"trey",name:"Something in the vines",shape:`<rect x="560" y="330" width="220" height="130" fill="transparent"/>`,stand:[540,480],
     Look:()=>say(flags.trey?"Treywind rests here, peaceful among the glowing vines.":"Something lies in the Glowvine, very still. A faint light glows beside it."),
     any:(v)=>{
       if(flags.trey) return say("Treywind rests here, peaceful among the glowing vines.");
+      if(!flags.vineSeen&&FEAT==="Mystical") flags.vineSeen=1; // Inner Light: you see the Glowvine reach for you, and step around it
       if(!flags.vineSeen){ flags.vineSeen=1; say("The Glowvine snaps around your boots! You work yourself free, slowly, heart pounding."); return addFear(1,"Caught in the Glowvine."); }
       ask("Narrator","Treywind is here, tangled in the Glowvine as if asleep. They passed on while doing good. Beside them lie a worn stringbow, a pack, a note for Cecil, and a lantern, still faintly lit.",[["(Take the lantern and the note, gently.)",""]],()=>{
         flags.trey=1; flags.lantern=1; flags.lit=1; addPack("Trey's lantern",1); addPack("Trey's note",1); load("cave-hollow",true);
@@ -1046,7 +1050,7 @@ SCENES.creek.hot.push({id:"upstream",name:"Up the dry creek bed, into the hills"
     const id=caveId();
     if(id){
       flags.fs=(flags.fs||0)+1;
-      if(flags.fs>=(flags.lantern?5:3)){ flags.fs=0; if(addFear(1,"The dark presses in.")) return; }
+      if(flags.fs>=(flags.lantern?5:FEAT==="Mystical"?4:3)){ flags.fs=0; if(addFear(1,"The dark presses in.")) return; }
       if(!caveLit()){ const c=hotCenter(h); if(Math.abs(c[0]-hero.x)>260){
         if(verb!=="Walk") return say("It's too dark to see that far. Walk closer.");
         const x=c[0]>hero.x?c[0]-200:c[0]+200; hero.x=hero.tx=x; hero.y=hero.ty=h.stand[1]; hero.face=c[0]>=x?1:-1; placeHero(); return say("You feel your way through the dark."); } }

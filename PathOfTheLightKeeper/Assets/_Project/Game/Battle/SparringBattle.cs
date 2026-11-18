@@ -60,6 +60,8 @@ namespace LightKeeper.Game.Battle
         public static string FarluckKind = "shed", FarluckName;
         /// <summary>The caves: your level (2 after Rotfang), the Fear meter going in, and the Fear sigil's curse.</summary>
         public static int FarluckLevel = 1, FarluckFear;
+        /// <summary>Your Keeper's Feature in Farluck's fights.</summary>
+        public static string FarluckFeature;
         public static bool FarluckCurse;
         /// <summary>The cave fights' Fear meter when the fight ended (for Farluck Farm).</summary>
         public static int? LastFear;
@@ -130,14 +132,14 @@ namespace LightKeeper.Game.Battle
             if (rivals == null || newRivals) rivals = BattleFlow.RandomRivals(rules, dice);
             var bout = new Bout(rules, map.Grid, dice);
             gremlins.Clear(); Fight = null;
-            if (Farluck) { Fight = new FarluckFight(rules, bout, mine[0], FarluckKind, FarluckName, FarluckLevel, FarluckFear, FarluckCurse); foreach (var g in Fight.Gremlins) gremlins.Add(g); }
+            if (Farluck) { Fight = new FarluckFight(rules, bout, mine[0], FarluckKind, FarluckName, FarluckLevel, FarluckFear, FarluckCurse, FarluckFeature); foreach (var g in Fight.Gremlins) gremlins.Add(g); }
             else
             {
                 bout.AddTeam("A", mine, map.Map.Starts(true).ToList(), "Your");
                 bout.AddTeam("B", rivals, map.Map.Starts(false).ToList(), "Rival");
             }
             Flow = new BattleFlow(bout);
-            if (Fight != null) { var fight = Fight; Flow.CustomStep = u => fight.Step(u, Flow.Cpu); }
+            if (Fight != null) { var fight = Fight; Flow.CustomStep = u => fight.Step(u, Flow.Cpu); Flow.Feature = fight.Hook(); }
             rolls.Clear(); faceLeft.Clear(); tray = null;
             bout.Rolled += r => rolls.Add(r);
 

@@ -18,6 +18,7 @@ import { spawn } from 'node:child_process';
 const [dir, outData, outFix, artDir] = process.argv.slice(2);
 if (!dir || !outData || !outFix) throw new Error('usage: node tools/make_farluck_data.mjs <prototypes/html dir> <out data json> <fixtures dir>');
 const WALKS = 120, STAGED = 264, CAVE_WALKS = 196;
+const FEATS = [null, 'Powerful', 'Hardy', 'Brave', 'Lucky', 'Gentle', 'Perceptive', 'Deadeye', 'Agile', 'Mystical', 'Organic', 'Wise', 'Mysterious']; // the starting Features, and none
 
 // The wrapper page: the adventure in a frame, plus the walker (it runs in the wrapper and drives the frame).
 const wrapper = `<!doctype html><html><body><iframe id="f" style="width:1280px;height:800px"></iframe><script>
@@ -155,7 +156,7 @@ try {
   const styles = ['Serious', 'Silly', 'Shy', 'Smug'], lfs = ['Leyf', 'Sapien', 'Lizerus', 'Melkin', 'Dimoneesh'], roles = ['Maverick', 'Brawler', 'Champion', 'Soul Seer', 'Whisper'];
   const walks = [];
   for (let w = 0; w < WALKS; w++) {
-    const cfg = { lf: lfs[w % 5], role: roles[(w >> 1) % 5], style: styles[w % 4], name: 'Tamsin', returnShards: w % 7 === 3 ? 0 : 1 + (w % 3 === 0 ? 1 : 0) };
+    const cfg = { lf: lfs[w % 5], role: roles[(w >> 1) % 5], style: styles[w % 4], name: 'Tamsin', ...(FEATS[w % FEATS.length] ? { feature: FEATS[w % FEATS.length] } : {}), returnShards: w % 7 === 3 ? 0 : 1 + (w % 3 === 0 ? 1 : 0) };
     if (w % 6 === 5) Object.assign(cfg, { start: 'farluck-hearth', anchors: ['farluck-hearth'] });
     walks.push(await evaluate(`walk(${w + 1}, ${JSON.stringify(cfg)})`));
   }
@@ -177,7 +178,7 @@ try {
   ];
   for (let w = 0; w < STAGED; w++) {
     const st = stages[w % stages.length], hearth = w % 5 !== 2 && !(st.hauled && !st.carried); // the carry check at the hearth would roll before the dice are seeded
-    const cfg = { lf: lfs[w % 5], role: roles[(w >> 2) % 5], style: styles[(w >> 1) % 4], name: 'Tamsin', returnShards: 1, flags: hearth ? st : { ...base, ...st } };
+    const cfg = { lf: lfs[w % 5], role: roles[(w >> 2) % 5], style: styles[(w >> 1) % 4], name: 'Tamsin', ...(FEATS[w % FEATS.length] ? { feature: FEATS[w % FEATS.length] } : {}), returnShards: 1, flags: hearth ? st : { ...base, ...st } };
     if (hearth) Object.assign(cfg, { start: 'farluck-hearth', anchors: ['farluck-hearth'] });
     walks.push(await evaluate(`walk(${1001 + w}, ${JSON.stringify(cfg)}, 60)`));
   }
@@ -187,7 +188,7 @@ try {
     const id = chambers[w % chambers.length], k = Math.floor(w / chambers.length);
     const cave = { ...(k % 4 === 1 ? { lantern: 1, trey: 1 } : {}), ...(k % 3 === 0 ? { rockMoved: 1, ashOk: 1 } : {}), ...(k % 5 === 2 ? { sigilOut: 1, squeezeOk: 1 } : {}), ...(k % 6 === 4 ? { nestWon: 1, vineSeen: 1 } : {}) };
     const kept = { ...(k % 3 !== 2 ? { "Cecil's Charm": 1 } : {}), ...(cave.lantern ? { "Trey's lantern": 1, "Trey's note": 1 } : {}) };
-    const cfg = { lf: lfs[w % 5], role: roles[(w >> 1) % 5], style: styles[(w >> 2) % 4], name: 'Tamsin', returnShards: w % 4 === 3 ? 0 : 1, start: 'cave-' + id, flags: { ...doneStage, ...cave, kept } };
+    const cfg = { lf: lfs[w % 5], role: roles[(w >> 1) % 5], style: styles[(w >> 2) % 4], name: 'Tamsin', ...(FEATS[w % FEATS.length] ? { feature: FEATS[w % FEATS.length] } : {}), returnShards: w % 4 === 3 ? 0 : 1, start: 'cave-' + id, flags: { ...doneStage, ...cave, kept } };
     walks.push(await evaluate(`walk(${3001 + w}, ${JSON.stringify(cfg)}, 70)`));
   }
   fs.mkdirSync(outFix, { recursive: true });

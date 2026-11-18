@@ -1829,7 +1829,7 @@ function showRack() {
    hex-3v3.html (commit 05909b0) with a Training Ground mode. Your Hero, weapon and armor go in through the URL hash. */
 function heroCfg() {
   const h = S.hero, w = GEAR[S.loadout.weapon], a = GEAR[S.loadout.armor];
-  return { lf: h.lf, role: h.role, focus: L1[h.role][h.focus] ? h.focus : Object.keys(L1[h.role])[0], ab: h.ab || 0,
+  return { lf: h.lf, role: h.role, feature: h.feature || undefined, focus: L1[h.role][h.focus] ? h.focus : Object.keys(L1[h.role])[0], ab: h.ab || 0,
     weapon: w ? w.name : undefined, wRange: w ? w.range : undefined, def: (a ? a.def : 0) + (w && w.def || 0), color: ROLES[h.role].hue, skin: h.skin, name: h.name || undefined,
     dice: S.dice && DICE.body[S.dice.body] ? { body: DICE.body[S.dice.body][1], num: DICE.num[S.dice.num][1], finish: S.dice.finish } : undefined };
 }

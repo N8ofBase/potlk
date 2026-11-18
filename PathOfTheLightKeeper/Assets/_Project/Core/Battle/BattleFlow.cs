@@ -20,8 +20,22 @@ namespace LightKeeper.Core.Battle
     /// computer's turns one step at a time (so the view can pace them). Ported from hex-3v3.html (nextTurn, pressAct,
     /// clickHex, modeTargets, readout, hud, aiTurn). The rules themselves live in Bout and CpuAi.
     /// </summary>
+    /// <summary>A Keeper's Feature action on the bar (Farluck's fights): what it's called, what it aims at, and how to use it.</summary>
+    public sealed class FeatureHook
+    {
+        public string Name, Feature, Text;
+        /// <summary>"foe", "spot" or "self".</summary>
+        public string Aim;
+        public Func<Unit, bool> Ready;
+        public Func<Unit, List<Unit>> Foes;
+        public Func<Unit, List<Hex>> Spots;
+        public Func<Unit, Unit, Hex?, List<string>> Use;
+    }
+
     public sealed class BattleFlow
     {
+        /// <summary>Your Keeper's Feature action, once a fight (null when there's none).</summary>
+        public FeatureHook Feature;
         public readonly Bout B;
         public readonly CpuAi Cpu;
         /// <summary>The team the player controls ("A"). The other team is the computer.</summary>
@@ -100,6 +114,11 @@ namespace LightKeeper.Core.Battle
             LastPath = null;
             if (act == "move" || act == "attack") { Mode = Mode == act ? null : act; return false; }
             if (act == "defend") { Mode = null; B.Defend(u); return true; }
+            if (act == "feature")
+            {
+                if (Feature.Aim == "self") { Mode = null; B.Act(u, Feature.Use(u, null, null)); return true; }
+                Mode = Mode == act ? null : act; return false;
+            }
             if (act == "end") { Mode = null; B.EndTurn(u); return true; }
             if (act.StartsWith("ab"))
             {
@@ -130,6 +149,12 @@ namespace LightKeeper.Core.Battle
                 Mode = null; LastPath = R.PathTo(h); B.Move(u, h); return true;
             }
             if (m == "attack") { if (t == null || !B.WeaponTargets(u).Contains(t)) return false; Mode = null; B.Attack(u, t); return true; }
+            if (m == "feature" && Feature != null)
+            {
+                if (Feature.Aim == "foe") { if (t == null || !Feature.Foes(u).Contains(t)) return false; Mode = null; B.Act(u, Feature.Use(u, t, null)); return true; }
+                if (!Feature.Spots(u).Contains(h)) return false;
+                Mode = null; var from = u.Pos; B.Act(u, Feature.Use(u, null, h)); return true;
+            }
             if (m.StartsWith("ab"))
             {
                 int i = m[2] - '0'; var a = u.Abilities[i];
@@ -155,6 +180,7 @@ namespace LightKeeper.Core.Battle
             var u = Current; var m = Mode;
             if (m == "move") return (new List<Unit>(), B.Reachable(u, B.MoveRange(u)).Cost.Keys.ToList());
             if (m == "attack") return (B.WeaponTargets(u), null);
+            if (m == "feature" && Feature != null) return Feature.Aim == "foe" ? (Feature.Foes(u), (List<Hex>)null) : (new List<Unit>(), Feature.Spots(u));
             if (m.StartsWith("ab"))
             {
                 var a = u.Abilities[m[2] - '0'];
@@ -213,6 +239,12 @@ namespace LightKeeper.Core.Battle
                 string sub = u.Cooldown[i] > 0 ? $"resting {u.Cooldown[i]}" : u.AbilityUsed ? "one ability a round"
                     : RangeText(a).Replace(" · ", "") is var r && r != "" ? r : a.Kind == "fly" ? $"fly {a.Fly}" : "ready";
                 Btn("ab" + i, a.Name, sub, ok, AbilityTip(u, i), rest: u.Cooldown[i]);
+            }
+            if (Feature != null && u.Team == Player)
+            {
+                bool ready = Feature.Ready(u), aimOk = Feature.Aim == "foe" ? Feature.Foes(u).Count > 0 : Feature.Aim == "spot" ? Feature.Spots(u).Count > 0 : true;
+                Btn("feature", Feature.Name, !ready && u.Actions > 0 ? "used this fight" : Feature.Aim == "foe" && !aimOk ? "no foe in reach" : Feature.Feature + " · once a fight",
+                    act && ready && aimOk, $"{Feature.Name} ({Feature.Feature})\n{Feature.Text}\nOnce a fight; it costs an action.");
             }
             Btn("defend", "Defend", "next hit -1", act && !u.Fx.Guard, "Defend\nThe next hit on you does 1 less damage (until your next turn).");
             Btn("end", "End turn", $"{u.Actions} action{(u.Actions == 1 ? "" : "s")}{(u.FreeMove ? " + Move" : "")} left", true,

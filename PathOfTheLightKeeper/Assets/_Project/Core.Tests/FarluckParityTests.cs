@@ -107,7 +107,7 @@ namespace LightKeeper.Core.Tests
                     if (fd.TryGetValue("kept", out var kd)) kept = D(kd).Select(kv => new KeyValuePair<string, int>(kv.Key, I(kv.Value))).ToList();
                 }
                 int seed = I(w["seed"]);
-                var f = new FarluckAdventure(data, (string)cfg["style"], I(cfg["returnShards"]), hearth, (string)cfg["lf"], (string)cfg["role"], flags, kept, new Mulberry32Dice(seed * 7919 + 1), st as string);
+                var f = new FarluckAdventure(data, (string)cfg["style"], I(cfg["returnShards"]), hearth, (string)cfg["lf"], (string)cfg["role"], flags, kept, new Mulberry32Dice(seed * 7919 + 1), st as string, cfg.TryGetValue("feature", out var fe) ? fe as string : null);
                 var start = D(w["start"]);
                 Assert.AreEqual((string)start["out"], f.Said, where0 + " opening line");
                 Assert.AreEqual(Snap(D(start["after"])), Snap(f), where0 + " at the start");

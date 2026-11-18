@@ -48,7 +48,9 @@ const runner = `(async () => {
 try {
   const rows = [];
   for (let i = 0; i < ROLES.length; i++) {
-    const cfg = { lf: LFS[i], role: ROLES[i], fight, ...(tune ? (fight === 'rotfang' ? { tune } : tune) : {}) }; // other fights: the JSON goes into cfg (level, fear, curse)
+    // "feature": your Keeper's Feature; the rest of the JSON tunes Rotfang, or joins the cfg in other fights (level, fear, curse)
+    const { feature, ...rest } = tune || {}, t2 = Object.keys(rest).length ? rest : null;
+    const cfg = { lf: LFS[i], role: ROLES[i], fight, ...(feature ? { feature } : {}), ...(t2 ? (fight === 'rotfang' ? { tune: t2 } : t2) : {}) };
     await send('Page.navigate', { url: `http://127.0.0.1:${port}/farluck-battle.html#${encodeURIComponent(JSON.stringify(cfg))}` });
     for (let t = 0; t < 100 && await evaluate('typeof startBout').catch(() => '') !== 'function'; t++) await sleep(100);
     await sleep(300);

@@ -113,6 +113,9 @@ namespace LightKeeper.Core.Farluck
 
         public readonly FarluckData Data;
         public readonly string Style, Lifeform, Role;
+        /// <summary>Your Keeper's Feature. Outside fights: Powerful +2 on Power checks, Wise +1 on every check, Mystical's Inner Light
+        /// (Fear rises every 4 things instead of 3, and the Glowvine can't catch you), Organic's Forager (an extra Mapleweed or Snarp Root).</summary>
+        public readonly string Feature;
         public SceneInfo Scene { get; private set; }
         public readonly FlagSet Flags = new FlagSet();
         /// <summary>The Pack, in the order things went in ("Return Shard" first).</summary>
@@ -148,8 +151,9 @@ namespace LightKeeper.Core.Farluck
         /// <param name="dice">The checks' D20 (seeded in tests).</param>
         /// <param name="startAt">"cave-&lt;chamber&gt;": start inside the Creek Caves (tests only, like the prototype's HERO.start).</param>
         public FarluckAdventure(FarluckData data, string style, int returnShards = 1, bool atHearth = false, string lifeform = "Leyf", string role = "Maverick",
-            IEnumerable<KeyValuePair<string, int>> flags = null, IEnumerable<KeyValuePair<string, int>> kept = null, IDice dice = null, string startAt = null)
+            IEnumerable<KeyValuePair<string, int>> flags = null, IEnumerable<KeyValuePair<string, int>> kept = null, IDice dice = null, string startAt = null, string feature = null)
         {
+            Feature = string.IsNullOrEmpty(feature) ? null : feature;
             Data = data; Style = string.IsNullOrEmpty(style) ? "Serious" : style; Lifeform = lifeform ?? "Leyf"; Role = role ?? "Maverick";
             this.dice = dice ?? new Mulberry32Dice(Environment.TickCount);
             AddPack(Shard, returnShards); // the prototype keeps the 0 entry
@@ -216,8 +220,8 @@ namespace LightKeeper.Core.Farluck
             int st = 0;
             if (Data.RoleStats.TryGetValue(Role, out var R) || Data.RoleStats.TryGetValue("Maverick", out R)) st += R.TryGetValue(k, out var a) ? a : 0;
             if (Data.LifeformStats.TryGetValue(Lifeform, out var F)) st += F.TryGetValue(k, out var b) ? b : 0;
-            int r = dice.Roll(20), pen = CaveId != null ? FearPen : 0, t = r + st - pen;
-            return (t >= dc, $"{(Data.StatNames.TryGetValue(k, out var n) ? n : k)} check: D20 {r} + {st}{(pen != 0 ? $" - {pen} Fear" : "")} = {t} vs {dc}.");
+            int r = dice.Roll(20), pen = CaveId != null ? FearPen : 0, fb = (Feature == "Powerful" && k == "P" ? 2 : 0) + (Feature == "Wise" ? 1 : 0), t = r + st + fb - pen;
+            return (t >= dc, $"{(Data.StatNames.TryGetValue(k, out var n) ? n : k)} check: D20 {r} + {st}{(fb != 0 ? $" + {fb} {Feature}" : "")}{(pen != 0 ? $" - {pen} Fear" : "")} = {t} vs {dc}.");
         }
 
         /// <summary>act(h) with a verb. Does nothing while a box is open or a fight is on.</summary>
@@ -229,7 +233,7 @@ namespace LightKeeper.Core.Farluck
             if (CaveId != null)
             {   // in the caves: Fear creeps up, and the dark keeps far spots out of reach
                 Flags.Add("fs", Flags["fs"] + 1);
-                if (Flags["fs"] >= (Flags.Contains("lantern") ? 5 : 3)) { Flags.Add("fs", 0); if (AddFear(1, "The dark presses in.")) return; }
+                if (Flags["fs"] >= (Flags.Contains("lantern") ? 5 : Feature == "Mystical" ? 4 : 3)) { Flags.Add("fs", 0); if (AddFear(1, "The dark presses in.")) return; }
                 if (!CaveLit && Math.Abs(h.CenterX - HeroX) > 260)
                 {
                     if (verb != "Walk") { Say("It's too dark to see that far. Walk closer."); return; }
@@ -312,7 +316,7 @@ namespace LightKeeper.Core.Farluck
                 // ---------------------------------------------------------------- steps 4 to 11: the yard's new spots
                 case "yard/corner":
                     if (v == "Look") Say("Soft, dark soil by the fence. Cecil said Snarp Root grows here.");
-                    else if (v == "Take") { Flags.Add("snarp"); AddPack(SnarpRoot, 1); Say("You dig up a knobbly Snarp Root. It smells like a wet cellar."); }
+                    else if (v == "Take") { Flags.Add("snarp"); AddPack(SnarpRoot, Feature == "Organic" ? 2 : 1); Say(Feature == "Organic" ? "You dig up two knobbly Snarp Roots. They smell like a wet cellar." : "You dig up a knobbly Snarp Root. It smells like a wet cellar."); }
                     else return false;
                     return true;
 
@@ -333,7 +337,7 @@ namespace LightKeeper.Core.Farluck
                     return true;
                 case "orchard/maple":
                     if (v == "Look") Say("Mapleweed, the soft leaves that are good on a cut.");
-                    else if (v == "Take") { Flags.Add("maple"); AddPack(Mapleweed, 1); Load("orchard", true); Say("You pick a handful of Mapleweed."); }
+                    else if (v == "Take") { Flags.Add("maple"); AddPack(Mapleweed, Feature == "Organic" ? 2 : 1); Load("orchard", true); Say(Feature == "Organic" ? "You pick a handful of Mapleweed, and your forager's eye finds a second patch." : "You pick a handful of Mapleweed."); }
                     else return false;
                     return true;
 
@@ -816,12 +820,13 @@ namespace LightKeeper.Core.Farluck
                     return true;
                 case "hollow/vines":
                     if (v != "Look") return false;
-                    if (Fear >= 9) { Say("Just shadows and vines. Your heart is pounding too hard to look closely."); return true; }
+                    if (Fear >= 9 && Feature != "Mystical") { Say("Just shadows and vines. Your heart is pounding too hard to look closely."); return true; }
                     Flags.Add("vineSeen"); Say("The Glowvine stirs as you look at it. It grabs at anyone who walks straight in. You pick out a careful way around.");
                     return true;
                 case "hollow/trey":
                     if (v == "Look") { Say(Flags.Contains("trey") ? "Treywind rests here, peaceful among the glowing vines." : "Something lies in the Glowvine, very still. A faint light glows beside it."); return true; }
                     if (Flags.Contains("trey")) { Say("Treywind rests here, peaceful among the glowing vines."); return true; }
+                    if (!Flags.Contains("vineSeen") && Feature == "Mystical") Flags.Add("vineSeen");   // Inner Light: you step around the Glowvine
                     if (!Flags.Contains("vineSeen")) { Flags.Add("vineSeen"); Say("The Glowvine snaps around your boots! You work yourself free, slowly, heart pounding."); AddFear(1, "Caught in the Glowvine."); return true; }
                     Ask("Narrator", "Treywind is here, tangled in the Glowvine as if asleep. They passed on while doing good. Beside them lie a worn stringbow, a pack, a note for Cecil, and a lantern, still faintly lit.",
                         new List<Choice> { C("(Take the lantern and the note, gently.)") }, () =>
