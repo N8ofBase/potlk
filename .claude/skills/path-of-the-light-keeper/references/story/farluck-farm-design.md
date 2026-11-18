@@ -26,7 +26,7 @@ The creek's true source is blocked deep in the Creek Caves by Glowvine and the L
 | --- | --- | --- | --- |
 | Plague Gremlin | 8 | Bite 1d6; Ooze Spit 1d4 up to 3 hexes, Plagued | Flees below a quarter Life unless Cleansed |
 | Gremlin Spitter | 8 | Ooze Spit 1d6 up to 4 hexes | Stays in the trees; close in fast or shoot it down |
-| Rotfang (boss) | 25 solo, +15 for each extra Hero | Rotting Bite 2d6 (+3 to hit solo, +4 in a party), Plagued; Screech: all Heroes -1 to hit for 1 round | Below half Life it calls 2 gremlins once; Cleanse it below a quarter Life to end the fight |
+| Rotfang (boss) | 20 solo (tuned Nov 18; was 25), +15 for each extra Hero | Rotting Bite 2d6 (+2 to hit solo, tuned Nov 18; +4 in a party), Plagued; Screech: all Heroes -1 to hit for 1 round | Below half Life it calls 2 gremlins once; Cleanse it below a quarter Life to end the fight. Cecil throws Snarp Root Salve once, when you drop below 10% Life (back to half) |
 
 Balance test 1 numbers: a solo level 1 Hero wins the well fight about 65% of the time and solo Rotfang about 40%, before soup, salves or a retry from Cecil's hearth. A party of 3 always wins.
 

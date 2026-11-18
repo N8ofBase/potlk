@@ -183,8 +183,11 @@ Steps 4 to 11 play in farluck-adventure.html, with the four fights in farluck-ba
 - **The soup:** it's an Energy check (D20 + Energy vs 10) for now, not the 15-second cooking game. Bowls are the water plus 1 on a pass.
 - **The salve:** you mash it at the kitchen's work table, rather than by using one item on another.
 - **Progress between trips:** the story flags ride along. The castle saves them as `S.farluckFlags` and passes them back down on the next trip. Finishing the quest pays its rewards once (`S.farluckQuestDone`).
-- **Rotfang's numbers:** 25 Life, Defense 12, a 2d6 bite at +3 to hit that leaves you Plagued (1 a turn for 3 turns), a Screech every third round from round 2, and two gremlins called once below half Life.
-  - The balance isn't checked yet. In the one bout that finished, a level 1 Brawler lost in round 5 with Rotfang on 18 of 25, before the bite was cut to plain 2d6.
+- **Rotfang's numbers (tuned Nov 18):** 20 Life, Defense 12, a 2d6 bite at +2 to hit that leaves you Plagued (1 a turn for 3 turns), a Screech every third round from round 2, and two gremlins called once below half Life.
+  - **Cecil helps once:** the first time your Keeper drops below 10% Life, Cecil throws a jar of Snarp Root Salve from the bank. It brings them back to half their Life.
+  - **The balance:** the goal is 40% to 60%, since the Keeper is only level 1. In 400 simulated bouts, a solo level 1 Keeper wins **57%**, with each Role between 49% and 69%. Cecil stepped in about 1 bout in 3. Without him, 20 Life gave 46%. The design's 25 Life and +3 to hit gave 30%.
+  - **How:** `node tools/sim_farluck_fights.mjs <prototypes/html> rotfang 80 [tune JSON]` reruns it, with the computer playing your Keeper too. That makes it a guide, not a promise.
+  - **A party:** the +15 Life for each extra Keeper still applies when parties come.
 - **The garden:** 4 plots of 3 sprouts. Two gremlins start, and two more arrive in round 2. You win after 4 rounds or when every gremlin is inspired.
 - **Art:** the five new scenes are placeholders in the farm's style. Rotfang looks awake while it's meant to be snoring.
 
