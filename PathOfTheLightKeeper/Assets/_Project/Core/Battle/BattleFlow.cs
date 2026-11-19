@@ -32,10 +32,23 @@ namespace LightKeeper.Core.Battle
         public Func<Unit, Unit, Hex?, List<string>> Use;
     }
 
+    /// <summary>Your Ready slots in a fight (Farluck's): what's in each, how many, what it heals, and eating one (1 action).</summary>
+    public sealed class ItemHook
+    {
+        /// <summary>The dish in Ready slot i (null when empty).</summary>
+        public Func<int, string> Name;
+        public Func<int, int> Count;
+        /// <summary>"+1 Life" (null when the dish isn't one you eat in a fight).</summary>
+        public Func<int, string> Text;
+        public Func<Unit, int, List<string>> Use;
+    }
+
     public sealed class BattleFlow
     {
         /// <summary>Your Keeper's Feature action, once a fight (null when there's none).</summary>
         public FeatureHook Feature;
+        /// <summary>Your Ready slots, eaten for 1 action (null outside Farluck's fights).</summary>
+        public ItemHook Items;
         public readonly Bout B;
         public readonly CpuAi Cpu;
         /// <summary>The team the player controls ("A"). The other team is the computer.</summary>
@@ -119,6 +132,7 @@ namespace LightKeeper.Core.Battle
                 if (Feature.Aim == "self") { Mode = null; B.Act(u, Feature.Use(u, null, null)); return true; }
                 Mode = Mode == act ? null : act; return false;
             }
+            if (act.StartsWith("eat") && Items != null) { Mode = null; B.Act(u, Items.Use(u, act[3] - '0')); return true; }
             if (act == "end") { Mode = null; B.EndTurn(u); return true; }
             if (act.StartsWith("ab"))
             {
@@ -246,6 +260,15 @@ namespace LightKeeper.Core.Battle
                 Btn("feature", Feature.Name, !ready && u.Actions > 0 ? "used this fight" : Feature.Aim == "foe" && !aimOk ? "no foe in reach" : Feature.Feature + " · once a fight",
                     act && ready && aimOk, $"{Feature.Name} ({Feature.Feature})\n{Feature.Text}\nOnce a fight; it costs an action.");
             }
+            if (Items != null && u.Team == Player)
+                for (int i = 0; i < 2; i++)
+                {
+                    string dish = Items.Name(i), heal = dish != null ? Items.Text(i) : null;
+                    if (heal == null) continue;
+                    bool hurt = u.Life < u.Max;
+                    Btn("eat" + i, "Eat " + dish, hurt ? $"{heal} · {Items.Count(i)} left · 1 action" : "at full Life", act && hurt && Items.Count(i) > 0,
+                        $"Eat {dish}\n{heal}, from Ready slot {i + 1} ({Items.Count(i)} left). It costs an action.");
+                }
             Btn("defend", "Defend", "next hit -1", act && !u.Fx.Guard, "Defend\nThe next hit on you does 1 less damage (until your next turn).");
             Btn("end", "End turn", $"{u.Actions} action{(u.Actions == 1 ? "" : "s")}{(u.FreeMove ? " + Move" : "")} left", true,
                 "End turn\nSkip any actions (and the free Move) you have left.");

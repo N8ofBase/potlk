@@ -144,6 +144,7 @@ namespace LightKeeper.EditorTools
                 hub.Rules.BuildSection("open2", "forge"); S.AddM("oreGrerde", 3); S.AddM("skin", 2);
                 hub.ShowRoom("open2"); hub.Box.Close(); Shot("15-forge");
                 hub.ShowLoadout(); Shot("16-loadout");
+                hub.OpenChest(); Shot("17-chest");
                 Debug.Log($"[Castle] day {S.day}, coins {S.coins}, dishes [{string.Join(", ", S.dishes)}], built [{string.Join(", ", S.built)}], harvest: {res?.Text}");
             }
             finally

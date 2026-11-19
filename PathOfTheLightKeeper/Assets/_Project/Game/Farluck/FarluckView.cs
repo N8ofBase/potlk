@@ -294,16 +294,17 @@ namespace LightKeeper.Game.Farluck
         void DrawSlots()
         {
             Ui.Clear(slots);
-            void Slot(string text, Action click, bool on = true)
+            void Slot(string text, Action click, bool on = true, string icon = null)
             {
                 var (box, content, b) = Ui.Button(slots, text, on ? Ui.Hex("#241b14") : Ui.Hex("#1a1410"), Line, click ?? (() => { }), new RectOffset(10, 10, 6, 6));
+                if (icon != null) ItemArt.Icon(content, icon, 22);
                 Ui.Label(content, text, 14, on ? Ink : Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
             }
-            Slot("⚔ " + (save.weapon != null ? WeaponName(save.weapon) : (Data.RoleWeapon.TryGetValue(save.role ?? "", out var w) ? w : "Weapon")), null);
-            for (int i = 0; i < 2; i++) { var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; Slot(r != null && !r.Empty ? $"{r.name} x{r.n}" : "Ready " + (i + 1), null, r != null && !r.Empty); }
+            Slot((save.weapon != null ? "" : "⚔ ") + (save.weapon != null ? WeaponName(save.weapon) : (Data.RoleWeapon.TryGetValue(save.role ?? "", out var w) ? w : "Weapon")), null, true, save.weapon);
+            for (int i = 0; i < 2; i++) { var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; Slot(r != null && !r.Empty ? $"{r.name} x{r.n}" : "Ready " + (i + 1), null, r != null && !r.Empty, r != null && !r.Empty ? r.name : null); }
             int shards = Adv.PackCount(FarluckAdventure.Shard);
-            Slot(shards > 0 ? $"Return Shard x{shards}" : "Return Shard", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards > 0);
-            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Slot("Cecil's Charm", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); });
+            Slot(shards > 0 ? $"Return Shard x{shards}" : "Return Shard", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards > 0, "shard");
+            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Slot("Cecil's Charm", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); }, true, "charm");
         }
 
         static string WeaponName(string id) => id.Length > 0 ? char.ToUpper(id[0]) + id.Substring(1) : id;
@@ -320,7 +321,7 @@ namespace LightKeeper.Game.Farluck
             for (int i = 0; i < 8; i++)
             {
                 var cell = Ui.VBox(grid, 2, new RectOffset(6, 6, 6, 6), TextAnchor.MiddleCenter); cell.gameObject.AddComponent<Image>().color = Ui.Hex("#241b14"); Ui.Size(cell, 82, 82);
-                if (i < items.Count) { Ui.Label(cell, items[i].Key, 12, Ink, FontStyle.Normal, TextAnchor.MiddleCenter); if (items[i].Value > 1) Ui.Label(cell, "x" + items[i].Value, 13, Comet, FontStyle.Bold, TextAnchor.MiddleCenter); }
+                if (i < items.Count) { ItemArt.Icon(cell, items[i].Key, 36); Ui.Label(cell, items[i].Key, 11, Ink, FontStyle.Normal, TextAnchor.MiddleCenter); if (items[i].Value > 1) Ui.Label(cell, "x" + items[i].Value, 13, Comet, FontStyle.Bold, TextAnchor.MiddleCenter); }
             }
             var seen = FarluckAdventure.Cave.Where(kv => Adv.Flags.Contains("c_" + kv.Key)).ToList();
             if (seen.Count > 0)

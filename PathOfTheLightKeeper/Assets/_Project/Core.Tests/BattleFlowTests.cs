@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using LightKeeper.Core.Battle;
+using LightKeeper.Core.Castle;
 using LightKeeper.Core.Dice;
 using LightKeeper.Core.Grid;
 using NUnit.Framework;
@@ -37,6 +38,41 @@ namespace LightKeeper.Core.Tests
                 Hex h = units.Count > 0 ? units[0].Pos : hexes.OrderBy(x => f.B.EnemiesOf(f.Current).Min(e => HexGrid.Distance(e.Pos, x))).First();
                 Assert.AreEqual(true, f.Click(h), $"click for {pick.Act} at {h}");
             }
+        }
+
+        [Test]
+        public void DishesHealWhatTheirRecipesSay()
+        {
+            Assert.AreEqual((0, 0, 1), Dishes.Heal(Dishes.Paste));
+            Assert.AreEqual((1, 6, 0), Dishes.Heal("Tasty Gorgrain Porridge"));
+            Assert.AreEqual((2, 6, 0), Dishes.Heal("Cecil's Char Bean Soup"));
+            Assert.AreEqual(false, Dishes.Heals("Jeewa Tart"));
+            Assert.AreEqual("+1 Life", Dishes.HealText(Dishes.Paste));
+            Assert.AreEqual("+2D6 Life", Dishes.HealText("Char Bean Soup"));
+        }
+
+        /// <summary>Eat from a Ready slot: only when hurt, 1 action, the right Life, one fewer in the slot.</summary>
+        [Test]
+        public void EatingAReadyDishHealsForAnAction()
+        {
+            var f = NewFlow(7);
+            var slot = new ReadySlot { name = Dishes.Paste, n = 2 };
+            f.Items = new ItemHook
+            {
+                Name = i => i == 0 && !slot.Empty ? slot.name : null, Count = i => slot.n, Text = i => Dishes.HealText(slot.name),
+                Use = (u, i) => { u.Life = System.Math.Min(u.Max, u.Life + 1); slot.n--; return new System.Collections.Generic.List<string> { u.Name + " eats." }; },
+            };
+            var me = f.Begin();
+            for (int guard = 0; me != null && !f.MyTurn && guard < 20; guard++) { while (f.CpuStep()) { } me = f.NextTurn(); }
+            Assert.AreEqual(true, f.MyTurn, "never got a turn");
+            Assert.AreEqual(false, f.Actions().First(b => b.Act == "eat0").On, "eating at full Life");
+            Assert.AreEqual(false, f.Actions().Any(b => b.Act == "eat1"), "an empty slot shows");
+            me.Life = me.Max - 3; int acts = me.Actions;
+            Assert.AreEqual(true, f.Actions().First(b => b.Act == "eat0").On);
+            Assert.AreEqual(true, f.Press("eat0"));
+            Assert.AreEqual(me.Max - 2, me.Life);
+            Assert.AreEqual(acts - 1, me.Actions);
+            Assert.AreEqual(1, slot.n);
         }
 
         [Test]

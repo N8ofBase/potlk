@@ -3,6 +3,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using LightKeeper.Core.Battle;
+using LightKeeper.Core.Castle;
+using LightKeeper.Game.Story;
 using LightKeeper.Core.Dice;
 using LightKeeper.Core.Grid;
 using LightKeeper.Game.Map.Prototype;
@@ -60,6 +62,30 @@ namespace LightKeeper.Game.Battle
         public static string FarluckKind = "shed", FarluckName;
         /// <summary>The caves: your level (2 after Rotfang), the Fear meter going in, and the Fear sigil's curse.</summary>
         public static int FarluckLevel = 1, FarluckFear;
+        /// <summary>Your Ready slots from the save: eating one heals and is saved at once (Farluck reloads the save after the fight).</summary>
+        static ItemHook Larder(Bout bout)
+        {
+            var save = GameSave.Load();
+            if (save.castle == null) return null;
+            var ready = save.castle.ready;
+            string Name(int i) => i < ready.Count && !ready[i].Empty ? ready[i].name : null;
+            return new ItemHook
+            {
+                Name = Name, Count = i => Name(i) != null ? ready[i].n : 0, Text = i => Dishes.HealText(Name(i)),
+                Use = (u, i) =>
+                {
+                    var dish = Name(i); var (n, sides, flat) = Dishes.Heal(dish);
+                    var rolls = new List<int>(); int amount = flat;
+                    for (int k = 0; k < n; k++) { int r = bout.Dice.Roll(sides); rolls.Add(r); amount += r; }
+                    int before = u.Life; u.Life = Math.Min(u.Max, u.Life + amount);
+                    ready[i].n--; if (ready[i].n <= 0) ready[i] = new ReadySlot();
+                    save.Save();
+                    var rolled = rolls.Count > 0 ? $" (rolls {string.Join(" + ", rolls)})" : "";
+                    return new List<string> { $"{u.Name} eats the {dish}{rolled}: +{u.Life - before} Life." };
+                },
+            };
+        }
+
         /// <summary>Your Keeper's Feature in Farluck's fights.</summary>
         public static string FarluckFeature;
         public static bool FarluckCurse;
@@ -139,7 +165,7 @@ namespace LightKeeper.Game.Battle
                 bout.AddTeam("B", rivals, map.Map.Starts(false).ToList(), "Rival");
             }
             Flow = new BattleFlow(bout);
-            if (Fight != null) { var fight = Fight; Flow.CustomStep = u => fight.Step(u, Flow.Cpu); Flow.Feature = fight.Hook(); }
+            if (Fight != null) { var fight = Fight; Flow.CustomStep = u => fight.Step(u, Flow.Cpu); Flow.Feature = fight.Hook(); Flow.Items = Larder(bout); }
             rolls.Clear(); faceLeft.Clear(); tray = null;
             bout.Rolled += r => rolls.Add(r);
 

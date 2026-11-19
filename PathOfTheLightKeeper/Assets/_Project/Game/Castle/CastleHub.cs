@@ -82,6 +82,12 @@ namespace LightKeeper.Game.Castle
             Save = GameSave.Load();
             if (Save.castle == null || !Save.castle.started) Save.castle = CastleState.New(Data);
             Rules = new CastleRules(Data, S);
+            if (!Save.flags.Contains("gotPaste"))
+            {   // the castle's old food: a few tins of Nutrient Paste wait in your chest (old saves get them too)
+                Save.flags.Add("gotPaste");
+                for (int i = 0; i < Dishes.StartingPaste; i++) S.dishes.Add(Dishes.Paste);
+                Save.Save();
+            }
             int seed = diceSeed != 0 ? diceSeed : (Environment.TickCount ^ Guid.NewGuid().GetHashCode()) | 1;
             Dice = new Mulberry32Dice(seed);
             var hotText = Resources.Load<TextAsset>("Scenes/hotspots");
@@ -256,10 +262,11 @@ namespace LightKeeper.Game.Castle
             cardShadow.sizeDelta = ss; cardShadow.anchoredPosition = new Vector2(0, y0 + h / 2 - 12);
         }
 
-        public Button Btn(Transform parent, string text, Action click, bool primary = false, bool on = true, int size = 15)
+        public Button Btn(Transform parent, string text, Action click, bool primary = false, bool on = true, int size = 15, string icon = null)
         {
-            var (b, content, btn) = Ui.Button(parent, text, primary ? Comet : Stone, primary ? Comet : Line, click, new RectOffset(16, 16, 8, 9));
+            var (b, content, btn) = Ui.Button(parent, text, primary ? Comet : Stone, primary ? Comet : Line, click, new RectOffset(icon != null ? 10 : 16, 16, icon != null ? 5 : 8, icon != null ? 6 : 9));
             Round(b, primary ? (Color?)null : Line);
+            if (icon != null) ItemArt.Icon(content, icon, size + 13);
             var t = Ui.Label(content, text, size, primary ? Void : Ink, FontStyle.Bold, TextAnchor.MiddleCenter); t.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (!on) { btn.interactable = false; foreach (var g in b.GetComponentsInChildren<Graphic>()) { var c = g.color; c.a *= .45f; g.color = c; } }
             return btn;
@@ -696,7 +703,7 @@ namespace LightKeeper.Game.Castle
             var acts = new Dictionary<string, Action>
             {
                 ["talk"] = () => OpenTalk(tk), ["play"] = () => StartGame(r.Game), ["spar"] = Spar,
-                ["rest"] = DoRest, ["chest"] = () => { extra = extra == "chest" ? "" : "chest"; ShowRoom("barracks"); },
+                ["rest"] = DoRest, ["chest"] = () => { if (extra == "chest") { extra = ""; ShowRoom("barracks"); } else OpenChest(); },
                 ["table"] = () => { extra = extra == "table" ? "" : "table"; ShowRoom("barracks"); }, ["mirror"] = Mirror, ["loadoutBtn"] = ShowLoadout,
             };
             SceneBox(id, out var layer); SceneSpots(layer, id, acts);
@@ -720,7 +727,7 @@ namespace LightKeeper.Game.Castle
             var shade = Ui.Box(stage, "Shade", new Color(Void.r, Void.g, Void.b, .5f)); Ui.Stretch(shade);
             shade.gameObject.AddComponent<Button>().onClick.AddListener(() => { extra = ""; Redraw(); });
             var card = Ui.RoundBox(stage, "Card " + title, Hall); Ui.Pin(card, new Vector2(.5f, .5f), new Vector2(0, DockH / 2), new Vector2(width, 0));
-            Ui.Outline(card, 1, new Color(Comet.r, Comet.g, Comet.b, .45f), 3);
+            Ui.RoundEdge(card, new Color(Comet.r, Comet.g, Comet.b, .45f));
             var v = card.gameObject.AddComponent<VerticalLayoutGroup>(); v.padding = new RectOffset(26, 26, 18, 22); v.spacing = 10; v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
             card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var head = Ui.HBox(card, 8, new RectOffset(0, 0, 0, 0));
@@ -729,18 +736,58 @@ namespace LightKeeper.Game.Castle
             fill(card);
         }
 
+        /// <summary>The chest: your gear and dishes. Click a weapon or armor to wear it, a dish to pack it in a Ready slot (and back).</summary>
         void Chest(RectTransform main)
         {
-            var things = Save.gear.Select(g => Data.Gear(g)?.Name ?? g).Concat(S.dishes).ToList();
-            Words(main, "20 spaces. Materials and seeds are in your Satchel.", 14, Soft);
-            var grid = Row(main, 848, 6);
-            for (int i = 0; i < 20; i++)
+            Words(main, "Click a weapon or armor to wear it. Click a dish to pack it in a Ready slot for your next trip. Materials and seeds are in your Satchel.", 14, Soft);
+            var things = new List<(string icon, string name, string note, bool on, Action use)>();
+            foreach (var id in Save.gear.Distinct())
             {
-                var cell = Ui.RoundBox(grid, "Space", i < things.Count ? Ui.Hex("#e6d3a8") : Stone); Ui.Size(cell, 164, 52);
-                var t = Ui.Label(cell, i < things.Count ? things[i] : "Empty", 12, i < things.Count ? Ui.Hex("#2b1d10") : Soft, FontStyle.Normal, TextAnchor.MiddleCenter);
-                Ui.Stretch(t.rectTransform, 4, 2, 4, 2);
+                var g = Data.Gear(id); if (g == null) continue;
+                var gid = id; bool weapon = g.Slot == "weapon", worn = weapon ? Save.weapon == id : Save.armor == id;
+                things.Add((id, g.Name, worn ? "Equipped" : weapon ? "Weapon · click to wield" : "Armor · click to wear", worn, () =>
+                {
+                    if (weapon) { if (Save.weapon == gid) return; Save.weapon = gid; Box.ShowToast($"You take out the {g.Name}. It's yours to swing now."); }
+                    else if (Save.armor == gid) { Save.armor = null; Box.ShowToast($"You fold the {g.Name} back into the chest."); }
+                    else { Save.armor = gid; Box.ShowToast($"You put on the {g.Name}."); }
+                    Keep(); Redraw();
+                }));
             }
-            if (things.Count > 20) Words(main, $"{things.Count - 20} more things are piled on top. The Boutique could add a bigger chest later.", 14, Ember);
+            for (int i = 0; i < S.ready.Count; i++)
+            {
+                var r = S.ready[i]; if (r.Empty) continue; int slot = i;
+                things.Add((r.name, r.name, $"x{r.n} · in Ready {i + 1} · click to unpack", true, () => { Rules.Unready(slot); Keep(); Redraw(); }));
+            }
+            foreach (var grp in S.dishes.GroupBy(d => d))
+            {
+                var dish = grp.Key;
+                things.Add((dish, dish, $"x{grp.Count()} · {Dishes.Effect(Data, dish)}", false, () =>
+                {
+                    int slot = S.ready.FindIndex(x => !x.Empty && x.name == dish);
+                    if (slot < 0) slot = S.ready.FindIndex(x => x.Empty);
+                    if (slot < 0) { Box.ShowToast("Both Ready slots are full. Click one to unpack it first."); return; }
+                    if (S.ready[slot].n >= CastleRules.ReadyStack) { Box.ShowToast($"Ready {slot + 1} holds {CastleRules.ReadyStack} already."); return; }
+                    Rules.SetReady(slot, dish, CastleRules.ReadyStack);
+                    Keep(); Box.ShowToast($"{dish} goes in Ready slot {slot + 1}."); Redraw();
+                }));
+            }
+            var grid = Row(main, 848, 8);
+            for (int i = 0; i < Math.Max(20, things.Count); i++)
+            {
+                bool has = i < things.Count;
+                var cell = Ui.RoundBox(grid, "Space", has ? (things[i].on ? Ui.Hex("#f3dc9a") : Ui.Hex("#e6d3a8")) : new Color(Stone.r, Stone.g, Stone.b, .7f)); Ui.Size(cell, 206, 64);
+                if (!has) { var t0 = Ui.Label(cell, "Empty", 12, Soft, FontStyle.Normal, TextAnchor.MiddleCenter); Ui.Stretch(t0.rectTransform); continue; }
+                var th = things[i];
+                if (th.on) Ui.RoundEdge(cell, Comet);
+                var row = Ui.HBox(cell, 8, new RectOffset(8, 8, 6, 6), TextAnchor.MiddleLeft); Ui.Stretch(row);
+                if (ItemArt.Icon(row, th.icon, 46) == null) Ui.Size(Ui.Box(row, "No icon"), 46, 46);
+                var words = Ui.VBox(row, 1, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 136);
+                Ui.Label(words, th.name, 13, Ui.Hex("#2b1d10"), FontStyle.Bold);
+                Ui.Label(words, th.note, 11, Ui.Hex("#6a4a2a"));
+                var b = cell.gameObject.AddComponent<Button>(); b.targetGraphic = cell.GetComponent<Image>(); var use = th.use; b.onClick.AddListener(() => use());
+                var cs = b.colors; cs.highlightedColor = new Color(1.06f, 1.05f, 1.02f); cs.pressedColor = new Color(.9f, .88f, .84f); b.colors = cs;
+            }
+            Btn(Row(main), "Open your loadout", ShowLoadout, true);
         }
 
         void PlansTable(RectTransform main)
@@ -994,30 +1041,36 @@ namespace LightKeeper.Game.Castle
         void LoadoutCard()
         {
             var row = Row(main, 1020, 8);
-            void Slot(string label, string value)
+            void Slot(string label, string value, string icon)
             {
-                var c = Ui.VBox(row, 2, new RectOffset(10, 10, 6, 8), TextAnchor.UpperLeft, true); var ci = c.gameObject.AddComponent<Image>(); ci.color = Stone; ci.sprite = Ui.Rounded; ci.type = Image.Type.Sliced; Ui.RoundEdge(c, new Color(Frost.r, Frost.g, Frost.b, .35f)); Ui.Size(c, 240);
-                Eyebrow(c, label); Ui.Label(c, value, 15, Ink, FontStyle.Bold);
+                var c = Ui.HBox(row, 8, new RectOffset(10, 10, 6, 6), TextAnchor.MiddleLeft);
+                var ci = c.gameObject.AddComponent<Image>(); ci.color = Stone; ci.sprite = Ui.Rounded; ci.type = Image.Type.Sliced; Ui.RoundEdge(c, new Color(Frost.r, Frost.g, Frost.b, .35f)); Ui.Size(c, 240);
+                if (ItemArt.Icon(c, icon, 40) == null) Ui.Size(Ui.Box(c, "No icon"), 40, 40);
+                var w = Ui.VBox(c, 2, new RectOffset(0, 0, 0, 0)); Ui.Size(w, 170);
+                Eyebrow(w, label); Ui.Label(w, value, 15, Ink, FontStyle.Bold);
             }
-            Slot("Weapon", Data.Gear(Save.weapon ?? "")?.Name ?? "None");
-            Slot("Armor", Data.Gear(Save.armor ?? "")?.Name ?? "None");
-            Slot("Ready 1", CastleRules.ReadyText(S.ready[0]));
-            Slot("Ready 2", CastleRules.ReadyText(S.ready[1]));
+            Slot("Weapon", Data.Gear(Save.weapon ?? "")?.Name ?? "None", Save.weapon);
+            Slot("Armor", Data.Gear(Save.armor ?? "")?.Name ?? "None", Save.armor);
+            Slot("Ready 1", CastleRules.ReadyText(S.ready[0]), S.ready[0].Empty ? null : S.ready[0].name);
+            Slot("Ready 2", CastleRules.ReadyText(S.ready[1]), S.ready[1].Empty ? null : S.ready[1].name);
         }
+
+        /// <summary>The Barracks with the storage chest open.</summary>
+        public void OpenChest() { ShowRoom("barracks"); extra = "chest"; ShowRoom("barracks"); }
 
         public void ShowLoadout()
         {
             Clear("loadout", "barracks");
             GameShell("barracks", "Your loadout");
-            Words(main, "This is everything you take down to Talus, plus an empty Pack for what you find. Weapon and armor stay equipped. Ready items are used up: free in the field, 1 action in combat.", 15, Soft);
+            Words(main, "This is everything you take down to Talus, plus an empty Pack for what you find. Your weapon and armor stay on. In a fight, eat a Ready dish for 1 action to heal.", 15, Soft);
             LoadoutCard();
             Eyebrow(main, "Weapon");
             var wr = Row(main);
-            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "weapon")) { var id = g.Id; Btn(wr, g.Name, () => { Save.weapon = id; Keep(); ShowLoadout(); }, Save.weapon == id, true, 14); }
+            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "weapon")) { var id = g.Id; Btn(wr, g.Name, () => { Save.weapon = id; Keep(); ShowLoadout(); }, Save.weapon == id, true, 14, id); }
             Eyebrow(main, "Armor");
             var ar = Row(main);
             Btn(ar, "None", () => { Save.armor = null; Keep(); ShowLoadout(); }, Save.armor == null, true, 14);
-            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "armor")) { var id = g.Id; Btn(ar, g.Name, () => { Save.armor = id; Keep(); ShowLoadout(); }, Save.armor == id, true, 14); }
+            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "armor")) { var id = g.Id; Btn(ar, g.Name, () => { Save.armor = id; Keep(); ShowLoadout(); }, Save.armor == id, true, 14, id); }
             for (int slot = 0; slot < 2; slot++)
             {
                 int sl = slot;
@@ -1028,7 +1081,7 @@ namespace LightKeeper.Game.Castle
                 foreach (var n in names)
                 {
                     var dish = n; bool on = S.ready[sl].name == dish;
-                    Btn(rr, $"{dish} ({Rules.DishCount(dish) + (on ? S.ready[sl].n : 0)})", () => { Rules.SetReady(sl, dish, 3); Keep(); ShowLoadout(); }, on, true, 14);
+                    Btn(rr, $"{dish} ({Rules.DishCount(dish) + (on ? S.ready[sl].n : 0)})", () => { Rules.SetReady(sl, dish, 3); Keep(); ShowLoadout(); }, on, true, 14, dish);
                 }
             }
             if (S.dishes.Count == 0 && S.ready.All(r => r.Empty)) Words(main, "No dishes yet. Cook something in the Kitchen to fill your Ready slots.", 14, Soft);
