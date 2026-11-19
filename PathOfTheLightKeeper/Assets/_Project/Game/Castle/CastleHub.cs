@@ -48,7 +48,8 @@ namespace LightKeeper.Game.Castle
         public IDice Dice { get; private set; }
         /// <summary>The screen showing: hall, room, build, choose, yard, loadout, rack, trip, dig, farm, kitchen.</summary>
         public string Screen { get; private set; }
-        public string RoomId { get; private set; }
+        string roomId;
+        public string RoomId { get => roomId; private set { roomId = value; foreach (var m in dockMarks) m(); } }
 
         public static readonly Color Void = Ui.Hex("#0c0f1f"), Hall = Ui.Hex("#171c35"), Stone = Ui.Hex("#262c4d"), Line = Ui.Hex("#3b4370"), Ink = Ui.Hex("#ede7d6"),
             Soft = Ui.Hex("#a8a6bd"), Comet = Ui.Hex("#f0c04f"), Ember = Ui.Hex("#e2714b"), Frost = Ui.Hex("#82cbd9"), Leaf = Ui.Hex("#8fc274"), Edge = Ui.Hex("#8a6a3a");
@@ -949,7 +950,7 @@ namespace LightKeeper.Game.Castle
 
         public void ShowLoadout()
         {
-            Clear("loadout");
+            Clear("loadout"); RoomId = "barracks";
             Eyebrow(main, "Barracks");
             Heading(main, "Your loadout");
             Words(main, "This is everything you take down to Talus, plus an empty Pack for what you find. Weapon and armor stay equipped. Ready items are used up: free in the field, 1 action in combat.", 15, Soft);
@@ -983,7 +984,7 @@ namespace LightKeeper.Game.Castle
         /// <summary>showTeach(): Treywind teaches one of your Focus's two level 3 abilities (after the Creek Caves).</summary>
         void ShowTeach()
         {
-            CloseTalk(); Clear("teach");
+            CloseTalk(); Clear("teach"); RoomId = "training";
             Eyebrow(main, "Training Ground");
             Heading(main, "Level 3: a second ability");
             Words(main, "Treywind runs you through two moves from your Focus. Pick the one that feels like you. You keep your first ability too.", 15, Soft);
@@ -1006,7 +1007,7 @@ namespace LightKeeper.Game.Castle
 
         void ShowRack()
         {
-            Clear("rack");
+            Clear("rack"); RoomId = "training";
             Eyebrow(main, "Training Ground");
             Heading(main, "The weapon rack");
             Words(main, $"Georgia's training weapons, from the Forge list. These fit a {Save.role}. You keep the one you pick, plus a set of Cloth Armor.", 15, Soft);
