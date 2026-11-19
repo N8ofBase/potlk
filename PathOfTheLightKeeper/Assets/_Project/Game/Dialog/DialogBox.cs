@@ -15,8 +15,10 @@ namespace LightKeeper.Game.Dialog
     /// <summary>
     /// The talk window, after castle-comet.html's .dlg: a parchment box at the bottom of the screen with the speaker's
     /// portrait and name, the line typed out, numbered answers (Style answers tagged in their Style's color, Charm
-    /// checks with their DC), the Charm roll, and "tap to continue". Drives a <see cref="DialogRunner"/>.
-    /// Click or Space/Enter: finish typing, then go on. 1-9: pick an answer. Esc: close.
+    /// checks with their DC), the Charm roll, and "click to continue". Drives a <see cref="DialogRunner"/>.
+    /// The box keeps one size (it only grows for a line too long to fit, and then before it types), and the answers are laid
+    /// out hidden while the line types, so nothing moves. Click anywhere or Space/Enter: finish typing, then go on. 1-9: pick an
+    /// answer. Esc: close.
     /// </summary>
     public sealed class DialogBox : MonoBehaviour
     {
@@ -26,7 +28,7 @@ namespace LightKeeper.Game.Dialog
         {
             ["Serious"] = Ui.Hex("#35577a"), ["Silly"] = Ui.Hex("#8a5a12"), ["Shy"] = Ui.Hex("#5d6e45"), ["Smug"] = Ui.Hex("#6e3f73"),
         };
-        const float CharsPerSecond = 2 / .022f, CheckPause = 1.3f, ToastTime = 3.4f;
+        const float CharsPerSecond = 2 / .022f, CheckPause = 1.3f, ToastTime = 3.4f, Width = 760, Height = 330;
 
         public DialogRunner Runner { get; private set; }
         /// <summary>A screen the talk asked for ("play:dig", "room:scrap", "rest", "battle"...).</summary>
@@ -42,6 +44,7 @@ namespace LightKeeper.Game.Dialog
 
         RectTransform root, back, box, pic, choices, toast;
         Text plate, line, roll, more, toastText;
+        CanvasGroup choicesShown;
         string fullText = ""; float shown; int plainLength;
         float waitUntil = -1; bool rendered;
         float toastLeft;
@@ -57,6 +60,9 @@ namespace LightKeeper.Game.Dialog
             Runner = runner;
             root = (RectTransform)canvas.transform;
             back = Ui.Box(root, "Dialog", new Color(6 / 255f, 8 / 255f, 18 / 255f, .55f)); Ui.Stretch(back);
+            // a click anywhere finishes the typing or goes on (the answers still need their own click)
+            var backBtn = back.gameObject.AddComponent<Button>(); backBtn.transition = Selectable.Transition.None;
+            backBtn.onClick.AddListener(() => { if (Typing || Runner != null && Runner.WaitsForTap) Advance(); });
 
             box = Ui.Box(back, "Box", null);
             box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f, 0); box.anchoredPosition = new Vector2(0, 20);
@@ -66,7 +72,7 @@ namespace LightKeeper.Game.Dialog
             var tapBtn = box.gameObject.AddComponent<Button>(); tapBtn.transition = Selectable.Transition.None; tapBtn.onClick.AddListener(Advance);
             var col = box.gameObject.AddComponent<VerticalLayoutGroup>();
             col.padding = new RectOffset(16, 16, 14, 14); col.spacing = 10; col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = true; col.childForceExpandHeight = false;
-            box.sizeDelta = new Vector2(760, 0); var fit = box.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            box.sizeDelta = new Vector2(Width, Height);
 
             var head = Ui.HBox(box, 12, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft);
             pic = Ui.Box(head, "Portrait", Ui.Hex("#201810")); Ui.Size(pic, 84, 84);
@@ -78,8 +84,11 @@ namespace LightKeeper.Game.Dialog
             Ui.Size(line, -1, 52).minHeight = 52; line.GetComponent<LayoutElement>().preferredHeight = -1;
 
             choices = Ui.VBox(box, 4, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft, true);
+            choicesShown = choices.gameObject.AddComponent<CanvasGroup>();
             roll = Ui.Label(box, "", 15, Ok, FontStyle.Bold);
             more = Ui.Label(box, "", 13, Ink2, FontStyle.Normal, TextAnchor.LowerRight);
+            var moreLe = more.GetComponent<LayoutElement>(); if (moreLe == null) moreLe = more.gameObject.AddComponent<LayoutElement>(); moreLe.ignoreLayout = true;   // always in the bottom corner
+            Ui.Pin(more.rectTransform, new Vector2(1, 0), new Vector2(-16, 10), new Vector2(240, 20)); more.rectTransform.pivot = new Vector2(1, 0);
 
             // Toasts: a parchment note at the top (warmed to you, your Style, a new clue).
             toast = Ui.Box(root, "Toast", null);
@@ -152,7 +161,7 @@ namespace LightKeeper.Game.Dialog
         }
 
         /// <summary>How dark the screen behind the talk gets (the castle dims; the Create Your Past story doesn't).</summary>
-        public void SetDim(float a) { var i = back.GetComponent<Image>(); i.color = new Color(6 / 255f, 8 / 255f, 18 / 255f, a); i.raycastTarget = a > 0; }
+        public void SetDim(float a) { var i = back.GetComponent<Image>(); i.color = new Color(6 / 255f, 8 / 255f, 18 / 255f, a); i.raycastTarget = true; }
 
         public void ShowToast(string msg)
         {
@@ -179,13 +188,24 @@ namespace LightKeeper.Game.Dialog
             line.text = Reveal(fullText, (int)shown);
             roll.text = ""; roll.gameObject.SetActive(false);
             Ui.Clear(choices); more.text = ""; more.gameObject.SetActive(false);
+            BuildChoices();
+            choicesShown.alpha = 0; choicesShown.blocksRaycasts = false;
+            // one size for every line; a line too long for it gets a taller box now, before it types, never while it types
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
+            box.sizeDelta = new Vector2(Width, Mathf.Max(Height, LayoutUtility.GetPreferredHeight(box) + 24));
             if (!Typing) ShowChoices();
         }
 
+        /// <summary>Shows the answers (laid out hidden while the line typed), or "click to continue".</summary>
         void ShowChoices()
         {
-            if (choices.childCount > 0 || more.text != "") return;
-            if (Runner.WaitsForTap) { more.text = Runner.TapContinues ? "▼ tap to continue" : "▼ tap to close"; more.gameObject.SetActive(true); return; }
+            if (Runner == null || !Runner.IsOpen) return;
+            if (Runner.WaitsForTap) { more.text = Runner.TapContinues ? "▼ click to continue" : "▼ click to close"; more.gameObject.SetActive(true); return; }
+            choicesShown.alpha = 1; choicesShown.blocksRaycasts = true;
+        }
+
+        void BuildChoices()
+        {
             for (int i = 0; i < Runner.Choices.Count; i++)
             {
                 var c = Runner.Choices[i]; int idx = i;

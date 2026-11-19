@@ -222,7 +222,7 @@ namespace LightKeeper.Game.Story
 
         RectTransform Dark(Vector2 anchor, Vector2 pos, Vector2 size)
         {
-            var p = Ui.Box(panel, "Panel", new Color(15 / 255f, 10 / 255f, 6 / 255f, .9f)); p.anchorMin = p.anchorMax = p.pivot = anchor; p.anchoredPosition = pos; p.sizeDelta = size;
+            var p = Ui.Box(panel, "Panel", new Color(15 / 255f, 10 / 255f, 6 / 255f, 1f)); p.anchorMin = p.anchorMax = p.pivot = anchor; p.anchoredPosition = pos; p.sizeDelta = size;
             Ui.Outline(p, 1, Gold);
             return p;
         }
@@ -452,10 +452,12 @@ namespace LightKeeper.Game.Story
 
         // ================================================================ 7. the long mirror
         /// <summary>Opens the mirror on the saved Keeper (ShowMirror redraws it while you choose).</summary>
-        public void OpenMirror(bool first) { Draft = Save.Sheet(); ShowMirror(first); }
+        public void OpenMirror(bool first) { Draft = Save.Sheet(); mirrorForm = null; ShowMirror(first); }
+        RectTransform mirrorForm;
 
         public void ShowMirror(bool first)
         {
+            float scrolled = Screen == "mirror" && mirrorForm != null ? mirrorForm.anchoredPosition.y : 0;
             Screen = "mirror"; Clear();
             Box.SetDim(.55f);
             Draft = Draft ?? Save.Sheet();
@@ -476,6 +478,7 @@ namespace LightKeeper.Game.Story
             form.anchorMin = new Vector2(0, 1); form.anchorMax = new Vector2(1, 1); form.pivot = new Vector2(.5f, 1); form.sizeDelta = Vector2.zero;
             Ui.Fit(form, false, true);
             var scroll = view.gameObject.AddComponent<ScrollRect>(); scroll.content = form; scroll.horizontal = false; scroll.scrollSensitivity = 30; scroll.movementType = ScrollRect.MovementType.Clamped;
+            mirrorForm = form;
 
             var past = new { lf = Save.pastLifeform, role = Save.pastRole };
             var nameRow = Ui.HBox(form, 10, new RectOffset(0, 0, 0, 0));
@@ -567,6 +570,11 @@ namespace LightKeeper.Game.Story
             var go = Ui.HBox(sv, 8, new RectOffset(0, 0, 6, 0));
             Btn(go, first ? "Become this Light Keeper" : "Save", () => Become(first, field.text));
             if (!first) Btn(go, "Back to the castle", () => ShowEnd("room:barracks"), false, 14);
+
+            // lay the form out now and scroll back to where you were
+            LayoutRebuilder.ForceRebuildLayoutImmediate(form);
+            float most = Mathf.Max(0, form.rect.height - view.rect.height);
+            form.anchoredPosition = new Vector2(0, Mathf.Clamp(scrolled, 0, most));
         }
 
         void Head(Transform parent, string title, string small)
