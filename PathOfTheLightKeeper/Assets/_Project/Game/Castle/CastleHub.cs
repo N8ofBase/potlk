@@ -79,7 +79,7 @@ namespace LightKeeper.Game.Castle
             hots = hotText != null ? (Dictionary<string, object>)Json.Parse(hotText.text) : new Dictionary<string, object>();
             iconNames = hots.TryGetValue("icons", out var ic) ? ((List<object>)ic).Cast<string>().ToList() : new List<string>();
             iconAtlas = Resources.Load<Texture2D>("Scenes/icons");
-            aura = Ui.Radial(new Color(1, .96f, .78f, .42f), new Color(1, .91f, .63f, 0), .5f, .5f);
+            aura = Ui.SoftGlow(new Color(1, .9f, .62f, .32f));   // a soft warm oval on hover (the old one was bright and showed its square corners)
             BuildCanvas(seed);
             var go = Pending; Pending = null;
             if (SparringBattle.ReturnScene == SceneName) { BackFromBattle(); return; }

@@ -123,6 +123,22 @@ namespace LightKeeper.Game.UI
         }
 
         /// <summary>A soft radial gradient (the prototype's portrait backgrounds: a color at 50% 35%, fading to dark).</summary>
+        /// <summary>A soft oval glow: color c in the middle, fading smoothly to clear well inside the edge (no square corners).</summary>
+        public static Texture2D SoftGlow(Color c, int n = 128)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Soft glow" };
+            var px = new Color[n * n];
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = (x + .5f) / n - .5f, dy = (y + .5f) / n - .5f, d = Mathf.Clamp01(Mathf.Sqrt(dx * dx + dy * dy) / .48f);
+                    float k = 1 - d * d * (3 - 2 * d);   // smoothstep: full in the middle, clear by the edge
+                    px[y * n + x] = new Color(c.r, c.g, c.b, c.a * k * k);
+                }
+            t.SetPixels(px); t.Apply();
+            return t;
+        }
+
         public static Texture2D Radial(Color inner, Color outer, float cx = .5f, float cy = .35f, int n = 64)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Radial" };

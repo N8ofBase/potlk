@@ -107,7 +107,7 @@ namespace LightKeeper.Game.Castle
             var r = img.rectTransform; r.anchorMin = r.anchorMax = new Vector2(0, 1); r.pivot = new Vector2(.5f, .5f);
             r.sizeDelta = new Vector2(size * 2 * 96 / 110f, size * 2); r.anchoredPosition = new Vector2(x, -y);
             Button btn = null;
-            if (click != null) { btn = img.gameObject.AddComponent<Button>(); btn.targetGraphic = img; var cb = btn.colors; cb.highlightedColor = new Color(1.15f, 1.12f, 1.05f); btn.colors = cb; btn.onClick.AddListener(() => click()); }
+            if (click != null) { btn = img.gameObject.AddComponent<Button>(); btn.targetGraphic = img; var cb = btn.colors; cb.highlightedColor = new Color(1.06f, 1.05f, 1.02f); btn.colors = cb; btn.onClick.AddListener(() => click()); }
             var label = Ui.Label(r, "", 20, Ui.Hex("#fff4d8"), FontStyle.Bold, TextAnchor.MiddleCenter); Ui.Stretch(label.rectTransform);
             label.gameObject.AddComponent<Outline>().effectColor = HexLine;
             var sub = Ui.Label(r, "", 11, Ui.Hex("#c9b38a"), FontStyle.Normal, TextAnchor.MiddleCenter); Ui.Pin(sub.rectTransform, new Vector2(.5f, .5f), new Vector2(0, -size * .58f), new Vector2(size * 1.7f, 16));
