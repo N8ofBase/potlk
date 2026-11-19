@@ -1437,7 +1437,7 @@ const featuresFor = (h, level = 1) => { if (level >= 10) return Object.keys(FEAT
 const FORGE = [
   { id: "axe", name: "Axe", slot: "weapon", roles: ["Champion", "Maverick", "Whisper"], cost: { ore: 3, wood: 1, skin: 1 }, dice: [1, 4], stat: "P", range: 1 },
   { id: "axe2", name: "Two-Handed Axe", slot: "weapon", roles: ["Champion", "Maverick"], cost: { ore: 4, wood: 1, skin: 1 }, dice: [2, 4], stat: "P", range: 1 },
-  { id: "bonedagger", name: "Bone Dagger", slot: "weapon", roles: ["Champion", "Soul Seer", "Whisper"], cost: { bone: 1, wood: 1 }, dice: [1, 4], stat: "C", range: 1 },
+  { id: "bonedagger", name: "Bone Daggers", slot: "weapon", roles: ["Champion", "Soul Seer", "Whisper"], cost: { bone: 1, wood: 1 }, dice: [1, 4], stat: "C", range: 1 },
   { id: "boneblade", name: "Bone Blade", slot: "weapon", roles: ["Champion", "Whisper"], cost: { bone: 2, wood: 1, skin: 1 }, dice: [1, 6], stat: "C", range: 1 },
   { id: "bow", name: "Stringbow", slot: "weapon", roles: ["Champion", "Maverick", "Whisper", "Soul Seer"], cost: { wood: 2, skin: 1 }, dice: [1, 6], stat: "S", range: 8 },
   { id: "dagger", name: "Dagger", slot: "weapon", roles: ["Champion", "Soul Seer", "Whisper"], cost: { ore: 1, wood: 1 }, dice: [1, 4], stat: "S", range: 1 },
@@ -1448,6 +1448,7 @@ const FORGE = [
   { id: "knives", name: "Throwing Knives", slot: "weapon", roles: ["Champion", "Maverick", "Whisper"], cost: { ore: 1, skin: 1 }, dice: [1, 4], stat: "S", range: 4 },
   { id: "staff", name: "Staff", slot: "weapon", roles: ["Champion", "Soul Seer", "Whisper"], cost: { wood: 3, stone: 1 }, dice: [1, 6], stat: "E", range: 4 },
   { id: "sword", name: "Sword", slot: "weapon", roles: ["Champion", "Whisper"], cost: { ore: 1, wood: 1, skin: 1 }, dice: [1, 6], stat: "P", range: 1 },
+  { id: "swordshield", name: "Sword and Shield", slot: "weapon", roles: ["Champion"], cost: { ore: 3, wood: 3, skin: 2 }, dice: [1, 6], stat: "P", range: 1, def: 1 }, // the Champion's start: one item, one slot (N8)
   { id: "sword2", name: "Two-Handed Sword", slot: "weapon", roles: ["Champion", "Maverick"], cost: { ore: 2, wood: 1, skin: 1 }, dice: [2, 4], stat: "P", range: 1 },
   { id: "flute", name: "Flute", slot: "weapon", roles: ["Soul Seer"], cost: { wood: 2, bone: 1 }, dice: [1, 6], stat: "C", range: 4 },
   { id: "lute", name: "Lute", slot: "weapon", roles: ["Soul Seer"], cost: { wood: 3, ore: 1 }, dice: [1, 6], stat: "C", range: 4 },
@@ -1459,9 +1460,9 @@ const FORGE = [
   { id: "woodarmor", name: "Wood Armor", slot: "armor", roles: ["Champion", "Brawler", "Maverick", "Whisper"], cost: { wood: 4, skin: 3 }, def: 2 },
   { id: "shield", name: "Shield", slot: "armor", roles: ["Champion"], cost: { ore: 2, wood: 2, skin: 1 }, def: 1 }
 ];
-// Each Role's first weapon, left in the Barracks chest with cloth armor (N8, Nov 19); the Champion's comes with a shield too.
-const STARTER_WEAPON = { Brawler: "gauntlets", Champion: "sword", Maverick: "bow", "Soul Seer": "staff", Whisper: "bonedagger" };
-const STARTER_EXTRA = { Champion: "shield" };
+// Each Role's first weapon, left in the Barracks chest with cloth armor (N8, Nov 19). STARTER_EXTRA adds more gear for a Role (none now).
+const STARTER_WEAPON = { Brawler: "gauntlets", Champion: "swordshield", Maverick: "bow", "Soul Seer": "staff", Whisper: "bonedagger" };
+const STARTER_EXTRA = {};
 const GEAR = Object.fromEntries(FORGE.map(g => [g.id, g]));
 const gearLine = g => g.slot === "weapon" ? `${g.dice[0]}d${g.dice[1]} + ${STATN[g.stat]}, range ${g.range}${g.def ? `, +${g.def} Defense` : ""}` : `+${g.def} Defense${g.spd ? `, ${g.spd > 0 ? "+" : ""}${g.spd} Speed` : ""}`;
 const oreTotal = () => COLORS.reduce((n, c) => n + M("ore" + c), 0);

@@ -33,7 +33,7 @@ const tunic = (fill, extra = '') => p('M30 14 L40 18 Q48 24 56 18 L66 14 L84 30 
 const ICONS = {
   axe: tilt(35, handle(74) + p('M52 18 Q80 10 82 38 Q70 44 52 40 Z', C.metal) + p('M44 22 L34 25 L34 34 L44 36 Z', C.metalD)),
   axe2: tilt(35, handle(78) + p('M52 14 Q84 6 86 40 Q72 46 52 42 Z', C.metal) + p('M44 14 Q12 6 10 40 Q24 46 44 42 Z', C.metal)),
-  bonedagger: tilt(35, blade(18, 12, C.bone, 16, true)),
+  bonedagger: `<g transform="translate(48 50) scale(1.22) translate(-48 -48)">${tilt(-30, `<g transform="translate(-5 0)">${blade(18, 12, C.bone, 16, true)}</g>`) + tilt(30, `<g transform="translate(5 0)">${blade(18, 12, C.bone, 16, true)}</g>`)}</g>`,   // a pair, crossed
   boneblade: tilt(35, blade(6, 13, C.bone, 16, true)),
   bow: tilt(20, line('M34 10 L34 86', C.bone, 2) + cord('M34 10 Q84 48 34 86', C.wood, 5) + r(52, 42, 8, 12, C.leather, 2)),
   dagger: tilt(35, blade(20, 12, C.metal, 16)),
@@ -45,6 +45,7 @@ const ICONS = {
   knives: tilt(-25, `<g transform="translate(-14 4) scale(.8)">${blade(18, 10, C.metal, 12)}</g>`) + tilt(0, `<g transform="translate(9.6 6) scale(.8)">${blade(18, 10, C.metal, 12)}</g>`) + tilt(25, `<g transform="translate(34 4) scale(.8)">${blade(18, 10, C.metal, 12)}</g>`),
   staff: tilt(30, r(44, 22, 8, 70, C.wood, 3) + p('M48 4 L58 16 L48 28 L38 16 Z', C.frost) + p('M40 22 Q48 30 56 22', 'none') + cord('M40 30 L56 34', C.leather, 3)),
   sword: tilt(35, blade(4, 12, C.metal, 18)),
+  swordshield: `<g transform="translate(48 48) scale(1.1) translate(-48 -48)">${tilt(-40, `<g transform="translate(-4 -2)">${blade(2, 12, C.metal, 18)}</g>`)}</g>` + `<g transform="translate(30 30) scale(.66)">${p('M48 8 L80 18 Q82 58 48 88 Q14 58 16 18 Z', C.metal) + p('M48 18 L70 25 Q72 56 48 78 Q24 56 26 25 Z', C.wood) + line('M48 18 L48 78 M27 42 L69 42', C.woodD, 3) + c(48, 42, 7, C.gold)}</g>`,
   sword2: tilt(35, `<g transform="translate(0 -6)">${blade(0, 16, C.metal, 26)}</g>`),
   flute: tilt(-40, r(42, 4, 12, 88, C.wood, 6) + [18, 30, 42, 54, 66].map(y => `<circle cx="48" cy="${y}" r="2.6" fill="${O}"/>`).join('') + line('M42 12 L54 12 M42 80 L54 80', C.woodD, 3)),
   lute: tilt(30, r(43, 4, 10, 46, C.woodD, 3) + r(40, 2, 16, 10, C.wood, 3) + e(48, 66, 24, 26, C.wood) + c(48, 62, 7, C.woodD) + line('M46 10 L46 84 M50 10 L50 84', C.bone, 1.2) + r(40, 80, 16, 5, C.woodD, 2)),
@@ -86,6 +87,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lk-items-'));
 const page = path.join(tmp, 'items.html');
 fs.writeFileSync(page, `<!doctype html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden}</style></head><body>${svg}</body></html>`);
 fs.mkdirSync(out, { recursive: true });
+if (fs.existsSync(path.join(out, 'items.png'))) fs.unlinkSync(path.join(out, 'items.png'));   // so the wait below can't mistake the old picture for the new one
 const edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 execFileSync(edge, ['--headless=new', '--disable-gpu', '--hide-scrollbars', `--window-size=${W},${H}`, '--default-background-color=00000000', '--force-device-scale-factor=1', '--virtual-time-budget=5000', '--run-all-compositor-stages-before-draw',
   `--user-data-dir=${path.join(tmp, 'prof')}`, `--screenshot=${path.join(out, 'items.png')}`, 'file:///' + page.replace(/\\/g, '/')], { stdio: 'ignore' });

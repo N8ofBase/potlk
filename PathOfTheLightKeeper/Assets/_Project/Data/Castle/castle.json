@@ -642,7 +642,7 @@
   },
   {
    "id": "bonedagger",
-   "name": "Bone Dagger",
+   "name": "Bone Daggers",
    "slot": "weapon",
    "roles": [
     "Champion",
@@ -857,6 +857,26 @@
    ],
    "stat": "P",
    "range": 1
+  },
+  {
+   "id": "swordshield",
+   "name": "Sword and Shield",
+   "slot": "weapon",
+   "roles": [
+    "Champion"
+   ],
+   "cost": {
+    "ore": 3,
+    "wood": 3,
+    "skin": 2
+   },
+   "dice": [
+    1,
+    6
+   ],
+   "stat": "P",
+   "range": 1,
+   "def": 1
   },
   {
    "id": "sword2",

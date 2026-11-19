@@ -198,8 +198,8 @@
    "bonusText": "Defense +1, Power +2, Energy +1",
    "introTitle": "The Empty Lectern",
    "introPlace": "Hinon",
-   "starterWeapon": "sword",
-   "starterExtra": "shield",
+   "starterWeapon": "swordshield",
+   "starterExtra": "",
    "focuses": {
     "Honor": [
      {
@@ -642,7 +642,7 @@
   },
   {
    "id": "bonedagger",
-   "name": "Bone Dagger",
+   "name": "Bone Daggers",
    "slot": "weapon"
   },
   {
@@ -693,6 +693,11 @@
   {
    "id": "sword",
    "name": "Sword",
+   "slot": "weapon"
+  },
+  {
+   "id": "swordshield",
+   "name": "Sword and Shield",
    "slot": "weapon"
   },
   {
