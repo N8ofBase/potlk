@@ -1459,6 +1459,8 @@ const FORGE = [
   { id: "woodarmor", name: "Wood Armor", slot: "armor", roles: ["Champion", "Brawler", "Maverick", "Whisper"], cost: { wood: 4, skin: 3 }, def: 2 },
   { id: "shield", name: "Shield", slot: "armor", roles: ["Champion"], cost: { ore: 2, wood: 2, skin: 1 }, def: 1 }
 ];
+// A Role's first weapon, left in the Barracks chest (N8: the Maverick starts with a Stringbow). Others take the first weapon the Forge makes for them.
+const STARTER_WEAPON = { Maverick: "bow" };
 const GEAR = Object.fromEntries(FORGE.map(g => [g.id, g]));
 const gearLine = g => g.slot === "weapon" ? `${g.dice[0]}d${g.dice[1]} + ${STATN[g.stat]}, range ${g.range}${g.def ? `, +${g.def} Defense` : ""}` : `+${g.def} Defense${g.spd ? `, ${g.spd > 0 ? "+" : ""}${g.spd} Speed` : ""}`;
 const oreTotal = () => COLORS.reduce((n, c) => n + M("ore" + c), 0);
@@ -1693,7 +1695,7 @@ function showAvatar(first = false, h0 = null) {
     h.name = cleanName($("#avName").value) || h.name || null;
     Object.assign(S.hero, h); S.style = h.style; save(); renderStyle();
     if (first) {
-      if (!S.gear.length) { const w = FORGE.find(g => g.slot === "weapon" && g.roles.includes(h.role)); S.gear.push(w.id, "clotharmor"); for (let i = 0; i < 3; i++) S.dishes.push("Nutrient Paste"); } // in the chest: you put them on yourself
+      if (!S.gear.length) { const w = FORGE.find(g => g.id === STARTER_WEAPON[h.role]) || FORGE.find(g => g.slot === "weapon" && g.roles.includes(h.role)); S.gear.push(w.id, "clotharmor"); for (let i = 0; i < 3; i++) S.dishes.push("Nutrient Paste"); } // in the chest: you put them on yourself
       S.phase = "castle"; save(); showBarracks(); openTalk("bruxanna", "mission1");
     }
     else { $("#avMsg").textContent = "Saved."; }

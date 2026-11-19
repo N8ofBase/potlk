@@ -22,7 +22,7 @@ ${line(cc, 'const L3 =')}\n${block(cc, 'const FEATURES = {')}\n${between(cc, 'co
 let S = { hero: {} };
 ${fnAt(cc, 'heroStats')}
 ${line(cc, 'const abilityOf =')}
-return { STATN, LIFEFORMS, ROLES, L1, L3, FEATURES, ROLE_FEATURES, FORGE, DICE, heroStats, abilityOf };`)();
+return { STATN, LIFEFORMS, ROLES, L1, L3, FEATURES, ROLE_FEATURES, FORGE, STARTER_WEAPON, DICE, heroStats, abilityOf };`)();
 // world-intro: narration only (the paintings are baked by make_scene_art.mjs)
 const scText = [...between(wi, 'const SC=[', 'let at=-1').matchAll(/\{ t:("(?:[^"\\]|\\.)*")/g)].map(m => JSON.parse(m[1]));
 const scTitle = between(wi, 'const SC=[', 'let at=-1').split('\n { t:').map(s => /title:true/.test(s)).slice(1);
@@ -44,7 +44,7 @@ const data = {
   statNames: C.STATN,
   lifeforms: Object.fromEntries(Object.entries(C.LIFEFORMS).map(([k, v]) => [k, { text: v.t, line: v.line, bonus: bonus(v.b), bonusText: P.LIFEFORMS[k].b, colors: P.LF_COLORS[k] }])),
   roles: Object.fromEntries(Object.entries(C.ROLES).map(([k, v]) => [k, { text: v.t, life: v.life, bonus: bonus(v.b), damage: v.dmg || 0, main: v.main, hue: v.hue, bonusText: P.ROLE_BONUS[k], introTitle: P.INTRO_TITLE[k][0], introPlace: P.INTRO_TITLE[k][1],
-    starterWeapon: C.FORGE.find(g => g.slot === 'weapon' && g.roles.includes(k)).id,
+    starterWeapon: C.STARTER_WEAPON[k] || C.FORGE.find(g => g.slot === 'weapon' && g.roles.includes(k)).id,
     focuses: Object.fromEntries(Object.entries(C.L1[k]).map(([f, list]) => [f, list.map(a => ({ name: a.name, text: a.t }))])),
     focuses3: Object.fromEntries(Object.entries(C.L3[k]).map(([f, list]) => [f, list.map(a => ({ name: a.name, text: a.t }))])) }])),
   features: Object.fromEntries(Object.entries(C.FEATURES).map(([k, v]) => [k, { action: v[0], text: v[1] }])),
