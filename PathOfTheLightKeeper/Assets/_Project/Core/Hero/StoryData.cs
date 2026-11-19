@@ -19,7 +19,7 @@ namespace LightKeeper.Core.Hero
 
     public sealed class RoleInfo
     {
-        public string Name, Text, Main, Hue, BonusText, IntroTitle, IntroPlace, StarterWeapon;
+        public string Name, Text, Main, Hue, BonusText, IntroTitle, IntroPlace, StarterWeapon, StarterExtra;
         public int Life, Damage;
         public Bonus Bonus = new Bonus();
         /// <summary>Level 1 abilities: two per Focus, in the prototype's order.</summary>
@@ -81,7 +81,7 @@ namespace LightKeeper.Core.Hero
                 var r = new RoleInfo
                 {
                     Name = kv.Key, Text = S(o, "text"), Main = S(o, "main"), Hue = S(o, "hue"), BonusText = S(o, "bonusText"), IntroTitle = S(o, "introTitle"),
-                    IntroPlace = S(o, "introPlace"), StarterWeapon = S(o, "starterWeapon"), Life = I(o["life"]), Damage = I(o["damage"]), Bonus = B(o["bonus"]),
+                    IntroPlace = S(o, "introPlace"), StarterWeapon = S(o, "starterWeapon"), StarterExtra = o.ContainsKey("starterExtra") ? S(o, "starterExtra") : "", Life = I(o["life"]), Damage = I(o["damage"]), Bonus = B(o["bonus"]),
                 };
                 foreach (var f in D(o["focuses"])) r.Focuses.Add((f.Key, L(f.Value).Select(D).Select(a => new AbilityPick { Name = S(a, "name"), Text = S(a, "text") }).ToList()));
                 if (o.TryGetValue("focuses3", out var f3)) foreach (var f in D(f3)) r.Focuses3.Add((f.Key, L(f.Value).Select(D).Select(a => new AbilityPick { Name = S(a, "name"), Text = S(a, "text") }).ToList()));

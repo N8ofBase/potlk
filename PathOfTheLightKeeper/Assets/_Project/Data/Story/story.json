@@ -116,6 +116,7 @@
    "introTitle": "Dawn Lessons",
    "introPlace": "Hinon",
    "starterWeapon": "gauntlets",
+   "starterExtra": "",
    "focuses": {
     "Que Bao": [
      {
@@ -197,7 +198,8 @@
    "bonusText": "Defense +1, Power +2, Energy +1",
    "introTitle": "The Empty Lectern",
    "introPlace": "Hinon",
-   "starterWeapon": "axe",
+   "starterWeapon": "sword",
+   "starterExtra": "shield",
    "focuses": {
     "Honor": [
      {
@@ -280,6 +282,7 @@
    "introTitle": "The Last Lamb",
    "introPlace": "The forest above Farluck Farm",
    "starterWeapon": "bow",
+   "starterExtra": "",
    "focuses": {
     "Sharpsight": [
      {
@@ -361,7 +364,8 @@
    "bonusText": "Energy +2, Speed +1",
    "introTitle": "The Herb Stall",
    "introPlace": "Hinon market",
-   "starterWeapon": "bonedagger",
+   "starterWeapon": "staff",
+   "starterExtra": "",
    "focuses": {
     "Mender": [
      {
@@ -443,7 +447,8 @@
    "bonusText": "Speed +1, Charm +1, Damage +1",
    "introTitle": "The Night Market",
    "introPlace": "Umatu",
-   "starterWeapon": "axe",
+   "starterWeapon": "bonedagger",
+   "starterExtra": "",
    "focuses": {
     "Wind": [
      {

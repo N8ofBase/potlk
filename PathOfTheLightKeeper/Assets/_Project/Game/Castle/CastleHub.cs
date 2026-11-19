@@ -84,11 +84,12 @@ namespace LightKeeper.Game.Castle
             Save = GameSave.Load();
             if (Save.castle == null || !Save.castle.started) Save.castle = CastleState.New(Data);
             Rules = new CastleRules(Data, S);
-            var starter = Story.Role(Save.role)?.StarterWeapon;
-            if (!string.IsNullOrEmpty(starter) && Save.gear.Count > 0 && !Save.gear.Contains(starter))
-            {   // a save from before a Role's starter weapon changed (the Maverick's Stringbow): it's in the chest now too
-                Save.gear.Add(starter); Save.Save();
-            }
+            if (Save.gear.Count > 0)
+                foreach (var starter in new[] { Story.Role(Save.role)?.StarterWeapon, Story.Role(Save.role)?.StarterExtra })
+                    if (!string.IsNullOrEmpty(starter) && !Save.gear.Contains(starter))
+                    {   // a save from before a Role's starter gear changed (N8, Nov 19): it's in the chest now too
+                        Save.gear.Add(starter); Save.Save();
+                    }
             if (!Save.flags.Contains("gotPaste"))
             {   // the castle's old food: a few tins of Nutrient Paste wait in your chest (old saves get them too)
                 Save.flags.Add("gotPaste");

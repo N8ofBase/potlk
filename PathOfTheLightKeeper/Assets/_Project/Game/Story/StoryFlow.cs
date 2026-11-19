@@ -607,7 +607,7 @@ namespace LightKeeper.Game.Story
             Box.Runner.State.Style = Draft.Style;
             if (first)
             {
-                if (Save.gear.Count == 0) { Save.gear.Add(Story.Role(Draft.Role).StarterWeapon); Save.gear.Add("clotharmor"); }   // in the chest: you put them on yourself
+                if (Save.gear.Count == 0) { var role = Story.Role(Draft.Role); Save.gear.Add(role.StarterWeapon); Save.gear.Add("clotharmor"); if (!string.IsNullOrEmpty(role.StarterExtra)) Save.gear.Add(role.StarterExtra); }   // in the chest: you put them on yourself
                 Save.phase = GameSave.Castle; Save.Save();
                 ShowBarracks("mission1");
             }
