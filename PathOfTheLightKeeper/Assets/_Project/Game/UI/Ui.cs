@@ -139,6 +139,35 @@ namespace LightKeeper.Game.UI
             return t;
         }
 
+        static Sprite rounded;
+        /// <summary>A white rounded rectangle (radius 12) that 9-slices, for pills, chips and panels: set Image.type = Sliced and tint it.</summary>
+        public static Sprite Rounded
+        {
+            get
+            {
+                if (rounded != null) return rounded;
+                const int n = 48, r = 12;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Rounded" };
+                var px = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        float cx = Mathf.Clamp(x + .5f, r, n - r), cy = Mathf.Clamp(y + .5f, r, n - r);
+                        float d = new Vector2(x + .5f - cx, y + .5f - cy).magnitude;
+                        px[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01(r - d + .5f));
+                    }
+                t.SetPixels(px); t.Apply();
+                return rounded = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+            }
+        }
+
+        /// <summary>A rounded box in color c (see <see cref="Rounded"/>).</summary>
+        public static RectTransform RoundBox(Transform parent, string name, Color c)
+        {
+            var b = Box(parent, name, c); var img = b.GetComponent<Image>(); img.sprite = Rounded; img.type = Image.Type.Sliced;
+            return b;
+        }
+
         public static Texture2D Radial(Color inner, Color outer, float cx = .5f, float cy = .35f, int n = 64)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Radial" };
