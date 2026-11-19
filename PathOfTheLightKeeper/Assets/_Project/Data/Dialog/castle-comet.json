@@ -442,8 +442,12 @@
     ]
    },
    "mission1": {
-    "t": "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon and some cloth armor in your chest. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing.",
+    "t": "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon, some cloth armor and three tins of nutrient paste in your chest. Put your gear on before you go! The paste won't win any prizes, but it heals a little in a fight. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing.",
     "c": [
+     {
+      "t": "Open my chest.",
+      "go": "openchest"
+     },
      {
       "t": "Go see Wexler. Farluck Farm can't wait.",
       "go": "talk:wexler:mission"

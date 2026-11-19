@@ -70,6 +70,8 @@ namespace LightKeeper.Game.Castle
         readonly Dictionary<string, Sprite> icons = new Dictionary<string, Sprite>();
         readonly HashSet<string> openGroups = new HashSet<string> { "Building" };
         string extra = "";   // the Barracks: "chest" or "table" shown under the room
+        /// <summary>The card open over the room: "chest", "table", "list" or "".</summary>
+        public string CardOpen => extra;
 
         // ================================================================ setup
         void Start() => Setup();
@@ -197,7 +199,13 @@ namespace LightKeeper.Game.Castle
                 case "weapons": ShowRack(); return;
                 case "learn": ShowTeach(); return;
                 case "battle": Battle(); return;
-                case "trip": if (S.farluckDone) ShowTrip(); else StartFarluck(false); return;
+                case "openchest": OpenChest(); return;
+                case "trip":
+                    if (!S.farluckDone && !Save.Armed)
+                    {   // you gear up from your chest before the first trip
+                        OpenChest(); Box.ShowToast("Wexler: \"Gear up first! Your weapon and armor are in your chest in the Barracks.\""); return;
+                    }
+                    if (S.farluckDone) ShowTrip(); else StartFarluck(false); return;
                 case "avatar": Mirror(); return;
             }
             Box.ShowToast("That isn't in Unity yet: " + go);
@@ -401,7 +409,7 @@ namespace LightKeeper.Game.Castle
             Words(topInfo, $"<color=#f0c04f><b>{S.coins}</b></color> Icosa Coins", 14, Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
             Words(topInfo, $"<b>{S.shards}</b> Crit Shards", 14, Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Clear(hudNext);
-            var nt = Words(hudNext, "<color=#f0c04f>Next</color>   " + Rules.NextStep(false, Save.ability3 >= 0), 14, Ink);
+            var nt = Words(hudNext, "<color=#f0c04f>Next</color>   " + Rules.NextStep(false, Save.ability3 >= 0, Save.Armed), 14, Ink);
             Ui.Size(nt, Mathf.Min(760, nt.preferredWidth + 2));
             Ui.Clear(dockRooms); dockMarks.Clear();
             DockButton(dockRooms, "Hall", () => { CloseTalk(); ShowHall(); }, () => Screen == "hall");
@@ -747,7 +755,7 @@ namespace LightKeeper.Game.Castle
                 var gid = id; bool weapon = g.Slot == "weapon", worn = weapon ? Save.weapon == id : Save.armor == id;
                 things.Add((id, g.Name, worn ? "Equipped" : weapon ? "Weapon · click to wield" : "Armor · click to wear", worn, () =>
                 {
-                    if (weapon) { if (Save.weapon == gid) return; Save.weapon = gid; Box.ShowToast($"You take out the {g.Name}. It's yours to swing now."); }
+                    if (weapon) { if (Save.weapon == gid) return; Save.weapon = gid; Box.ShowToast($"You take out the {g.Name}. It's yours to swing now." + (S.farluckDone ? "" : " Now go see Wexler in the Courtyard.")); }
                     else if (Save.armor == gid) { Save.armor = null; Box.ShowToast($"You fold the {g.Name} back into the chest."); }
                     else { Save.armor = gid; Box.ShowToast($"You put on the {g.Name}."); }
                     Keep(); Redraw();
@@ -1069,7 +1077,7 @@ namespace LightKeeper.Game.Castle
             foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "weapon")) { var id = g.Id; Btn(wr, g.Name, () => { Save.weapon = id; Keep(); ShowLoadout(); }, Save.weapon == id, true, 14, id); }
             Eyebrow(main, "Armor");
             var ar = Row(main);
-            Btn(ar, "None", () => { Save.armor = null; Keep(); ShowLoadout(); }, Save.armor == null, true, 14);
+            Btn(ar, "None", () => { Save.armor = null; Keep(); ShowLoadout(); }, string.IsNullOrEmpty(Save.armor), true, 14);
             foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "armor")) { var id = g.Id; Btn(ar, g.Name, () => { Save.armor = id; Keep(); ShowLoadout(); }, Save.armor == id, true, 14, id); }
             for (int slot = 0; slot < 2; slot++)
             {
@@ -1087,7 +1095,7 @@ namespace LightKeeper.Game.Castle
             if (S.dishes.Count == 0 && S.ready.All(r => r.Empty)) Words(main, "No dishes yet. Cook something in the Kitchen to fill your Ready slots.", 14, Soft);
         }
 
-        void Spar() { if (Save.weapon != null) Battle(); else ShowRack(); }
+        void Spar() { if (Save.Armed) Battle(); else ShowRack(); }
 
         /// <summary>showTeach(): Treywind teaches one of your Focus's two level 3 abilities (after the Creek Caves).</summary>
         void ShowTeach()
@@ -1129,7 +1137,7 @@ namespace LightKeeper.Game.Castle
                 Btn(card, "Take the " + g.Name, () =>
                 {
                     if (!Save.gear.Contains(id)) Save.gear.Add(id); if (!Save.gear.Contains("clotharmor")) Save.gear.Add("clotharmor");
-                    Save.weapon = id; Save.armor ??= "clotharmor"; Keep(); Battle();
+                    Save.weapon = id; if (string.IsNullOrEmpty(Save.armor)) Save.armor = "clotharmor"; Keep(); Battle();
                 }, true);
             }
             Btn(Row(main), "Back", () => ShowRoom("training"));

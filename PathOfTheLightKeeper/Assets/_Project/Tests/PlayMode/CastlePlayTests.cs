@@ -17,6 +17,35 @@ namespace LightKeeper.PlayModeTests
     /// </summary>
     public class CastlePlayTests
     {
+        /// <summary>A new Keeper's gear waits in the chest with 3 tins of Nutrient Paste; Wexler sends you there until you've put a weapon on.</summary>
+        [UnityTest]
+        public IEnumerator GearUpFromTheChestBeforeFarluck()
+        {
+            GameSave.PathOverride = Path.Combine(Application.temporaryCachePath, "castle-gearup.json");
+            GameSave.Delete();
+            var save = new GameSave { phase = GameSave.Castle, heroName = "Tamsin", lifeform = "Leyf", role = "Maverick", style = "Shy" };
+            save.gear.Add("bow"); save.gear.Add("clotharmor");
+            foreach (var m in new[] { "bruxanna", "wexler" }) save.met.Add(m);
+            save.Save();
+            try
+            {
+                SceneManager.LoadScene("CastleComet");
+                yield return null; yield return null;
+                var hub = Object.FindAnyObjectByType<CastleHub>();
+                Assert.AreEqual(3, hub.S.dishes.Count(d => d == "Nutrient Paste"), "paste in the chest");
+                Assert.IsFalse(hub.Save.Armed, "the gear starts in the chest");
+                StringAssert.Contains("Open your chest", hub.Rules.NextStep(false, false, hub.Save.Armed));
+                hub.Route("trip"); yield return null;
+                Assert.AreEqual("CastleComet", SceneManager.GetActiveScene().name, "Wexler doesn't send you down unarmed");
+                Assert.AreEqual("barracks", hub.RoomId); Assert.AreEqual("chest", hub.CardOpen);
+                hub.Route("openchest"); yield return null;
+                Assert.AreEqual("chest", hub.CardOpen);
+                hub.Save.weapon = "bow";
+                StringAssert.Contains("Talk to Wexler", hub.Rules.NextStep(false, false, hub.Save.Armed));
+            }
+            finally { GameSave.Delete(); GameSave.PathOverride = null; }
+        }
+
         [UnityTest]
         public IEnumerator DigBuildFarmAndCook()
         {

@@ -947,7 +947,7 @@ function route(go) {
   if (go === "close") return closeTalk();
   if (go === "restyle") { afterStyle = null; return openTalk("narrator", "change"); }
   if (go === "rest") { closeTalk(); return rest(); }
-  const special = { learn: showTeach, future: showFuture, avatar: () => showAvatar(true), weapons: showRack, battle, yard: showCourtyard, trip: () => { S.mission = "Farluck Farm"; save(); S.farluckDone ? showTrip() : showFarluck(); } };
+  const special = { learn: showTeach, future: showFuture, avatar: () => showAvatar(true), weapons: showRack, battle, yard: showCourtyard, openchest: () => showBarracks("chest"), trip: () => { S.mission = "Farluck Farm"; save(); S.farluckDone ? showTrip() : showFarluck(); } };
   if (special[go]) { closeTalk(); return special[go](); }
   if (go.startsWith("talk:")) { const [, who, key] = go.split(":"); return openTalk(who, key || "start"); }
   if (go.startsWith("play:")) { closeTalk(); return startGame(go.slice(5)); }
@@ -1017,7 +1017,7 @@ function sidePanel() {
     </div>`;
 }
 function nextStep() {
-  if (!S.farluckDone) return S.trip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : "Farluck Farm needs help. Talk to Wexler in the Courtyard.";
+  if (!S.farluckDone) return S.trip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : !S.loadout.weapon ? "Open your chest in the Barracks and put on your gear." : "Farluck Farm needs help. Talk to Wexler in the Courtyard.";
   if (!S.built.farm) return canAfford(room("farm").cost) ? "You have enough to build the Farm. Walk to its plot and open the doors." : "Salvage in the Scrap Yard with Shnee, then build the Farm (4 Stone, 2 Wood).";
   if (!S.built.kitchen) return canAfford(room("kitchen").cost) ? "Build the Kitchen next to the Farm." : "Keep salvaging and farming, then build the Kitchen (3 Stone, 3 Wood, 1 Tar Oil).";
   if (S.farluckQuestDone && !S.caveDone) return "The creek is still dry. Go back down to Farluck Farm and follow the creek bed up to the caves.";
@@ -1581,7 +1581,8 @@ Object.assign(TALK.bruxanna, {
   wakeNod: { face: "wexler", t: "<em>(He nods back, and something in his face softens.)</em> Good. Then you already understand.", next: "wake5" },
   wake5: { t: "You go back down to Talus and help! Stand against the Legion, help the folk of Talus, and clear the way for the Lightbringer. But first, the best part: you get to choose your new self. Go look in the long mirror!", c: [
     { t: "Look in the long mirror.", go: "avatar" } ] },
-  mission1: { t: "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon and some cloth armor in your chest. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing.", c: [
+  mission1: { t: "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon, some cloth armor and three tins of nutrient paste in your chest. Put your gear on before you go! The paste won't win any prizes, but it heals a little in a fight. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing.", c: [
+    { t: "Open my chest.", go: "openchest" },
     { t: "Go see Wexler. Farluck Farm can't wait.", go: "talk:wexler:mission" },
     { t: "I'll look around first.", go: "close" } ] },
   salvage1: { t: "You're back! And look at all that: seeds, food and Cecil's own recipe! We can't grow or cook anything yet, though. Most of the castle fell down on the trip over. Salvage stone, wood and tar oil with Shnee in the Scrap Yard, and the castle can form a Farm. Then a Kitchen!", c: [
@@ -1692,7 +1693,7 @@ function showAvatar(first = false, h0 = null) {
     h.name = cleanName($("#avName").value) || h.name || null;
     Object.assign(S.hero, h); S.style = h.style; save(); renderStyle();
     if (first) {
-      if (!S.loadout.weapon) { const w = FORGE.find(g => g.slot === "weapon" && g.roles.includes(h.role)); S.gear.push(w.id, "clotharmor"); S.loadout.weapon = w.id; S.loadout.armor = "clotharmor"; }
+      if (!S.gear.length) { const w = FORGE.find(g => g.slot === "weapon" && g.roles.includes(h.role)); S.gear.push(w.id, "clotharmor"); for (let i = 0; i < 3; i++) S.dishes.push("Nutrient Paste"); } // in the chest: you put them on yourself
       S.phase = "castle"; save(); showBarracks(); openTalk("bruxanna", "mission1");
     }
     else { $("#avMsg").textContent = "Saved."; }
@@ -1837,6 +1838,8 @@ function heroCfg() {
    Your Hero and Ready items go in through the URL hash; your Pack, Cecil's gifts and what's left of your Ready items come back by postMessage. */
 function showFarluck(start) {
   stopGame();
+  // you gear up from your chest before the first trip (N8): Wexler sends you to the Barracks until you have a weapon on
+  if (!S.farluckDone && !S.loadout.weapon) { toast('Wexler: "Gear up first! Your weapon and armor are in your chest in the Barracks."'); return showBarracks("chest"); }
   if (!(S.returnShards > 0)) { S.returnShards = 1; save(); toast("Wexler presses a Return Shard into your hand."); }
   const cfg = { ...heroCfg(), style: S.hero.style || S.style, ready: S.loadout.ready, returnShards: S.returnShards, anchors: S.anchors || [], ...(start ? { start } : {}), ...(S.farluckFlags ? { flags: S.farluckFlags } : {}) };
   closeTalk(); dropFarluck();

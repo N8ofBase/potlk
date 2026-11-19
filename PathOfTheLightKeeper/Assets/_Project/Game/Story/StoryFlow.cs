@@ -607,7 +607,7 @@ namespace LightKeeper.Game.Story
             Box.Runner.State.Style = Draft.Style;
             if (first)
             {
-                if (Save.weapon == null) { Save.weapon = Story.Role(Draft.Role).StarterWeapon; Save.armor = "clotharmor"; Save.gear.Add(Save.weapon); Save.gear.Add("clotharmor"); }
+                if (Save.gear.Count == 0) { Save.gear.Add(Story.Role(Draft.Role).StarterWeapon); Save.gear.Add("clotharmor"); }   // in the chest: you put them on yourself
                 Save.phase = GameSave.Castle; Save.Save();
                 ShowBarracks("mission1");
             }
@@ -619,7 +619,7 @@ namespace LightKeeper.Game.Story
         {
             if (Application.isPlaying && Application.CanStreamedLevelBeLoaded(CastleScene)) { Castle.CastleHub.Pending = go; SceneManager.LoadScene(CastleScene); return; }
             Screen = "end"; Clear();
-            var places = new Dictionary<string, string> { ["trip"] = "Farluck Farm", ["room:training"] = "the Training Ground", ["room:scrap"] = "the Scrap Yard", ["close"] = "the castle" };
+            var places = new Dictionary<string, string> { ["trip"] = "Farluck Farm", ["room:training"] = "the Training Ground", ["room:scrap"] = "the Scrap Yard", ["openchest"] = "your chest", ["close"] = "the castle" };
             var p = Dark(new Vector2(.5f, .5f), Vector2.zero, new Vector2(620, 300));
             var v = Ui.VBox(p, 10, new RectOffset(28, 28, 24, 24), TextAnchor.UpperCenter, true); Ui.Stretch(v);
             Ui.Label(v, $"{Save.heroName}, a {Save.lifeform} {Save.role}", 24, Gold2, FontStyle.Bold, TextAnchor.UpperCenter);

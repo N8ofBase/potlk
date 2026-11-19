@@ -29,6 +29,8 @@ namespace LightKeeper.Game.Story
         // gear
         public List<string> gear = new List<string>();
         public string weapon, armor;
+        /// <summary>A weapon is on (JsonUtility saves an empty one as "", not null).</summary>
+        public bool Armed => !string.IsNullOrEmpty(weapon);
         // the castle: day, satchel, farm, kitchen, rooms built (Core/Castle)
         public LightKeeper.Core.Castle.CastleState castle = new LightKeeper.Core.Castle.CastleState();
 

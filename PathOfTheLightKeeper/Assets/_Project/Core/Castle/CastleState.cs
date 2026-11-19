@@ -205,9 +205,9 @@ namespace LightKeeper.Core.Castle
         }
 
         /// <summary>nextStep(): the one-line nudge in the castle's side panel.</summary>
-        public string NextStep(bool onTrip = false, bool learnedLevel3 = false)
+        public string NextStep(bool onTrip = false, bool learnedLevel3 = false, bool armed = true)
         {
-            if (!S.farluckDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : "Farluck Farm needs help. Talk to Wexler in the Courtyard.";
+            if (!S.farluckDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : !armed ? "Open your chest in the Barracks and put on your gear." : "Farluck Farm needs help. Talk to Wexler in the Courtyard.";
             if (!S.IsBuilt("farm")) return CanAfford(Room("farm").Cost) ? "You have enough to build the Farm. Walk to its plot and open the doors." : "Salvage in the Scrap Yard with Shnee, then build the Farm (4 Stone, 2 Wood).";
             if (!S.IsBuilt("kitchen")) return CanAfford(Room("kitchen").Cost) ? "Build the Kitchen next to the Farm." : "Keep salvaging and farming, then build the Kitchen (3 Stone, 3 Wood, 1 Tar Oil).";
             if (S.farluckQuestDone && !S.caveDone) return "The creek is still dry. Go back down to Farluck Farm and follow the creek bed up to the caves.";
