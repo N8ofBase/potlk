@@ -62,6 +62,16 @@ namespace LightKeeper.Game.Battle
         public static string FarluckKind = "shed", FarluckName;
         /// <summary>The caves: your level (2 after Rotfang), the Fear meter going in, and the Fear sigil's curse.</summary>
         public static int FarluckLevel = 1, FarluckFear;
+        /// <summary>Your Keeper fights with the gear they have on (heroCfg in castle-comet.html): the weapon's name and reach, its
+        /// bonus to damage, and the armor's bonus to Defense.</summary>
+        static void WearGear(Unit u)
+        {
+            var g = u != null ? GameSave.Load().fightGear : null;
+            if (g == null) return;
+            if (!string.IsNullOrEmpty(g.weapon)) { u.Weapon = g.weapon; if (g.range > 0) u.WeaponRange = g.range; }
+            u.RoleDamage += g.dmg; u.Def += g.def;
+        }
+
         /// <summary>Your Ready slots from the save: eating one heals and is saved at once (Farluck reloads the save after the fight).</summary>
         static ItemHook Larder(Bout bout)
         {
@@ -166,6 +176,7 @@ namespace LightKeeper.Game.Battle
             }
             Flow = new BattleFlow(bout);
             if (Fight != null) { var fight = Fight; Flow.CustomStep = u => fight.Step(u, Flow.Cpu); Flow.Feature = fight.Hook(); Flow.Items = Larder(bout); }
+            if (Lead != null) WearGear(Fight != null ? Fight.You : bout.Units.FirstOrDefault(x => x.Team == "A"));
             rolls.Clear(); faceLeft.Clear(); tray = null;
             bout.Rolled += r => rolls.Add(r);
 

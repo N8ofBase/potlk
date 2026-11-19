@@ -1723,7 +1723,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
     const u = baseBuild(sp, team, i);
     if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; if (LEVEL >= 2) u.life = u.max = ROLES[sp.role].life + ROLES[sp.role].grow; else { u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life; }
       if (FEAT === 'Hardy') u.life = u.max = u.max + 4;
-      if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.color) u.color = sp.color; }
+      if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.dmg) u.roleDmg += sp.dmg; if (sp.color) u.color = sp.color; }
     else if (FIGHT === 'rotfang' && i === 0) { // the boss
       // tuned Nov 18: 20 Life and +2 to hit (tools/sim_farluck_fights.mjs)
       gremlin(u); u.boss = true; u.life = u.max = T.life ?? 20; u.def = T.def ?? 12; const hit = T.hit ?? 2; u.st = { P: hit, E: 0, S: T.speed ?? 0, C: 0 };
@@ -1739,7 +1739,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
   const baseName = nameTeam;
   let n = 0;
   nameTeam = (list, word) => { baseName(list, word); list.forEach(u => u.name = word === 'Your' ? (cfg.name ? String(cfg.name).slice(0, 18) : `You (${u.role})`) : u.boss ? 'Rotfang' : u.cloak ? `Red Cloak ${++n}` : `Plague Gremlin ${++n}`); };
-  const me = { ...defaultSpec(cfg.lf, cfg.role, cfg.focus || ROLES[cfg.role].branches[0], cfg.ab || 0, 0), weapon: cfg.weapon, wRange: cfg.wRange, def: cfg.def || 0, color: cfg.color, skin: cfg.skin };
+  const me = { ...defaultSpec(cfg.lf, cfg.role, cfg.focus || ROLES[cfg.role].branches[0], cfg.ab || 0, 0), weapon: cfg.weapon, wRange: cfg.wRange, def: cfg.def || 0, dmg: cfg.dmg || 0, color: cfg.color, skin: cfg.skin };
   const grem = () => defaultSpec('Melkin', 'Whisper', ROLES.Whisper.branches[0], 0, 0);
   talkTargets = () => [];
   const addGremlin = (c, r) => { // one more gremlin joins the fight (it acts from the next round)

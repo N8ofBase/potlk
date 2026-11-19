@@ -245,7 +245,7 @@ namespace LightKeeper.Core.Battle
                 $"{(u.FreeMove ? "Free move" : "Move again")}\nWalk up to your Move in hexes, all at once. Trees, hills and the creek cost 2. "
                 + (u.FreeMove ? "Your free Move can come before or after your actions, but it isn’t split up." : "Moving again costs an action."));
             Btn("attack", "Attack", $"{u.Weapon}, range {B.WeaponRange(u)}", act && B.WeaponTargets(u).Count > 0,
-                $"Attack\n{u.Weapon}: 1d6+{StatWord(u.Main)}{(u.RoleDamage != 0 ? "+1" : "")} at range {B.WeaponRange(u)}. Beat the foe’s Defense with D20 + {StatWord(u.Main)}.");
+                $"Attack\n{u.Weapon}: 1d6+{StatWord(u.Main)}{(u.RoleDamage > 0 ? $"+{u.RoleDamage}" : u.RoleDamage < 0 ? $"{u.RoleDamage}" : "")} at range {B.WeaponRange(u)}. Beat the foe’s Defense with D20 + {StatWord(u.Main)}.");
             for (int i = 0; i < u.Abilities.Length; i++)
             {
                 var a = u.Abilities[i];

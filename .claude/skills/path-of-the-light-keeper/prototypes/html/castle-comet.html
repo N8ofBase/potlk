@@ -1796,8 +1796,9 @@ function showSection(r) {
   if ($("#dice")) $("#dice").onclick = () => showAvatar(false);
   $("#view").querySelectorAll("[data-make]").forEach(b => b.onclick = () => {
     const g = GEAR[b.dataset.make];
-    Object.entries(g.cost).forEach(([m, v]) => { if (m !== "ore") return addM(m, -v); let need = v; COLORS.forEach(c => { const t = Math.min(need, M("ore" + c)); addM("ore" + c, -t); need -= t; }); });
-    S.gear.push(g.id); save(); toast(`Georgia hands you a shiny new ${g.name}. "Simple."`); showSection(r);
+    const b = forgeBonus(g);
+    Object.entries(g.cost).forEach(([m, v]) => { if (m !== "ore") return addM(m, -v); orePlan(v).forEach(([k, t]) => addM(k, -t)); });
+    if (!S.gear.includes(g.id)) S.gear.push(g.id); S.gearBonus = { ...(S.gearBonus || {}), [g.id]: b }; save(); toast(`Georgia hands you a shiny new ${g.name}. "Simple."`); showSection(r);
   });
   const tk = s.talk || s.who; if (!S.met[tk]) openTalk(tk);
 }
@@ -1832,10 +1833,16 @@ function showRack() {
 }
 /* The practice battle uses the 3v3 sparring map's engine and look (N8 prefers it): training-ground.html is a copy of
    hex-3v3.html (commit 05909b0) with a Training Ground mode. Your Hero, weapon and armor go in through the URL hash. */
+// Gear bonuses (N8, Nov 19): starting gear is +1 (a weapon adds +1 damage, armor +1 Defense). The Forge makes +2 and up,
+// by the best ore it melts down: 1 + its region's tier (Grerde +2, Abluza +3, Yemillow +4...). Other materials count the same way.
+const STARTER_BONUS = 1;
+const bonusOf = id => (S.gearBonus || {})[id] || STARTER_BONUS;
+const orePlan = need => { const plan = []; COLORS.slice().sort((a, b) => tierOf("ore" + b).tier - tierOf("ore" + a).tier).forEach(c => { const t = Math.min(need, M("ore" + c)); if (t > 0 && need > 0) { plan.push(["ore" + c, t]); need -= t; } }); return plan; };
+const forgeBonus = g => Math.max(STARTER_BONUS + 1, 1 + Math.max(0, ...Object.entries(g.cost).map(([m, v]) => m === "ore" ? Math.min(...orePlan(v).map(p => tierOf(p[0]).tier).concat([9])) % 9 : tierOf(m).tier)));
 function heroCfg() {
   const h = S.hero, w = GEAR[S.loadout.weapon], a = GEAR[S.loadout.armor];
   return { lf: h.lf, role: h.role, feature: h.feature || undefined, focus: L1[h.role][h.focus] ? h.focus : Object.keys(L1[h.role])[0], ab: h.ab || 0,
-    weapon: w ? w.name : undefined, wRange: w ? w.range : undefined, def: (a ? a.def : 0) + (w && w.def || 0), color: ROLES[h.role].hue, skin: h.skin, name: h.name || undefined,
+    weapon: w ? `${w.name} +${bonusOf(w.id)}` : undefined, wRange: w ? w.range : undefined, dmg: w ? bonusOf(w.id) : 0, def: (a ? bonusOf(a.id) : 0) + (w && w.def || 0), color: ROLES[h.role].hue, skin: h.skin, name: h.name || undefined,
     dice: S.dice && DICE.body[S.dice.body] ? { body: DICE.body[S.dice.body][1], num: DICE.num[S.dice.num][1], finish: S.dice.finish } : undefined };
 }
 /* Farluck Farm: the painted-screen adventure (farluck-adventure.html, from the Path of the Light Keeper thread) with its hex battle.

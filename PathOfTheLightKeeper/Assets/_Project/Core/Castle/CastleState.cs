@@ -20,6 +20,9 @@ namespace LightKeeper.Core.Castle
     }
 
     /// <summary>A Ready slot in your loadout: a stack of up to 3 dishes.</summary>
+    /// <summary>What your gear does in a fight: the weapon's name and reach, + damage, + Defense (saved for the fights to read).</summary>
+    [Serializable] public sealed class FightGear { public string weapon; public int range, dmg, def; }
+
     [Serializable] public sealed class ReadySlot { public string name; public int n; public bool Empty => string.IsNullOrEmpty(name) || n <= 0; }
 
     /// <summary>
@@ -247,17 +250,61 @@ namespace LightKeeper.Core.Castle
         public int CostHave(string k) => k == "ore" ? OreTotal : S.M(k);
         public string CostName(string k) => k == "ore" ? "Ore (any color)" : Data.MatName(k);
         public bool CanMake(GearInfo g) => g.Cost.All(c => CostHave(c.Key) >= c.Value);
-        public bool Make(GearInfo g, List<string> gear)
+        // Gear bonuses (N8, Nov 19): starting gear is +1 (a weapon adds +1 damage, armor +1 Defense). The Forge makes +2 and up,
+        // by the best ore it melts down: 1 + its region's tier (Grerde +2, Abluza +3, Yemillow +4...). Other materials count the same way.
+        public const int StarterBonus = 1;
+        public static int BonusOf(List<Count> bonus, string id) { var c = bonus?.FirstOrDefault(x => x.k == id); return c != null ? c.n : StarterBonus; }
+
+        /// <summary>The ore the Forge melts for need: the highest tier colors first, until there's enough.</summary>
+        List<(string key, int n)> OrePlan(int need)
         {
-            if (!CanMake(g) || gear.Contains(g.Id)) return false;
+            var plan = new List<(string key, int n)>();
+            foreach (var col in Data.Colors.OrderByDescending(c => Data.TierOf("ore" + c).Tier))
+            {
+                if (need <= 0) break;
+                int t = Math.Min(need, S.M("ore" + col)); if (t > 0) { plan.Add(("ore" + col, t)); need -= t; }
+            }
+            return plan;
+        }
+
+        /// <summary>The bonus the Forge would give g now: 1 + the highest tier it's made from (the lowest ore tier melted, for ore).</summary>
+        public int ForgeBonus(GearInfo g)
+        {
+            int top = 0;
+            foreach (var c in g.Cost)
+            {
+                if (c.Key == "ore") { var plan = OrePlan(c.Value); if (plan.Count > 0) top = Math.Max(top, plan.Min(p => Data.TierOf(p.key).Tier)); }
+                else top = Math.Max(top, Data.TierOf(c.Key).Tier);
+            }
+            return Math.Max(StarterBonus + 1, top + 1);
+        }
+
+        public bool Make(GearInfo g, List<string> gear) => Make(g, gear, null);
+        /// <summary>Forges g (or reforges it, when the new bonus beats the one you have) and records its bonus.</summary>
+        public bool Make(GearInfo g, List<string> gear, List<Count> bonus)
+        {
+            int b = ForgeBonus(g);
+            if (!CanMake(g) || (gear.Contains(g.Id) && (bonus == null || BonusOf(bonus, g.Id) >= b))) return false;
             foreach (var c in g.Cost)
             {
                 if (c.Key != "ore") { S.AddM(c.Key, -c.Value); continue; }
-                int need = c.Value;
-                foreach (var col in Data.Colors) { int t = Math.Min(need, S.M("ore" + col)); S.AddM("ore" + col, -t); need -= t; }
+                foreach (var p in OrePlan(c.Value)) S.AddM(p.key, -p.n);
             }
-            gear.Add(g.Id);
+            if (!gear.Contains(g.Id)) gear.Add(g.Id);
+            if (bonus != null) { bonus.RemoveAll(x => x.k == g.Id); bonus.Add(new Count { k = g.Id, n = b }); }
             return true;
+        }
+
+        /// <summary>What your weapon and armor do in a fight. A weapon with its own Defense (the Sword and Shield) adds that too.</summary>
+        public FightGear Fight(string weaponId, string armorId, List<Count> bonus)
+        {
+            var w = string.IsNullOrEmpty(weaponId) ? null : Data.Gear(weaponId);
+            var a = string.IsNullOrEmpty(armorId) ? null : Data.Gear(armorId);
+            return new FightGear
+            {
+                weapon = w != null ? $"{w.Name} +{BonusOf(bonus, w.Id)}" : null, range = w?.Range ?? 0,
+                dmg = w != null ? BonusOf(bonus, w.Id) : 0, def = (a != null ? BonusOf(bonus, a.Id) : 0) + (w?.Def ?? 0),
+            };
         }
         public static string GearLine(GearInfo g, Func<string, string> statName) => g.Slot == "weapon"
             ? $"{g.DiceCount}d{g.DiceSides} + {statName(g.Stat)}, range {g.Range}{(g.Def != 0 ? $", +{g.Def} Defense" : "")}"

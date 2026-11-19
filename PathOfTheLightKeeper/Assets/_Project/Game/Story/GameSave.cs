@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using LightKeeper.Core.Castle;
 using LightKeeper.Core.Dialog;
 using LightKeeper.Core.Hero;
 using UnityEngine;
@@ -29,6 +30,9 @@ namespace LightKeeper.Game.Story
         // gear
         public List<string> gear = new List<string>();
         public string weapon, armor;
+        /// <summary>Forged gear's bonuses (starting gear, not listed, is +1), and what the gear on now does in a fight.</summary>
+        public List<Count> gearBonus = new List<Count>();
+        public FightGear fightGear;
         /// <summary>A weapon is on (JsonUtility saves an empty one as "", not null).</summary>
         public bool Armed => !string.IsNullOrEmpty(weapon);
         // the castle: day, satchel, farm, kitchen, rooms built (Core/Castle)

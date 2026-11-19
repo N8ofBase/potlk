@@ -3,6 +3,7 @@
 // Usage: node tools/sim_farluck_fights.mjs <prototypes/html dir> <fight: shed|well|garden|rotfang|nest|cloaks> [bouts per Role] [tune JSON]
 //   tune (Rotfang): {"life":20,"def":12,"hit":2,"cecil":0.5,"dice":[[2,6]],"dmg":0,"screech":3,"summon":2,"plague":[1,3],"speed":0}
 //   other fights: the JSON joins the fight's cfg, for example {"level":2,"fear":4} for the cave fights
+//   "gear": [damage, Defense] your Keeper's gear bonuses, for example {"gear":[1,1]} for starting gear (N8, Nov 19)
 // Example: node tools/sim_farluck_fights.mjs .claude/skills/path-of-the-light-keeper/prototypes/html rotfang 40 '{"life":22}'
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import http from 'node:http';
 import { spawn } from 'node:child_process';
@@ -49,8 +50,8 @@ try {
   const rows = [];
   for (let i = 0; i < ROLES.length; i++) {
     // "feature": your Keeper's Feature; the rest of the JSON tunes Rotfang, or joins the cfg in other fights (level, fear, curse)
-    const { feature, ...rest } = tune || {}, t2 = Object.keys(rest).length ? rest : null;
-    const cfg = { lf: LFS[i], role: ROLES[i], fight, ...(feature ? { feature } : {}), ...(t2 ? (fight === 'rotfang' ? { tune: t2 } : t2) : {}) };
+    const { feature, gear, ...rest } = tune || {}, t2 = Object.keys(rest).length ? rest : null;
+    const cfg = { lf: LFS[i], role: ROLES[i], fight, ...(feature ? { feature } : {}), ...(gear ? { dmg: gear[0], def: gear[1] } : {}), ...(t2 ? (fight === 'rotfang' ? { tune: t2 } : t2) : {}) };
     await send('Page.navigate', { url: `http://127.0.0.1:${port}/farluck-battle.html#${encodeURIComponent(JSON.stringify(cfg))}` });
     for (let t = 0; t < 100 && await evaluate('typeof startBout').catch(() => '') !== 'function'; t++) await sleep(100);
     await sleep(300);

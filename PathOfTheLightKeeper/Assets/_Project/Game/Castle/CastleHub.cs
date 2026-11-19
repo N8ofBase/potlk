@@ -90,6 +90,7 @@ namespace LightKeeper.Game.Castle
                     {   // a save from before a Role's starter gear changed (N8, Nov 19): it's in the chest now too
                         Save.gear.Add(starter); Save.Save();
                     }
+            Save.fightGear = Rules.Fight(Save.weapon, Save.armor, Save.gearBonus);
             if (!Save.flags.Contains("gotPaste"))
             {   // the castle's old food: a few tins of Nutrient Paste wait in your chest (old saves get them too)
                 Save.flags.Add("gotPaste");
@@ -172,7 +173,9 @@ namespace LightKeeper.Game.Castle
             Box.Runner.Checked += (who, d, charm, dc, ok) => { if (ok && who == "shnee") { S.AddM("stone", 2); Keep(); } };
         }
 
-        void Keep() { Save.Take(Box.Runner.State); Save.Save(); RefreshTop(); }
+        void Keep() { Save.Take(Box.Runner.State); Save.fightGear = Rules.Fight(Save.weapon, Save.armor, Save.gearBonus); Save.Save(); RefreshTop(); }
+        /// <summary>A gear piece's name with its bonus, "Stringbow +1".</summary>
+        string GearName(LightKeeper.Core.Castle.GearInfo g) => $"{g.Name} +{CastleRules.BonusOf(Save.gearBonus, g.Id)}";
 
         // ================================================================ talking
         public void OpenTalk(string who, string key = "start") { Keep(); Box.Open(who, key); }
@@ -759,7 +762,8 @@ namespace LightKeeper.Game.Castle
             {
                 var g = Data.Gear(id); if (g == null) continue;
                 var gid = id; bool weapon = g.Slot == "weapon", worn = weapon ? Save.weapon == id : Save.armor == id;
-                things.Add((id, g.Name, worn ? "Equipped" : weapon ? "Weapon · click to wield" : "Armor · click to wear", worn, () =>
+                string does = weapon ? $"+{CastleRules.BonusOf(Save.gearBonus, id)} damage" : $"+{CastleRules.BonusOf(Save.gearBonus, id)} Defense";
+                things.Add((id, GearName(g), worn ? $"Equipped · {does}" : weapon ? $"Weapon · {does} · click to wield" : $"Armor · {does} · click to wear", worn, () =>
                 {
                     if (weapon) { if (Save.weapon == gid) return; Save.weapon = gid; Box.ShowToast($"You take out the {g.Name}. It's yours to swing now." + (S.farluckDone ? "" : " Now go see Wexler in the Courtyard.")); }
                     else if (Save.armor == gid) { Save.armor = null; Box.ShowToast($"You fold the {g.Name} back into the chest."); }
@@ -921,14 +925,25 @@ namespace LightKeeper.Game.Castle
             if (k == "forge")
             {
                 Eyebrow(main, $"What Georgia can make for a {Save.role}   (metal = any Ore, cloth = Skin)");
+                Words(main, "Your starting gear is +1. Georgia's is +2 and up: the better the ore she melts down, the bigger the bonus (Grerde +2, Abluza +3, Yemillow +4...). A weapon's bonus adds to its damage, armor's to your Defense.", 13, Soft);
                 foreach (var g in Data.Forge.Where(g => g.Roles.Contains(Save.role)))
                 {
                     var line = Ui.HBox(main, 12, new RectOffset(4, 4, 2, 2));
-                    Ui.Size(Ui.Label(line, g.Name, 15, Ink, FontStyle.Bold), 200);
-                    Ui.Size(Ui.Label(line, string.Join(", ", g.Cost.Select(c => $"{c.Value} {Rules.CostName(c.Key)}")), 14, Soft), 300);
-                    Ui.Size(Ui.Label(line, CastleRules.GearLine(g, st => Story.StatNames.TryGetValue(st, out var sn) ? sn : st), 14, Ink), 260);
-                    if (Save.gear.Contains(g.Id)) Ui.Label(line, "Owned", 14, Leaf, FontStyle.Bold);
-                    else { var gg = g; Btn(line, "Make", () => { if (Rules.Make(gg, Save.gear)) { Keep(); Box.ShowToast($"Georgia hands you a shiny new {gg.Name}. \"Simple.\""); ShowSection(r); } }, false, Rules.CanMake(g), 13); }
+                    var nameCell = Ui.HBox(line, 6, new RectOffset(0, 0, 0, 0)); Ui.Size(nameCell, 210);
+                    ItemArt.Icon(nameCell, g.Id, 28); Ui.Label(nameCell, g.Name, 15, Ink, FontStyle.Bold);
+                    Ui.Size(Ui.Label(line, string.Join(", ", g.Cost.Select(c => $"{c.Value} {Rules.CostName(c.Key)}")), 14, Soft), 280);
+                    int now = Rules.ForgeBonus(g); bool have = Save.gear.Contains(g.Id), can = Rules.CanMake(g);
+                    string what = g.Slot == "weapon" ? $"+{now} damage, range {g.Range}{(g.Def != 0 ? $", +{g.Def} Defense" : "")}" : $"+{now} Defense";
+                    Ui.Size(Ui.Label(line, can ? what : what.Replace($"+{now} ", "+2 and up "), 14, Ink), 230);
+                    var gg = g;
+                    void Forge(string label) => Btn(line, label, () =>
+                    {
+                        if (!Rules.Make(gg, Save.gear, Save.gearBonus)) return;
+                        Keep(); Box.ShowToast($"Georgia hands you a shiny new {GearName(gg)}. \"Simple.\""); Redraw();
+                    }, false, can, 13);
+                    if (!have) Forge($"Make (+{now})");
+                    else if (can && now > CastleRules.BonusOf(Save.gearBonus, g.Id)) Forge($"Reforge (+{now})");
+                    else Ui.Label(line, "Owned " + GearName(g).Substring(g.Name.Length + 1), 14, Leaf, FontStyle.Bold);
                 }
             }
             if (k == "tavern")
@@ -1063,14 +1078,17 @@ namespace LightKeeper.Game.Castle
                 var w = Ui.VBox(c, 2, new RectOffset(0, 0, 0, 0)); Ui.Size(w, 170);
                 Eyebrow(w, label); Ui.Label(w, value, 15, Ink, FontStyle.Bold);
             }
-            Slot("Weapon", Data.Gear(Save.weapon ?? "")?.Name ?? "None", Save.weapon);
-            Slot("Armor", Data.Gear(Save.armor ?? "")?.Name ?? "None", Save.armor);
+            var wg = Data.Gear(Save.weapon ?? ""); var ag = Data.Gear(Save.armor ?? "");
+            Slot("Weapon", wg != null ? GearName(wg) : "None", Save.weapon);
+            Slot("Armor", ag != null ? GearName(ag) : "None", Save.armor);
             Slot("Ready 1", CastleRules.ReadyText(S.ready[0]), S.ready[0].Empty ? null : S.ready[0].name);
             Slot("Ready 2", CastleRules.ReadyText(S.ready[1]), S.ready[1].Empty ? null : S.ready[1].name);
         }
 
         /// <summary>The Barracks with the storage chest open.</summary>
         public void OpenChest() { ShowRoom("barracks"); extra = "chest"; ShowRoom("barracks"); }
+        /// <summary>A section room with its list open (what Georgia can make, and so on).</summary>
+        public void OpenList(string id) { ShowRoom(id); extra = "list"; ShowRoom(id); }
 
         public void ShowLoadout()
         {
@@ -1080,11 +1098,11 @@ namespace LightKeeper.Game.Castle
             LoadoutCard();
             Eyebrow(main, "Weapon");
             var wr = Row(main);
-            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "weapon")) { var id = g.Id; Btn(wr, g.Name, () => { Save.weapon = id; Keep(); ShowLoadout(); }, Save.weapon == id, true, 14, id); }
+            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "weapon")) { var id = g.Id; Btn(wr, GearName(g), () => { Save.weapon = id; Keep(); ShowLoadout(); }, Save.weapon == id, true, 14, id); }
             Eyebrow(main, "Armor");
             var ar = Row(main);
             Btn(ar, "None", () => { Save.armor = null; Keep(); ShowLoadout(); }, string.IsNullOrEmpty(Save.armor), true, 14);
-            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "armor")) { var id = g.Id; Btn(ar, g.Name, () => { Save.armor = id; Keep(); ShowLoadout(); }, Save.armor == id, true, 14, id); }
+            foreach (var g in Save.gear.Select(Data.Gear).Where(g => g != null && g.Slot == "armor")) { var id = g.Id; Btn(ar, GearName(g), () => { Save.armor = id; Keep(); ShowLoadout(); }, Save.armor == id, true, 14, id); }
             for (int slot = 0; slot < 2; slot++)
             {
                 int sl = slot;
