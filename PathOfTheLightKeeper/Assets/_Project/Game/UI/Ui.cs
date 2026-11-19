@@ -161,6 +161,60 @@ namespace LightKeeper.Game.UI
             }
         }
 
+        static Sprite ring;
+        /// <summary>The edge of <see cref="Rounded"/> alone (about 1.6px), 9-sliced, for card and button outlines.</summary>
+        public static Sprite Ring
+        {
+            get
+            {
+                if (ring != null) return ring;
+                const int n = 48, r = 12; const float w = 1.6f;
+                var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Ring" };
+                var px = new Color[n * n];
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        // signed distance to the rounded square's edge (negative inside)
+                        float qx = Mathf.Abs(x + .5f - n / 2f) - (n / 2f - r), qy = Mathf.Abs(y + .5f - n / 2f) - (n / 2f - r);
+                        float sd = new Vector2(Mathf.Max(qx, 0), Mathf.Max(qy, 0)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
+                        px[y * n + x] = new Color(1, 1, 1, Mathf.Clamp01(w / 2 + .5f - Mathf.Abs(sd + w / 2)));
+                    }
+                t.SetPixels(px); t.Apply();
+                return ring = Sprite.Create(t, new Rect(0, 0, n, n), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(r, r, r, r));
+            }
+        }
+
+        /// <summary>A rounded outline in color c over the whole of parent (left out of its layout, no clicks).</summary>
+        public static Image RoundEdge(Transform parent, Color c)
+        {
+            var img = new GameObject("Edge", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            img.transform.SetParent(parent, false); Stretch(img.rectTransform);
+            img.sprite = Ring; img.type = Image.Type.Sliced; img.color = c; img.raycastTarget = false;
+            img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            return img;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<Texture, RenderTexture> blurred = new System.Collections.Generic.Dictionary<Texture, RenderTexture>();
+        /// <summary>A soft, blurred copy of a picture (halved again and again, then drawn back up smooth), for backdrops. Kept per picture.</summary>
+        public static Texture Blurred(Texture src, int width = 96)
+        {
+            if (src == null) return null;
+            if (blurred.TryGetValue(src, out var done) && done != null && done.IsCreated()) return done;
+            int w = src.width, h = src.height; Texture from = src; RenderTexture temp = null;
+            while (w / 2 >= width)
+            {
+                w /= 2; h = Mathf.Max(4, h / 2);
+                var rt = RenderTexture.GetTemporary(w, h, 0); rt.filterMode = FilterMode.Bilinear;
+                Graphics.Blit(from, rt);
+                if (temp != null) RenderTexture.ReleaseTemporary(temp);
+                temp = rt; from = rt;
+            }
+            var result = new RenderTexture(w, h, 0) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "Blurred " + src.name };
+            result.Create(); Graphics.Blit(from, result);
+            if (temp != null) RenderTexture.ReleaseTemporary(temp);
+            return blurred[src] = result;
+        }
+
         /// <summary>A rounded box in color c (see <see cref="Rounded"/>).</summary>
         public static RectTransform RoundBox(Transform parent, string name, Color c)
         {

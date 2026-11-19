@@ -38,13 +38,15 @@ namespace LightKeeper.Game.Castle
         /// <summary>The game's header: who runs the room, the room, the game, and the way back.</summary>
         void GameShell(string roomId, string title)
         {
-            var r = Rules.Room(roomId);
-            var head = Ui.HBox(main, 12, new RectOffset(0, 0, 0, 0));
-            var pic = Ui.Box(head, "Face", Ui.Hex("#3a2f25")); Ui.Size(pic, 64, 64); Face(pic, r.Who, 64);
-            Ui.Outline(pic, 2, Edge);
-            var words = Ui.VBox(head, 0, new RectOffset(0, 0, 4, 0)); Ui.Size(words, 700);
-            Eyebrow(words, r.Name); Heading(words, title, 26);
+            var r = Rules.Room(roomId); var accent = Accent(roomId);
+            var head = Ui.HBox(main, 16, new RectOffset(0, 0, 0, 2), TextAnchor.MiddleLeft);
+            var pic = Ui.RoundBox(head, "Face", Ui.Hex("#3a2f25")); Ui.Size(pic, 68, 68);
+            pic.gameObject.AddComponent<Mask>().showMaskGraphic = true; Face(pic, r.Who, 68);
+            Ui.RoundEdge(pic, accent);
+            var words = Ui.VBox(head, 0, new RectOffset(0, 0, 2, 0)); Ui.Size(words, 744);
+            Eyebrow(words, r.Name).color = accent; Heading(words, title, 30);
             Btn(head, "Back to the " + r.Name, () => ShowRoom(roomId));
+            var rule = Ui.Box(main, "Rule", new Color(accent.r, accent.g, accent.b, .28f)); rule.gameObject.AddComponent<LayoutElement>().preferredHeight = 2;
         }
 
         /// <summary>A pointy-top hexagon with a dark edge (white, tinted per use).</summary>
@@ -118,9 +120,11 @@ namespace LightKeeper.Game.Castle
         RectTransform Board(float w, float h)
         {
             var holder = Ui.Box(main, "Board holder"); Ui.Size(holder, w + 26, h + 26);
-            var wrap = Ui.Raw(holder, "Board", Ui.Radial(Ui.Hex("#6a5a3a"), Ui.Hex("#3a2f20"), .5f, .4f)); Ui.Pin(wrap.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(w + 26, h + 26)); wrap.rectTransform.pivot = new Vector2(0, 1);
-            Ui.Outline(wrap.rectTransform, 3, Edge);
-            var b = Ui.Box(wrap.rectTransform, "Cells"); Ui.Pin(b, new Vector2(0, 1), new Vector2(13, -13), new Vector2(w, h)); b.pivot = new Vector2(0, 1);
+            var wrap = Ui.RoundBox(holder, "Board", Ui.Hex("#3e3222")); Ui.Pin(wrap, new Vector2(0, 1), Vector2.zero, new Vector2(w + 26, h + 26)); wrap.pivot = new Vector2(0, 1);
+            var depth = Ui.Raw(wrap, "Depth", Ui.SoftGlow(new Color(.5f, .42f, .27f, .9f))); depth.raycastTarget = false; Ui.Stretch(depth.rectTransform, -30, -30, -30, -30);
+            wrap.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(10, 10);
+            Ui.RoundEdge(wrap, Edge);
+            var b = Ui.Box(wrap, "Cells"); Ui.Pin(b, new Vector2(0, 1), new Vector2(13, -13), new Vector2(w, h)); b.pivot = new Vector2(0, 1);
             return b;
         }
 
@@ -171,7 +175,7 @@ namespace LightKeeper.Game.Castle
 
         public void ShowDigDown()
         {
-            Clear("dig"); RoomId = "scrap";
+            Clear("dig", "scrap");
             var d = Down; var b = d.B; var L = b.L;
             GameShell("scrap", "Dig down");
             Words(main, "Find every star on a layer to climb down to the next, where the finds are rarer. Each star gives back 2 digs. Shnee's calls point to the nearest star; a hidden Cache sits somewhere too." +
@@ -222,7 +226,7 @@ namespace LightKeeper.Game.Castle
 
         public void ShowDig()
         {
-            Clear("dig"); RoomId = "scrap";
+            Clear("dig", "scrap");
             GameShell("scrap", "Dig the rubble");
             Words(main, $"Click a patch to dig. Shnee calls out how close you are: <b>...</b> is cold, <b>?</b> is warmer, <b>!!!</b> is right next to it. You have {Dig.Digs} digs. Find the cache to roll for loot: every dig you have left adds to your D20, and coins turn up on 18 to 20. No cache, no loot.", 15, Soft);
             Words(main, $"Digs left: <b>{Dig.Left}</b>", 16, Soft);
@@ -255,7 +259,7 @@ namespace LightKeeper.Game.Castle
         // ================================================================ the Farm
         public void ShowFarm()
         {
-            Clear("farm"); RoomId = "farm";
+            Clear("farm", "farm");
             var seed = Farm?.Seed;
             Farm = new FarmGame(Rules, Dice, Save.warm.Contains("faux"));
             if (seed != null && S.Seeds(seed) > 0) Farm.PickSeed(seed);
@@ -276,7 +280,7 @@ namespace LightKeeper.Game.Castle
             foreach (var k in owned)
             {
                 var key = k; var crop = Data.Crop(k); bool on = Farm.Seed == k;
-                var (b, content, _) = Ui.Button(seeds, k, on ? Ui.Hex("#4a3f2c") : Stone, on ? Comet : Line, () => { Farm.PickSeed(key); DrawFarm(null); }, new RectOffset(10, 12, 5, 5));
+                var (b, content, _) = Ui.Button(seeds, k, on ? Ui.Hex("#4a3f2c") : Stone, on ? Comet : Line, () => { Farm.PickSeed(key); DrawFarm(null); }, new RectOffset(10, 12, 5, 5)); Round(b, on ? Comet : Line);
                 IconImage(content, k, 24);
                 Ui.Label(content, $"{crop.Name} <b>{S.Seeds(k)}</b>", 14, Ink).horizontalOverflow = HorizontalWrapMode.Overflow;
                 Ui.Label(content, $"{crop.Nights} {(crop.Nights == 1 ? "night" : "nights")}", 12, Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -334,7 +338,7 @@ namespace LightKeeper.Game.Castle
         // ================================================================ the Kitchen
         public void ShowKitchen()
         {
-            Clear("kitchen"); RoomId = "kitchen"; Cook = null;
+            Clear("kitchen", "kitchen"); Cook = null;
             GameShell("kitchen", "Cook a dish");
             var have = string.Join(", ", S.crops.Where(c => c.n > 0).Select(c => $"{Data.Crop(c.k).Name} {c.n}"));
             Words(main, $"Kitchen level <b>{S.Level("kitchen")}</b>. You have: {(have.Length > 0 ? have : "no crops yet")}. Pick a recipe.", 15, Soft);
@@ -342,7 +346,7 @@ namespace LightKeeper.Game.Castle
             foreach (var r in Data.Recipes)
             {
                 var card = Ui.VBox(grid, 3, new RectOffset(12, 12, 10, 10), TextAnchor.UpperLeft, true); Ui.Size(card, 320);
-                var bg = card.gameObject.AddComponent<Image>(); bg.color = Stone; Ui.Outline(card, 1, Line);
+                var bg = card.gameObject.AddComponent<Image>(); bg.color = Stone; bg.sprite = Ui.Rounded; bg.type = Image.Type.Sliced; Ui.RoundEdge(card, Line);
                 bool can = Rules.CanCook(r);
                 if (!Rules.RecipeLearned(r))
                 {
@@ -390,15 +394,15 @@ namespace LightKeeper.Game.Castle
             if (!Rules.CanCook(r)) return;
             cookClock = 0;
             Cook = new CookGame(Rules, Dice, r, cookClock); Keep();
-            Clear("kitchen"); RoomId = "kitchen"; cookShown = false;
+            Clear("kitchen", "kitchen"); cookShown = false;
             GameShell("kitchen", r.Name);
             howText = Words(main, "", 15, Soft);
             float W = 1000;
 
             // Chop: ingredients slide across; the knife's band is 40% to 60%
             var chop = Ui.VBox(main, 8, new RectOffset(0, 0, 0, 0)); chopStage = chop.gameObject;
-            var board = Ui.Box(chop, "Board", Ui.Hex("#5a3e26")); Ui.Size(board, W, 54); board.gameObject.AddComponent<RectMask2D>(); Ui.Outline(board, 1, Line);
-            var knife = Ui.Box(board, "Knife", new Color(.91f, .76f, .38f, .25f)); knife.anchorMin = new Vector2(.4f, 0); knife.anchorMax = new Vector2(.6f, 1); knife.offsetMin = knife.offsetMax = Vector2.zero; Ui.Outline(knife, 2, Comet);
+            var board = Ui.RoundBox(chop, "Board", Ui.Hex("#5a3e26")); Ui.Size(board, W, 54); board.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(6, 6); Ui.RoundEdge(board, Edge);
+            var knife = Ui.RoundBox(board, "Knife", new Color(.91f, .76f, .38f, .25f)); knife.anchorMin = new Vector2(.4f, 0); knife.anchorMax = new Vector2(.6f, 1); knife.offsetMin = knife.offsetMax = Vector2.zero; Ui.RoundEdge(knife, Comet);
             chopItem = Ui.Box(board, "Ingredient"); chopItem.anchorMin = chopItem.anchorMax = new Vector2(0, .5f); chopItem.sizeDelta = new Vector2(40, 40);
             chopIcon = IconImage(chopItem, r.Needs[0].Key, 36); var ir = chopIcon.rectTransform; ir.anchorMin = ir.anchorMax = new Vector2(.5f, .5f); ir.anchoredPosition = Vector2.zero; ir.sizeDelta = Vector2.one * 36;
             Btn(Row(chop), "Chop", ChopNow, true);

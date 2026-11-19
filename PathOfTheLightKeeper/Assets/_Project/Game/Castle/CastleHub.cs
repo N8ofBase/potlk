@@ -59,6 +59,7 @@ namespace LightKeeper.Game.Castle
         const float DockH = 58;
         readonly List<Action> dockMarks = new List<Action>();   // re-tints the dock buttons when the screen or drawer changes
         ScrollRect mainScroll, sideScroll;
+        RectTransform cardShadow; Image cardRing;   // the card's soft shadow and its edge (in the room's color)
         Text drawerTitle;
         /// <summary>The drawer open on the right: "rooms", "satchel", "journal", or null.</summary>
         public string DrawerOpen { get; private set; }
@@ -114,9 +115,12 @@ namespace LightKeeper.Game.Castle
 
             // the painted hall or room fills the screen; the other screens (building, loadout, minigames) sit on one card
             stage = Ui.Box(root, "Stage"); Ui.Stretch(stage);
-            mainHolder = Ui.RoundBox(root, "Main", Hall); mainHolder.anchorMin = new Vector2(.5f, 0); mainHolder.anchorMax = new Vector2(.5f, 1);
+            var shade = Ui.Raw(root, "Card shadow", Ui.SoftGlow(new Color(0, 0, 0, .8f))); shade.raycastTarget = false; cardShadow = shade.rectTransform;
+            mainHolder = Ui.RoundBox(root, "Main", new Color(Hall.r, Hall.g, Hall.b, .9f)); mainHolder.anchorMin = new Vector2(.5f, 0); mainHolder.anchorMax = new Vector2(.5f, 1);
             mainHolder.pivot = new Vector2(.5f, .5f); mainHolder.sizeDelta = new Vector2(1120, 0); mainHolder.offsetMin = new Vector2(-560, DockH + 12); mainHolder.offsetMax = new Vector2(560, -70);
-            main = Ui.Scroll(mainHolder, "Scroll", new RectOffset(32, 24, 22, 22), 10, out mainScroll); Ui.Stretch((RectTransform)main.parent, 0, 4, 0, 4);
+            main = Ui.Scroll(mainHolder, "Scroll", new RectOffset(36, 28, 26, 26), 12, out mainScroll); Ui.Stretch((RectTransform)main.parent, 0, 4, 0, 4);
+            cardRing = Ui.RoundEdge(mainHolder, new Color(Comet.r, Comet.g, Comet.b, .35f));
+            Canvas.willRenderCanvases -= FitCard; Canvas.willRenderCanvases += FitCard;
 
             // top center: the next thing to do, in one small pill
             hudNext = Ui.RoundBox(root, "Next", Void); Ui.Pin(hudNext, new Vector2(.5f, 1), new Vector2(0, -14), Vector2.zero);
@@ -201,19 +205,72 @@ namespace LightKeeper.Game.Castle
         }
 
         // ================================================================ layout helpers
-        void Clear(string screen)
+        void Clear(string screen, string room = null)
         {
             Screen = screen; hallView = null; Ui.Clear(main); Ui.Clear(stage); mainScroll.verticalNormalizedPosition = 1;
             mainHolder.gameObject.SetActive(true);
+            if (room != null) RoomId = room;
+            Backdrop(screen == "trip" ? "yard" : screen == "build" || screen == "choose" ? "hall" : RoomId ?? "hall");
             RefreshSide();
+        }
+
+        /// <summary>Each room's own color, for its card's edge, its name and the glow behind it.</summary>
+        static Color Accent(string key) => key switch
+        {
+            "scrap" => Ui.Hex("#d9915a"), "farm" => Leaf, "kitchen" => Ui.Hex("#f0a65a"), "barracks" => Frost, "training" => Ember, "yard" => Frost, _ => Comet,
+        };
+
+        /// <summary>Behind a card (a minigame, the loadout, building): the room's painting, blurred and dimmed, with a glow in its color.</summary>
+        void Backdrop(string key)
+        {
+            var accent = Accent(key);
+            if (cardRing != null) cardRing.color = new Color(accent.r, accent.g, accent.b, .45f);
+            if (Screen == "room" || Screen == "hall" || Screen == "yard") return;   // those draw the painting itself
+            var paint = key == "farm" && S.Level("farm") >= 3 ? "farm-stream" : key;
+            var tex = Resources.Load<Texture2D>(key == "hall" ? "Scenes/hall" : "Scenes/room-" + paint);
+            if (tex == null) tex = Resources.Load<Texture2D>("Scenes/hall");
+            if (tex == null) return;
+            int soft = Mathf.RoundToInt(200 * Mathf.Max(1, (float)tex.width / tex.height / (16f / 9)));   // the same blur on screen for a wide painting (the hall)
+            var art = Ui.Raw(stage, "Backdrop", Ui.Blurred(tex, soft)); art.raycastTarget = false; Ui.Stretch(art.rectTransform);
+            var fit = art.gameObject.AddComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent; fit.aspectRatio = (float)tex.width / tex.height;
+            var dim = Ui.Raw(stage, "Dim", Ui.Vertical(new Color(Void.r, Void.g, Void.b, .25f), new Color(Void.r, Void.g, Void.b, .6f))); dim.raycastTarget = false; Ui.Stretch(dim.rectTransform);
+            var edge = Ui.Raw(stage, "Vignette", Ui.Radial(new Color(Void.r, Void.g, Void.b, 0), new Color(Void.r, Void.g, Void.b, .6f), .5f, .5f)); edge.raycastTarget = false; Ui.Stretch(edge.rectTransform);
+            var glow = Ui.Raw(stage, "Glow", Ui.SoftGlow(new Color(accent.r, accent.g, accent.b, .2f))); glow.raycastTarget = false; Ui.Stretch(glow.rectTransform, -120, -80, -120, -80);
+        }
+
+        /// <summary>Before each draw: the card is as tall as what's on it (scrolling only past the screen), centered above the dock, with its shadow.</summary>
+        void FitCard()
+        {
+            if (mainHolder == null || cardShadow == null || root == null) { Canvas.willRenderCanvases -= FitCard; return; }
+            bool on = mainHolder.gameObject.activeSelf;
+            if (cardShadow.gameObject.activeSelf != on) cardShadow.gameObject.SetActive(on);
+            if (!on) return;
+            float avail = root.rect.height - (DockH + 12) - 76;
+            float h = Mathf.Clamp(main.rect.height + 8, 160, avail), y0 = DockH + 12 + (avail - h) * .5f;
+            var size = new Vector2(1120, h);
+            mainHolder.anchorMin = mainHolder.anchorMax = mainHolder.pivot = new Vector2(.5f, 0);
+            if (mainHolder.sizeDelta != size) mainHolder.sizeDelta = size;
+            if (mainHolder.anchoredPosition.y != y0) mainHolder.anchoredPosition = new Vector2(0, y0);
+            var ss = size * 1.12f + new Vector2(90, 90);
+            cardShadow.anchorMin = cardShadow.anchorMax = new Vector2(.5f, 0); cardShadow.pivot = new Vector2(.5f, .5f);
+            cardShadow.sizeDelta = ss; cardShadow.anchoredPosition = new Vector2(0, y0 + h / 2 - 12);
         }
 
         public Button Btn(Transform parent, string text, Action click, bool primary = false, bool on = true, int size = 15)
         {
-            var (b, content, btn) = Ui.Button(parent, text, primary ? Comet : Stone, primary ? Comet : Line, click, new RectOffset(14, 14, 8, 9));
+            var (b, content, btn) = Ui.Button(parent, text, primary ? Comet : Stone, primary ? Comet : Line, click, new RectOffset(16, 16, 8, 9));
+            Round(b, primary ? (Color?)null : Line);
             var t = Ui.Label(content, text, size, primary ? Void : Ink, FontStyle.Bold, TextAnchor.MiddleCenter); t.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (!on) { btn.interactable = false; foreach (var g in b.GetComponentsInChildren<Graphic>()) { var c = g.color; c.a *= .45f; g.color = c; } }
             return btn;
+        }
+
+        /// <summary>Gives a Ui.Button rounded corners, and a rounded edge in color edge (none when null) in place of its square one.</summary>
+        static void Round(RectTransform b, Color? edge)
+        {
+            var face = b.GetComponent<Image>(); face.sprite = Ui.Rounded; face.type = Image.Type.Sliced;
+            var square = b.Find("Edge"); if (square != null) { square.gameObject.SetActive(false); Ui.Kill(square.gameObject); }
+            if (edge.HasValue) Ui.RoundEdge(b, edge.Value);
         }
 
         /// <summary>A row that wraps, like the prototype's .btns.</summary>
@@ -421,7 +478,7 @@ namespace LightKeeper.Game.Castle
         void Group(string title, string note, IEnumerable<string> keys, Func<string, int> count)
         {
             bool open = openGroups.Contains(title);
-            var (b, content, _) = Ui.Button(side, title, Hall, Line, () => { if (!openGroups.Remove(title)) openGroups.Add(title); RefreshSide(); }, new RectOffset(8, 8, 5, 5));
+            var (b, content, _) = Ui.Button(side, title, Hall, Line, () => { if (!openGroups.Remove(title)) openGroups.Add(title); RefreshSide(); }, new RectOffset(8, 8, 5, 5)); Round(b, Line);
             content.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             Ui.Label(content, (open ? "▾ " : "▸ ") + title, 14, Ink, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Label(content, note, 12, Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -634,7 +691,7 @@ namespace LightKeeper.Game.Castle
             if (r.Section) { if (st == CastleRules.Built) ShowSection(r); else ShowChoose(r); return; }
             if (st == CastleRules.Buildable) { ShowBuild(r); return; }
             if (id != "barracks") extra = "";
-            Clear("room"); RoomId = id;
+            Clear("room", id);
             var who = r.Who; var tk = r.Talk ?? who;
             var acts = new Dictionary<string, Action>
             {
@@ -715,7 +772,7 @@ namespace LightKeeper.Game.Castle
 
         void ShowBuild(RoomInfo r)
         {
-            Clear("build"); RoomId = r.Id;
+            Clear("build", r.Id);
             bool ok = Rules.CanAfford(r.Cost);
             Eyebrow(main, "Open plot");
             Heading(main, "Build the " + r.Name);
@@ -750,7 +807,7 @@ namespace LightKeeper.Game.Castle
 
         void ShowChoose(RoomInfo r)
         {
-            Clear("choose"); RoomId = r.Id;
+            Clear("choose", r.Id);
             Eyebrow(main, "Open plot");
             Heading(main, "Choose what to build here");
             Words(main, "The castle forms whatever you bring it the makings for. Pick a section. There are more sections than open plots for now, so choose what you want first.", 15, Soft);
@@ -779,7 +836,7 @@ namespace LightKeeper.Game.Castle
 
         void ShowSection(RoomInfo r)
         {
-            Clear("room"); RoomId = r.Id;
+            Clear("room", r.Id);
             var k = S.SectionOn(r.Id); var s = Data.Section(k); var tk = s.Talk ?? s.Who;
             var name = Talk.People.TryGetValue(s.Who, out var p) ? p.Name : s.Who;
             SceneBox(s.Who, out var layer);
@@ -789,7 +846,7 @@ namespace LightKeeper.Game.Castle
             string list = k == "forge" ? "What Georgia can make" : k == "tavern" ? "Help out at the Tavern" : k == "boutique" ? "Crit Dice styles" : null;
             if (list != null)
             {   // the section's list, behind one button at the bottom of the painting
-                var (lb, lc, _) = Ui.Button(stage, list, Comet, Comet, () => { extra = "list"; ShowSection(r); }, new RectOffset(18, 18, 9, 10));
+                var (lb, lc, _) = Ui.Button(stage, list, Comet, Comet, () => { extra = "list"; ShowSection(r); }, new RectOffset(18, 18, 9, 10)); Round(lb, null);
                 lb.GetComponent<Image>().sprite = Ui.Rounded; lb.GetComponent<Image>().type = Image.Type.Sliced; Ui.Fit(lb);
                 Ui.Label(lc, list, 15, Void, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
                 Ui.Pin(lb, new Vector2(.5f, 0), new Vector2(0, DockH + 18), Vector2.zero);
@@ -939,7 +996,7 @@ namespace LightKeeper.Game.Castle
             var row = Row(main, 1020, 8);
             void Slot(string label, string value)
             {
-                var c = Ui.VBox(row, 2, new RectOffset(10, 10, 6, 8), TextAnchor.UpperLeft, true); c.gameObject.AddComponent<Image>().color = Stone; Ui.Size(c, 240);
+                var c = Ui.VBox(row, 2, new RectOffset(10, 10, 6, 8), TextAnchor.UpperLeft, true); var ci = c.gameObject.AddComponent<Image>(); ci.color = Stone; ci.sprite = Ui.Rounded; ci.type = Image.Type.Sliced; Ui.RoundEdge(c, new Color(Frost.r, Frost.g, Frost.b, .35f)); Ui.Size(c, 240);
                 Eyebrow(c, label); Ui.Label(c, value, 15, Ink, FontStyle.Bold);
             }
             Slot("Weapon", Data.Gear(Save.weapon ?? "")?.Name ?? "None");
@@ -950,9 +1007,8 @@ namespace LightKeeper.Game.Castle
 
         public void ShowLoadout()
         {
-            Clear("loadout"); RoomId = "barracks";
-            Eyebrow(main, "Barracks");
-            Heading(main, "Your loadout");
+            Clear("loadout", "barracks");
+            GameShell("barracks", "Your loadout");
             Words(main, "This is everything you take down to Talus, plus an empty Pack for what you find. Weapon and armor stay equipped. Ready items are used up: free in the field, 1 action in combat.", 15, Soft);
             LoadoutCard();
             Eyebrow(main, "Weapon");
@@ -976,7 +1032,6 @@ namespace LightKeeper.Game.Castle
                 }
             }
             if (S.dishes.Count == 0 && S.ready.All(r => r.Empty)) Words(main, "No dishes yet. Cook something in the Kitchen to fill your Ready slots.", 14, Soft);
-            Btn(Row(main), "Back to the Barracks", () => ShowRoom("barracks"), true);
         }
 
         void Spar() { if (Save.weapon != null) Battle(); else ShowRack(); }
@@ -984,7 +1039,7 @@ namespace LightKeeper.Game.Castle
         /// <summary>showTeach(): Treywind teaches one of your Focus's two level 3 abilities (after the Creek Caves).</summary>
         void ShowTeach()
         {
-            CloseTalk(); Clear("teach"); RoomId = "training";
+            CloseTalk(); Clear("teach", "training");
             Eyebrow(main, "Training Ground");
             Heading(main, "Level 3: a second ability");
             Words(main, "Treywind runs you through two moves from your Focus. Pick the one that feels like you. You keep your first ability too.", 15, Soft);
@@ -1007,7 +1062,7 @@ namespace LightKeeper.Game.Castle
 
         void ShowRack()
         {
-            Clear("rack"); RoomId = "training";
+            Clear("rack", "training");
             Eyebrow(main, "Training Ground");
             Heading(main, "The weapon rack");
             Words(main, $"Georgia's training weapons, from the Forge list. These fit a {Save.role}. You keep the one you pick, plus a set of Cloth Armor.", 15, Soft);
