@@ -122,8 +122,6 @@ namespace LightKeeper.Game.UI
             return (b, content, btn);
         }
 
-        /// <summary>A soft radial gradient (the prototype's portrait backgrounds: a color at 50% 35%, fading to dark).</summary>
-        /// <summary>A soft oval glow: color c in the middle, fading smoothly to clear well inside the edge (no square corners).</summary>
         /// <summary>A copy of part of a texture (uv in 0..1, from the bottom left) whose edges fade out, so it can sit over the
         /// original and be scaled without a hard seam. Works on textures that aren't readable (it goes through the GPU).</summary>
         public static Texture2D FeatheredCrop(Texture src, Rect uv, float feather = .22f)
@@ -147,6 +145,7 @@ namespace LightKeeper.Game.UI
             return t;
         }
 
+        /// <summary>A soft oval glow: color c in the middle, fading smoothly to clear well inside the edge (no square corners).</summary>
         public static Texture2D SoftGlow(Color c, int n = 128)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Soft glow" };
@@ -245,6 +244,7 @@ namespace LightKeeper.Game.UI
             return b;
         }
 
+        /// <summary>A soft radial gradient (the prototype's portrait backgrounds: a color at 50% 35%, fading to dark).</summary>
         public static Texture2D Radial(Color inner, Color outer, float cx = .5f, float cy = .35f, int n = 64)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Radial" };
