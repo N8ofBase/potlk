@@ -521,7 +521,7 @@ namespace LightKeeper.Game.Castle
 
             Eyebrow(side, "Demo only");
             Words(side, "Quests aren't built yet, so these stand in for exploring Talus.", 13, Soft);
-            var demo = Row(side, 420, 6);
+            var demo = Row(side, 400, 6);
             if (S.tier + 1 < Data.Tiers.Count) { var nt = Data.Tiers[S.tier + 1]; Btn(demo, $"Discover {nt.Region} (Tier {nt.Tier})", () => { Rules.Discover(S.tier + 1); Keep(); Box.ShowToast($"Discovered {nt.Region}! New items unlocked, with a few to start."); Redraw(); }, false, true, 13); }
             Btn(demo, "Unlock everything and fill the satchel", () =>
             {
@@ -540,7 +540,7 @@ namespace LightKeeper.Game.Castle
             Ui.Label(content, (open ? "▾ " : "▸ ") + title, 14, Ink, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.Label(content, note, 12, Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
             if (!open) return;
-            var grid = Row(side, 420, 6);
+            var grid = Row(side, 400, 6);
             foreach (var k in keys) Tile(grid, k, count(k));
         }
 

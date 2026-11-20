@@ -557,7 +557,9 @@ namespace LightKeeper.Game.Battle
 
         public void CalculateLayoutInputHorizontal() { }
         public void CalculateLayoutInputVertical() => Arrange(false);
-        public void SetLayoutHorizontal() { }
+        // sizes go on in the horizontal pass too: a child's own layout (a button's padded row, a tile's column) runs right after
+        // this and needs its real width then, or its words and icons are placed for the wrong width
+        public void SetLayoutHorizontal() => Arrange(true);
         public void SetLayoutVertical() => Arrange(true);
 
         void OnTransformChildrenChanged() => LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
