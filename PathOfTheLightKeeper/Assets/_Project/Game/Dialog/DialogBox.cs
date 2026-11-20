@@ -229,7 +229,12 @@ namespace LightKeeper.Game.Dialog
 
         static void Pill(Transform parent, string text, Color color)
         {
-            var p = Ui.Box(parent, "Tag", null);
+            // the row stretches its children to its height (a long answer wraps to 2 lines), so the pill sits centered in a holder
+            var holder = Ui.Box(parent, "TagHolder", null);
+            var v = holder.gameObject.AddComponent<VerticalLayoutGroup>(); v.childAlignment = TextAnchor.MiddleCenter;
+            v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = v.childForceExpandHeight = false;
+            Ui.Size(holder).flexibleWidth = 0;
+            var p = Ui.Box(holder, "Tag", null);
             Ui.Outline(p, 1, color);
             var h = p.gameObject.AddComponent<HorizontalLayoutGroup>(); h.padding = new RectOffset(7, 7, 1, 2); h.childControlWidth = h.childControlHeight = true;
             var t = Ui.Label(p, text, 12, color, FontStyle.Bold); t.horizontalOverflow = HorizontalWrapMode.Overflow;
