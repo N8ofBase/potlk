@@ -206,7 +206,7 @@ namespace LightKeeper.PlayModeTests
                 yield return WaitForScene("Sparring3v3_Prototype");
                 var battle = Object.FindAnyObjectByType<SparringBattle>();
                 for (int f = 0; f < 30 && battle.Flow == null; f++) yield return null;
-                Assert.AreEqual("Rotfang", battle.Fight.Boss.Name); Assert.AreEqual(20, battle.Fight.Boss.Max);
+                Assert.AreEqual("Rotfang", battle.Fight.Boss.Name); Assert.AreEqual(22, battle.Fight.Boss.Max);
                 Assert.AreEqual("Heavy Blow", battle.Flow.Feature?.Name, "the Powerful Feature's action is on the bar");
                 Assert.IsTrue(battle.Flow.Actions(battle.Fight.You).Any(b => b.Act == "feature"), "a Feature button");
                 battle.watch = true; Time.timeScale = 20;

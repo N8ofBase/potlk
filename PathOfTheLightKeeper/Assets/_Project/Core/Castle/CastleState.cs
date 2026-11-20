@@ -280,11 +280,11 @@ namespace LightKeeper.Core.Castle
         }
 
         public bool Make(GearInfo g, List<string> gear) => Make(g, gear, null);
-        /// <summary>Forges g (or reforges it, when the new bonus beats the one you have) and records its bonus.</summary>
+        /// <summary>Forges g, if you don't own it yet, and records its bonus. Gear you own gets better by <see cref="Temper"/>.</summary>
         public bool Make(GearInfo g, List<string> gear, List<Count> bonus)
         {
             int b = ForgeBonus(g);
-            if (!CanMake(g) || (gear.Contains(g.Id) && (bonus == null || BonusOf(bonus, g.Id) >= b))) return false;
+            if (!CanMake(g) || gear.Contains(g.Id)) return false;
             foreach (var c in g.Cost)
             {
                 if (c.Key != "ore") { S.AddM(c.Key, -c.Value); continue; }
@@ -292,6 +292,26 @@ namespace LightKeeper.Core.Castle
             }
             if (!gear.Contains(g.Id)) gear.Add(g.Id);
             if (bonus != null) { bonus.RemoveAll(x => x.k == g.Id); bonus.Add(new Count { k = g.Id, n = b }); }
+            return true;
+        }
+
+        // Tempering (N8, Nov 19): Georgia works 2 Ore of one color into gear you own; its bonus becomes 1 + that ore's tier,
+        // if that's higher. That's how gear without ore (the Stringbow, Staff, Sling, cloth) climbs past +2.
+        public const int TemperOre = 2;
+        /// <summary>The ore Georgia would temper id with (your best color with enough), or null when it wouldn't raise the bonus.</summary>
+        public string TemperWith(string id, List<Count> bonus)
+        {
+            var c = Data.Colors.Where(x => S.M("ore" + x) >= TemperOre).OrderByDescending(x => Data.TierOf("ore" + x).Tier).FirstOrDefault();
+            return c != null && 1 + Data.TierOf("ore" + c).Tier > BonusOf(bonus, id) ? "ore" + c : null;
+        }
+        public int TemperBonus(string ore) => 1 + Data.TierOf(ore).Tier;
+        /// <summary>Tempers gear you own: spends the ore and raises its bonus. False if it can't.</summary>
+        public bool Temper(string id, List<string> gear, List<Count> bonus)
+        {
+            var ore = gear.Contains(id) ? TemperWith(id, bonus) : null;
+            if (ore == null) return false;
+            S.AddM(ore, -TemperOre);
+            bonus.RemoveAll(x => x.k == id); bonus.Add(new Count { k = id, n = TemperBonus(ore) });
             return true;
         }
 

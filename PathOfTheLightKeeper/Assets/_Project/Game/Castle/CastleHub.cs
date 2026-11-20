@@ -925,7 +925,7 @@ namespace LightKeeper.Game.Castle
             if (k == "forge")
             {
                 Eyebrow(main, $"What Georgia can make for a {Save.role}   (metal = any Ore, cloth = Skin)");
-                Words(main, "Your starting gear is +1. Georgia's is +2 and up: the better the ore she melts down, the bigger the bonus (Grerde +2, Abluza +3, Yemillow +4...). A weapon's bonus adds to its damage, armor's to your Defense.", 13, Soft);
+                Words(main, $"Your starting gear is +1. Georgia's is +2 and up: the better the ore she melts down, the bigger the bonus (Grerde +2, Abluza +3, Yemillow +4...). She can also temper gear you own with {CastleRules.TemperOre} Ore of one color. A weapon's bonus adds to its damage, armor's to your Defense.", 13, Soft);
                 foreach (var g in Data.Forge.Where(g => g.Roles.Contains(Save.role)))
                 {
                     var line = Ui.HBox(main, 12, new RectOffset(4, 4, 2, 2));
@@ -941,8 +941,13 @@ namespace LightKeeper.Game.Castle
                         if (!Rules.Make(gg, Save.gear, Save.gearBonus)) return;
                         Keep(); Box.ShowToast($"Georgia hands you a shiny new {GearName(gg)}. \"Simple.\""); Redraw();
                     }, false, can, 13);
+                    var ore = have ? Rules.TemperWith(g.Id, Save.gearBonus) : null;
                     if (!have) Forge($"Make (+{now})");
-                    else if (can && now > CastleRules.BonusOf(Save.gearBonus, g.Id)) Forge($"Reforge (+{now})");
+                    else if (ore != null) Btn(line, $"Temper (+{Rules.TemperBonus(ore)})", () =>
+                    {
+                        if (!Rules.Temper(gg.Id, Save.gear, Save.gearBonus)) return;
+                        Keep(); Box.ShowToast($"Georgia tempers your {gg.Name}. It's {GearName(gg).Substring(gg.Name.Length + 1)} now. \"Better.\""); Redraw();
+                    }, false, true, 13);
                     else Ui.Label(line, "Owned " + GearName(g).Substring(g.Name.Length + 1), 14, Leaf, FontStyle.Bold);
                 }
             }

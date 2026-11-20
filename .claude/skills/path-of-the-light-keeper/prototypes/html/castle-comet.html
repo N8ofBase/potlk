@@ -1448,7 +1448,7 @@ const FORGE = [
   { id: "knives", name: "Throwing Knives", slot: "weapon", roles: ["Champion", "Maverick", "Whisper"], cost: { ore: 1, skin: 1 }, dice: [1, 4], stat: "S", range: 4 },
   { id: "staff", name: "Staff", slot: "weapon", roles: ["Champion", "Soul Seer", "Whisper"], cost: { wood: 3, stone: 1 }, dice: [1, 6], stat: "E", range: 4 },
   { id: "sword", name: "Sword", slot: "weapon", roles: ["Champion", "Whisper"], cost: { ore: 1, wood: 1, skin: 1 }, dice: [1, 6], stat: "P", range: 1 },
-  { id: "swordshield", name: "Sword and Shield", slot: "weapon", roles: ["Champion"], cost: { ore: 3, wood: 3, skin: 2 }, dice: [1, 6], stat: "P", range: 1, def: 1 }, // the Champion's start: one item, one slot (N8)
+  { id: "swordshield", name: "Sword and Shield", slot: "weapon", roles: ["Champion"], cost: { ore: 3, wood: 3, skin: 2 }, dice: [1, 6], stat: "P", range: 1 }, // the Champion's start: one item, one slot (N8). No extra Defense: the Champion's own +1 Defense is their shield
   { id: "sword2", name: "Two-Handed Sword", slot: "weapon", roles: ["Champion", "Maverick"], cost: { ore: 2, wood: 1, skin: 1 }, dice: [2, 4], stat: "P", range: 1 },
   { id: "flute", name: "Flute", slot: "weapon", roles: ["Soul Seer"], cost: { wood: 2, bone: 1 }, dice: [1, 6], stat: "C", range: 4 },
   { id: "lute", name: "Lute", slot: "weapon", roles: ["Soul Seer"], cost: { wood: 3, ore: 1 }, dice: [1, 6], stat: "C", range: 4 },
@@ -1784,7 +1784,8 @@ function showSection(r) {
     const mine = FORGE.filter(g => g.roles.includes(S.hero.role));
     body = `<div class="eyebrow">What Georgia can make for a ${S.hero.role} <small>metal = any Ore, cloth = Skin</small></div><div class="tableWrap"><table class="ctable"><thead><tr><th>Item</th><th>Needs</th><th>Does</th><th></th></tr></thead><tbody>
       ${mine.map(g => { const ok = Object.entries(g.cost).every(([m, v]) => costHave(m) >= v), have = S.gear.includes(g.id);
-        return `<tr><td>${g.name}</td><td>${Object.entries(g.cost).map(([m, v]) => `${v} ${costName(m)}`).join(", ")}</td><td>${gearLine(g)}</td><td>${have ? "Owned" : `<button class="btn" type="button" data-make="${g.id}" ${ok ? "" : "disabled"}>Make</button>`}</td></tr>`; }).join("")}</tbody></table></div>`;
+        return `<tr><td>${g.name}</td><td>${Object.entries(g.cost).map(([m, v]) => `${v} ${costName(m)}`).join(", ")}</td><td>${gearLine(g)}</td><td>${have ? (temperOre(g.id) ? `<button class="btn" type="button" data-temper="${g.id}">Temper (+${1 + tierOf(temperOre(g.id)).tier})</button>` : `Owned +${bonusOf(g.id)}`) : `<button class="btn" type="button" data-make="${g.id}" ${ok ? "" : "disabled"}>Make (+${forgeBonus(g)})</button>`}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="note">Your starting gear is +1. Georgia's is +2 and up: the better the ore, the bigger the bonus. She can also temper gear you own with ${TEMPER_ORE} Ore of one color.</p>`;
   }
   if (k === "tavern") body = `<p class="note">Tata's brew and stage minigames come next. For now you can help wipe the tables once a day.</p><button class="btn" type="button" id="shift" ${S.tavernDay === S.day ? "disabled" : ""}>Help out for a shift (+4 Icosa Coins)</button>`;
   if (k === "boutique") body = `<p class="note">You have <b>${S.coins}</b> Icosa Coins. Pick and buy Crit Dice styles at the long mirror; Bruxanna delivers.</p><button class="btn primary" type="button" id="dice">Choose your Crit Dice</button>`;
@@ -1799,6 +1800,11 @@ function showSection(r) {
     const b = forgeBonus(g);
     Object.entries(g.cost).forEach(([m, v]) => { if (m !== "ore") return addM(m, -v); orePlan(v).forEach(([k, t]) => addM(k, -t)); });
     if (!S.gear.includes(g.id)) S.gear.push(g.id); S.gearBonus = { ...(S.gearBonus || {}), [g.id]: b }; save(); toast(`Georgia hands you a shiny new ${g.name}. "Simple."`); showSection(r);
+  });
+  $("#view").querySelectorAll("[data-temper]").forEach(b => b.onclick = () => {
+    const g = GEAR[b.dataset.temper], ore = temperOre(g.id); if (!ore) return;
+    addM(ore, -TEMPER_ORE); S.gearBonus = { ...(S.gearBonus || {}), [g.id]: 1 + tierOf(ore).tier }; save();
+    toast(`Georgia tempers your ${g.name}. It's +${bonusOf(g.id)} now. "Better."`); showSection(r);
   });
   const tk = s.talk || s.who; if (!S.met[tk]) openTalk(tk);
 }
@@ -1838,6 +1844,11 @@ function showRack() {
 const STARTER_BONUS = 1;
 const bonusOf = id => (S.gearBonus || {})[id] || STARTER_BONUS;
 const orePlan = need => { const plan = []; COLORS.slice().sort((a, b) => tierOf("ore" + b).tier - tierOf("ore" + a).tier).forEach(c => { const t = Math.min(need, M("ore" + c)); if (t > 0 && need > 0) { plan.push(["ore" + c, t]); need -= t; } }); return plan; };
+// Tempering (N8, Nov 19): Georgia works 2 Ore of one color into gear you own; its bonus becomes 1 + that ore's tier, if that's higher.
+// That's how gear without ore (the Stringbow, Staff, Sling, cloth) climbs past +2.
+const TEMPER_ORE = 2;
+const temperOre = id => { const c = COLORS.filter(c => M("ore" + c) >= TEMPER_ORE).sort((a, b) => tierOf("ore" + b).tier - tierOf("ore" + a).tier)[0];
+  return c && 1 + tierOf("ore" + c).tier > bonusOf(id) ? "ore" + c : null; };
 const forgeBonus = g => Math.max(STARTER_BONUS + 1, 1 + Math.max(0, ...Object.entries(g.cost).map(([m, v]) => m === "ore" ? Math.min(...orePlan(v).map(p => tierOf(p[0]).tier).concat([9])) % 9 : tierOf(m).tier)));
 function heroCfg() {
   const h = S.hero, w = GEAR[S.loadout.weapon], a = GEAR[S.loadout.armor];
