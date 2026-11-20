@@ -117,9 +117,15 @@ namespace LightKeeper.Game.Castle
             return (img, btn, label, sub);
         }
 
+        /// <summary>The column beside the last <see cref="Board"/>: the score, the roll and the buttons go here, so a game fits without scrolling.</summary>
+        RectTransform beside; float besideW;
+
         RectTransform Board(float w, float h)
         {
-            var holder = Ui.Box(main, "Board holder"); Ui.Size(holder, w + 26, h + 26);
+            var area = Ui.HBox(main, 22, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft);
+            var holder = Ui.Box(area, "Board holder"); Ui.Size(holder, w + 26, h + 26);
+            besideW = Mathf.Max(260, 1040 - (w + 26) - 22);
+            beside = Ui.VBox(area, 10, new RectOffset(0, 0, 4, 0), TextAnchor.UpperLeft, true); Ui.Size(beside, besideW);
             var wrap = Ui.RoundBox(holder, "Board", Ui.Hex("#3e3222")); Ui.Pin(wrap, new Vector2(0, 1), Vector2.zero, new Vector2(w + 26, h + 26)); wrap.pivot = new Vector2(0, 1);
             var depth = Ui.Raw(wrap, "Depth", Ui.SoftGlow(new Color(.5f, .42f, .27f, .9f))); depth.raycastTarget = false; Ui.Stretch(depth.rectTransform, -30, -30, -30, -30);
             wrap.gameObject.AddComponent<RectMask2D>().softness = new Vector2Int(10, 10);
@@ -137,14 +143,15 @@ namespace LightKeeper.Game.Castle
             if (Application.isPlaying) die.gameObject.AddComponent<Tumble>();
         }
 
-        void ResultLine(GameResult res, Action again, string againText)
+        void ResultLine(GameResult res, Action again, string againText, RectTransform into = null, float width = 986)
         {
-            var row = Ui.HBox(main, 14, new RectOffset(0, 0, 4, 0), TextAnchor.MiddleLeft);
+            var parent = into ?? main;
+            var row = Ui.HBox(parent, 14, new RectOffset(0, 0, 4, 0), TextAnchor.MiddleLeft);
             if (res.Roll > 0) RollDie(row, res.Roll);
-            var words = Ui.VBox(row, 4, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 900);
+            var words = Ui.VBox(row, 4, new RectOffset(0, 0, 0, 0)); Ui.Size(words, width - (res.Roll > 0 ? 86 : 0));
             if (res.Lead != null) Ui.Label(words, res.Lead, 15, Soft);
             Ui.Label(words, res.Text, 17, Ink);
-            var btns = Row(main);
+            var btns = Row(parent, width);
             Btn(btns, againText, again, true);
             Btn(btns, "Back to the castle", ShowHall);
         }
@@ -165,7 +172,7 @@ namespace LightKeeper.Game.Castle
         void ScrapUpButton()
         {
             var label = Rules.ScrapUpLabel; if (label == null) return;
-            Btn(Row(main), label, () =>
+            Btn(Row(beside, besideW), label, () =>
             {
                 bool bought = Rules.UpgradeScrap(out var said); Keep();
                 if (bought) { StartDig(); RefreshSide(); }   // the prototype starts a new dig at the new level
@@ -180,17 +187,18 @@ namespace LightKeeper.Game.Castle
             GameShell("scrap", "Dig down");
             Words(main, "Find every star on a layer to climb down to the next, where the finds are rarer. Each star gives back 2 digs. Shnee's calls point to the nearest star; a hidden Cache sits somewhere too." +
                 (L.Boulders > 0 ? " Boulders take 2 digs." : "") + (L.Cracks > 0 ? " Cracked patches cave in and cost a dig." : "") + " You keep everything you find.", 15, Soft);
-            Words(main, $"Layer <b>{d.Layer + 1}</b>: {L.Name}     Stars <b>{b.Found.Count} of {L.Stars}</b>     Digs left: <b>{d.Left}</b>" + (d.Tool != null ? $"     Tool: <b>{d.ToolName(d.Tool)}</b>" : ""), 16, Soft);
-            if (d.CanChooseTool)
-            {
-                var row = Row(main);
-                foreach (var t in d.Tools) { var id = t.Id; Btn(row, t.Name + " · " + t.Text, () => { d.ChooseTool(id); digNote = d.Message; ShowDigDown(); }, d.Tool == id); }
-            }
-            else if (d.CanUseRod) Btn(Row(main), "Use the Dowsing Rod", () => { d.UseRod(); digNote = d.Message; ShowDigDown(); });
-            else if (d.CanUseLantern) Btn(Row(main), b.LanternArmed ? "Tap a patch to light it" : "Light the Lantern", () => { d.ArmLantern(); digNote = d.Message; ShowDigDown(); }, b.LanternArmed);
-
             float size = 30, w = Mathf.Sqrt(3) * size;
             var board = Board(w * (L.Cols + .5f) + 12, size * 1.5f * (L.Rows - 1) + size * 2 + 12);
+            Words(beside, $"Layer <b>{d.Layer + 1}</b>: {L.Name}
+Stars <b>{b.Found.Count} of {L.Stars}</b>     Digs left: <b>{d.Left}</b>" + (d.Tool != null ? $"
+Tool: <b>{d.ToolName(d.Tool)}</b>" : ""), 16, Soft);
+            if (d.CanChooseTool)
+            {
+                var row = Row(beside, besideW);
+                foreach (var t in d.Tools) { var id = t.Id; Btn(row, t.Name + " · " + t.Text, () => { d.ChooseTool(id); digNote = d.Message; ShowDigDown(); }, d.Tool == id); }
+            }
+            else if (d.CanUseRod) Btn(Row(beside, besideW), "Use the Dowsing Rod", () => { d.UseRod(); digNote = d.Message; ShowDigDown(); });
+            else if (d.CanUseLantern) Btn(Row(beside, besideW), b.LanternArmed ? "Tap a patch to light it" : "Light the Lantern", () => { d.ArmLantern(); digNote = d.Message; ShowDigDown(); }, b.LanternArmed);
             for (int r = 0; r < L.Rows; r++)
                 for (int c = 0; c < L.Cols; c++)
                 {
@@ -216,11 +224,11 @@ namespace LightKeeper.Game.Castle
                     }
                     else { cell.label.text = mark; cell.label.color = mark == "!!!" ? Ui.Hex("#ff8a5a") : mark == "?" ? Comet : Ui.Hex("#c9b38a"); }
                 }
-            if (d.Over) ResultLine(new GameResult { Text = d.Message }, StartDig, "Dig again");
+            if (d.Over) ResultLine(new GameResult { Text = d.Message }, StartDig, "Dig again", beside, besideW);
             else
             {
+                if (!string.IsNullOrEmpty(digNote)) Words(beside, digNote, 16, Ink);
                 if (!d.Started && d.Layer == 0) ScrapUpButton();
-                if (!string.IsNullOrEmpty(digNote)) Words(main, digNote, 16, Ink);
             }
         }
 
@@ -229,9 +237,9 @@ namespace LightKeeper.Game.Castle
             Clear("dig", "scrap");
             GameShell("scrap", "Dig the rubble");
             Words(main, $"Click a patch to dig. Shnee calls out how close you are: <b>...</b> is cold, <b>?</b> is warmer, <b>!!!</b> is right next to it. You have {Dig.Digs} digs. Find the cache to roll for loot: every dig you have left adds to your D20, and coins turn up on 18 to 20. No cache, no loot.", 15, Soft);
-            Words(main, $"Digs left: <b>{Dig.Left}</b>", 16, Soft);
             float size = 34, w = Mathf.Sqrt(3) * size;
             var board = Board(w * (DigGame.Cols + .5f) + 12, size * 1.5f * (DigGame.Rows - 1) + size * 2 + 12);
+            Words(beside, $"Digs left: <b>{Dig.Left}</b>", 18, Soft);
             for (int r = 0; r < DigGame.Rows; r++)
                 for (int c = 0; c < DigGame.Cols; c++)
                 {
@@ -248,11 +256,11 @@ namespace LightKeeper.Game.Castle
                         Ui.Pin(star.rectTransform, new Vector2(.5f, .5f), Vector2.zero, new Vector2(size * .9f, size * .9f));
                     }
                 }
-            if (Dig.Over) ResultLine(Dig.Result, StartDig, "Dig again");
+            if (Dig.Over) ResultLine(Dig.Result, StartDig, "Dig again", beside, besideW);
             else
             {
+                if (!string.IsNullOrEmpty(digNote)) Words(beside, digNote, 16, Ink);
                 ScrapUpButton();
-                if (!string.IsNullOrEmpty(digNote)) Words(main, digNote, 16, Ink);
             }
         }
 
