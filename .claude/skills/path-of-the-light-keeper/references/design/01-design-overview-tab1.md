@@ -69,12 +69,12 @@ Hero creation follows your Crit Quest doc and hero sheet: pick a Lifeform, a Rol
 | Role | Life | Bonus |
 | --- | --- | --- |
 | Brawler | 40 | Power +1, Speed +1 |
-| Champion | 33 | Power +2, Energy +1, Defense +1 |
+| Champion | 33 | Power +1, Energy +1, Defense +1 |
 | Maverick | 30 | Speed +1, Charm +2 |
 | Soul Seer | 30 | Energy +2, Speed +1 |
 | Whisper | 30 | Speed +1, Charm +1, Damage +1 |
 
-Example: a Lizerus Champion starts at Life 33, Defense 11, Power 3, Energy 1, which is already close to the arena Champion.
+Example: a Lizerus Champion starts at Life 33, Defense 11, Power 2, Energy 1, which is already close to the arena Champion.
 
 - **Style** sets personality and dialogue: Serious, Silly, Shy or Smug.
 - **Features** give +2 on matching rolls: Agile, Battle Master (Battle Worn), Charismatic, Deadeye, Empath (Perceptive), Mystical (Wise), Organic, Protector, Powerful, Collector, Mysterious, Lucky. One at level 1, a second at level 10.

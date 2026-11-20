@@ -17,7 +17,7 @@ This is the exact in-game text as built (final picks, 2026-11-13). Each step off
 | Role | Description | Life | Bonus |
 |---|---|---|---|
 | Brawler | Masters of balance and energy who subdue rivals with Que Bao. | 40 | Power +1, Speed +1 |
-| Champion | Honor and faith, protecting others with tactics, skill and weapons. | 33 | Defense +1, Power +2, Energy +1 |
+| Champion | Honor and faith, protecting others with tactics, skill and weapons. | 33 | Defense +1, Power +1, Energy +1 |
 | Maverick | Sharp eyes and sharp wit, with breathtaking aim from afar. | 30 | Speed +1, Charm +2 |
 | Soul Seer | Connected to the energies of Icosa, bending reality and guiding nature. | 30 | Energy +2, Speed +1 |
 | Whisper | Masters of stealth who move through shadows unseen. | 30 | Speed +1, Charm +1, Damage +1 |

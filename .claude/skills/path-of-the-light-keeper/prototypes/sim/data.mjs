@@ -24,7 +24,7 @@ export const LIFEFORMS = {
 
 export const ROLES = {
   Brawler:   { life: 40, P: 1, S: 1, main: 'P', weapon: [1, 6], branches: ['Que Bao', 'Fury', 'Iron Body'] },
-  Champion:  { life: 33, def: 1, P: 2, E: 1, main: 'P', weapon: [1, 6], branches: ['Honor', 'Sacred', 'Oath'] },
+  Champion:  { life: 33, def: 1, P: 1, E: 1, main: 'P', weapon: [1, 6], branches: ['Honor', 'Sacred', 'Oath'] },
   Maverick:  { life: 30, S: 1, C: 2, main: 'C', weapon: [1, 6], branches: ['Sharpsight', 'Trickster', 'Wayfinder'] },
   'Soul Seer': { life: 30, E: 2, S: 1, main: 'E', weapon: [1, 6], branches: ['Mender', 'Sound', 'Nature'] },
   Whisper:   { life: 30, S: 1, C: 1, dmg: 1, main: 'S', weapon: [1, 6], branches: ['Wind', 'Shadow', 'Heart'] },

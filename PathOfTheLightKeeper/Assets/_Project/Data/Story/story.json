@@ -186,7 +186,7 @@
    "text": "Honor and faith, protecting others with tactics, skill and weapons.",
    "life": 33,
    "bonus": {
-    "P": 2,
+    "P": 1,
     "E": 1,
     "S": 0,
     "C": 0,
@@ -195,7 +195,7 @@
    "damage": 0,
    "main": "P",
    "hue": "#c9a93a",
-   "bonusText": "Defense +1, Power +2, Energy +1",
+   "bonusText": "Defense +1, Power +1, Energy +1",
    "introTitle": "The Empty Lectern",
    "introPlace": "Hinon",
    "starterWeapon": "swordshield",

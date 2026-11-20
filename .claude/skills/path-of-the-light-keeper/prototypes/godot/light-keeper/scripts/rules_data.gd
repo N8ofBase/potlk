@@ -44,7 +44,7 @@ const ROLES := {
 		"life": 33,
 		"grow": 5,
 		"def": 1,
-		"P": 2,
+		"P": 1,
 		"E": 1,
 		"main": "P",
 		"wRange": 1,

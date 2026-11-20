@@ -1334,7 +1334,7 @@ function applyRole(){
   renderStats();
 }
 /* Level 1 stats, same tables as the hex battle (farluck-battle.html) */
-const ROLE_ST={Brawler:{life:40,P:1,S:1,main:"P"},Champion:{life:33,def:1,P:2,E:1,main:"P"},Maverick:{life:30,S:1,C:2,main:"C"},"Soul Seer":{life:30,E:2,S:1,main:"E"},Whisper:{life:30,S:1,C:1,main:"S"}};
+const ROLE_ST={Brawler:{life:40,P:1,S:1,main:"P"},Champion:{life:33,def:1,P:1,E:1,main:"P"},Maverick:{life:30,S:1,C:2,main:"C"},"Soul Seer":{life:30,E:2,S:1,main:"E"},Whisper:{life:30,S:1,C:1,main:"S"}};
 const LF_ST={Dimoneesh:{def:1,E:1},Leyf:{E:1,S:1},Lizerus:{def:1,P:1},Melkin:{S:1,C:1},Sapien:{P:1,C:1}};
 const STATN={P:"Power",E:"Energy",S:"Speed",C:"Charm"};
 function heroStats(){ const L=heroLook(), R=ROLE_ST[L.role]||ROLE_ST.Maverick, F=LF_ST[L.lf]||{}; const st={}; for(const k of "PESC") st[k]=(R[k]||0)+(F[k]||0);
