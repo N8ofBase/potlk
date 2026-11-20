@@ -52,11 +52,19 @@ namespace LightKeeper.Game.Story
 
         public void Save()
         {
-            try { File.WriteAllText(FilePath, JsonUtility.ToJson(this, true)); }
+            try { File.WriteAllText(FilePath, JsonUtility.ToJson(this, true)); SyncWeb(); }
             catch (Exception e) { Debug.LogWarning("Couldn't save: " + e.Message); }
         }
 
-        public static void Delete() { if (Exists) File.Delete(FilePath); }
+        public static void Delete() { if (Exists) { File.Delete(FilePath); SyncWeb(); } }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void LightKeeperSyncSave();
+        /// <summary>The web demo: push the save into the browser's storage (Plugins/SaveSync.jslib) so it's there next visit.</summary>
+        static void SyncWeb() { if (PathOverride == null) LightKeeperSyncSave(); }
+#else
+        static void SyncWeb() { }
+#endif
 
         public HeroSheet Sheet() => new HeroSheet
         {
