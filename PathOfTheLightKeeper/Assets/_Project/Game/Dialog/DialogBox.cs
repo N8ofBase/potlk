@@ -321,9 +321,9 @@ namespace LightKeeper.Game.Dialog
 
         static Sprite circle, circleRing;
         /// <summary>A smooth white disc, for the medallion and its mask.</summary>
-        static Sprite Circle() => circle != null ? circle : circle = Disc(128, 0);
+        internal static Sprite Circle() => circle != null ? circle : circle = Disc(128, 0);
         /// <summary>A thin ring just inside the disc's edge, for the medallion's rim.</summary>
-        static Sprite CircleRing() => circleRing != null ? circleRing : circleRing = Disc(128, 3.5f);
+        internal static Sprite CircleRing() => circleRing != null ? circleRing : circleRing = Disc(128, 3.5f);
         static Sprite Disc(int n, float ring)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = ring > 0 ? "Ring" : "Disc" };

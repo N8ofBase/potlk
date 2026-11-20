@@ -46,8 +46,9 @@ namespace LightKeeper.Game.Story
             Gold2 = Ui.Hex("#e8c260"), Accent = Ui.Hex("#7a2e1c"), Card = Ui.Hex("#2a221a"), CardOn = Ui.Hex("#4a3a24"), Edge = Ui.Hex("#6b5537"), Night = Ui.Hex("#17120e");
 
         Canvas canvas;
-        RectTransform root, stage, drift, figures, panel;
+        RectTransform root, stage, behind, drift, motionLayer, figures, panel;
         RawImage sceneA, sceneB;
+        OpeningMotion motion;
         string sceneShown;
         float fadeT = 1, driftT;
         Text typed; string typedFull = ""; float typedShown; int typedLen;
@@ -108,9 +109,13 @@ namespace LightKeeper.Game.Story
 
             // The stage: a 960 x 540 painting, scaled to cover the screen (preserveAspectRatio slice), drifting slowly.
             stage = Ui.Box(root, "Stage"); stage.anchorMin = stage.anchorMax = stage.pivot = new Vector2(.5f, .5f); stage.sizeDelta = new Vector2(960, 540);
+            // The painting going away stays behind, held where its drift had got to, while the new one fades in over it.
+            behind = Ui.Box(stage, "Behind"); Ui.Stretch(behind);
+            sceneB = Ui.Raw(behind, "Scene B", null); Ui.Stretch(sceneB.rectTransform);
             drift = Ui.Box(stage, "Drift"); Ui.Stretch(drift);
-            sceneB = Ui.Raw(drift, "Scene B", null); Ui.Stretch(sceneB.rectTransform);
             sceneA = Ui.Raw(drift, "Scene A", null); Ui.Stretch(sceneA.rectTransform);
+            motionLayer = Ui.Box(drift, "Motion"); Ui.Stretch(motionLayer);
+            motion = motionLayer.gameObject.AddComponent<OpeningMotion>();
             figures = Ui.Box(drift, "Figures"); Ui.Stretch(figures);
 
             // The frame: wood, a black line each side, a gold line, and gold leaves in the corners (world-intro.html).
@@ -140,12 +145,16 @@ namespace LightKeeper.Game.Story
             if (key == sceneShown) return;
             var tex = Resources.Load<Texture2D>("Scenes/" + key);
             if (tex == null) Debug.LogWarning("No painted scene " + key + ". Rebake with tools/make_scene_art.mjs.");
-            sceneB.texture = sceneA.texture; sceneB.color = Color.white;
+            // the old painting moves behind, exactly where it was on screen (its place and its drift so far)
+            var ra = sceneA.rectTransform; var rb = sceneB.rectTransform;
+            rb.anchorMin = ra.anchorMin; rb.anchorMax = ra.anchorMax; rb.sizeDelta = ra.sizeDelta; rb.anchoredPosition = ra.anchoredPosition;
+            behind.localScale = drift.localScale; behind.anchoredPosition = drift.anchoredPosition;
+            sceneB.texture = sceneA.texture; sceneB.color = sceneA.texture != null ? Color.white : Color.black;   // the very first painting fades up from black
             sceneA.texture = tex; sceneShown = key;
             bool room = key.StartsWith("room-");
-            foreach (var s in new[] { sceneA, sceneB }) s.rectTransform.offsetMin = s.rectTransform.offsetMax = Vector2.zero;
-            if (room) { sceneB.texture = null; sceneB.color = Ui.Hex("#0b0910"); var r = sceneA.rectTransform; r.anchorMin = new Vector2(0, .5f); r.anchorMax = new Vector2(1, .5f); r.sizeDelta = new Vector2(0, 360); r.anchoredPosition = Vector2.zero; }
-            else Ui.Stretch(sceneA.rectTransform);
+            if (room) { Ui.Stretch(rb); behind.localScale = Vector3.one; behind.anchoredPosition = Vector2.zero; sceneB.texture = null; sceneB.color = Ui.Hex("#0b0910"); ra.anchorMin = new Vector2(0, .5f); ra.anchorMax = new Vector2(1, .5f); ra.sizeDelta = new Vector2(0, 360); ra.anchoredPosition = Vector2.zero; }
+            else Ui.Stretch(ra);
+            if (key.StartsWith("wi-") && int.TryParse(key.Substring(3), out int wi)) motion.Show(motionLayer, wi); else motion.Clear();
             fadeT = instant || !Application.isPlaying ? 1 : 0; driftT = instant || !Application.isPlaying ? 99 : 0;
             sceneA.color = new Color(1, 1, 1, fadeT);
             Ui.Clear(figures);
@@ -175,7 +184,9 @@ namespace LightKeeper.Game.Story
             var R = root.rect.size;
             float k = Mathf.Max(R.x / 960f, R.y / 540f);
             stage.localScale = new Vector3(k, k, 1);
-            if (fadeT < 1) { fadeT = Mathf.Min(1, fadeT + Time.deltaTime / 1.4f); sceneA.color = new Color(1, 1, 1, fadeT); }
+            if (fadeT < 1) fadeT = Mathf.Min(1, fadeT + Time.deltaTime / 1.4f);
+            float eased = fadeT * fadeT * (3 - 2 * fadeT);   // ease in and out, like the prototype's "opacity 1.4s ease"
+            sceneA.color = new Color(1, 1, 1, eased); motion.Strength = eased;
             driftT += Time.deltaTime;
             float d = Mathf.Clamp01(driftT / 16f), e = 1 - (1 - d) * (1 - d);
             drift.localScale = Vector3.one * Mathf.Lerp(1.08f, 1f, e);
@@ -245,9 +256,10 @@ namespace LightKeeper.Game.Story
             var box = Parchment(new Vector2(.5f, 0), new Vector2(0, 28), 760);
             var t = Ui.Label(box, "", 19, Ink); t.lineSpacing = 1.1f; Ui.Size(t, -1, 84).minHeight = 84;
             var row = Ui.HBox(box, 6, new RectOffset(0, 0, 0, 0)); Ui.Size(row).flexibleWidth = 1;
-            for (int k = 0; k < Story.Opening.Count; k++) { var dot = Ui.Box(row, "Dot", k == OpeningIndex ? Accent : Ui.Hex("#c9b38a")); Ui.Size(dot, 9, 9); }
+            for (int k = 0; k < Story.Opening.Count; k++) { var dot = Ui.Box(row, "Dot", k == OpeningIndex ? Look.Gold : Ui.Hex("#c9b38a")); Ui.Size(dot, 10, 10); dot.GetComponent<Image>().sprite = DialogBox.Circle(); }
             var gap = Ui.Box(row, "Gap"); Ui.Size(gap).flexibleWidth = 1;
-            Btn(row, OpeningIndex == Story.Opening.Count - 1 ? "Create your past ▸" : "Next ▸", NextOpening, false, 15);
+            bool last = OpeningIndex == Story.Opening.Count - 1;
+            Btn(row, last ? "Create your past ▸" : "Next ▸", NextOpening, last, 15);
             Type(t, Story.Opening[OpeningIndex].text);
             var skip = Btn(panel, "Skip ▸▸", ShowPick, false, 14).box;
             Ui.Pin(skip, new Vector2(1, 1), new Vector2(-28, -24), new Vector2(110, 34));
@@ -270,7 +282,7 @@ namespace LightKeeper.Game.Story
             Ui.Label(box, "Create Your Past", 26, Accent, FontStyle.Bold);
             Ui.Label(box, Story.Line("pickLead"), 15, Ink2);
             Ui.Label(box, "LIFEFORM", 13, Ink2, FontStyle.Bold);
-            var lfRow = Ui.HBox(box, 8, new RectOffset(0, 0, 0, 0));
+            var lfRow = CardRow(box);
             foreach (var lf in Story.Lifeforms)
             {
                 string n = lf.Name; bool on = Draft.Lifeform == n;
@@ -280,7 +292,7 @@ namespace LightKeeper.Game.Story
             var colors = Story.Lifeform(Draft.Lifeform).Colors;
             for (int c = 0; c < colors.Count; c++) { int ci = c; Swatch(sw, colors[c], Draft.Skin == c, () => { Draft.Skin = ci; ShowPick(); }); }
             Ui.Label(box, "ROLE", 13, Ink2, FontStyle.Bold);
-            var roleRow = Ui.HBox(box, 8, new RectOffset(0, 0, 0, 0));
+            var roleRow = CardRow(box);
             foreach (var r in Story.Roles)
             {
                 string n = r.Name; bool on = Draft.Role == n;
@@ -291,14 +303,43 @@ namespace LightKeeper.Game.Story
             Btn(go, $"Live your last day as a {Draft.Lifeform} {Draft.Role} ▸", StartIntro);
         }
 
+        /// <summary>A row of pick cards, all as tall as the tallest.</summary>
+        static RectTransform CardRow(Transform parent)
+        {
+            var row = Ui.HBox(parent, 8, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+            return row;
+        }
+
+        /// <summary>A round portrait with a gold rim, like the talk box's medallion; draw the face into the returned box.</summary>
+        static RectTransform Medal(Transform parent, float size)
+        {
+            var disc = Ui.Box(parent, "Medal", Look.DeepGold); Ui.Size(disc, size, size);
+            var img = disc.GetComponent<Image>(); img.sprite = DialogBox.Circle(); img.raycastTarget = false;
+            var inner = Ui.Box(disc, "Face", Ui.Hex("#201810")); Ui.Stretch(inner, 2.5f, 2.5f, 2.5f, 2.5f);
+            var ii = inner.GetComponent<Image>(); ii.sprite = DialogBox.Circle();
+            inner.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var face = Ui.Box(inner, "Head"); Ui.Stretch(face);
+            var rim = Ui.Raw(disc, "Rim", DialogBox.CircleRing().texture); Ui.Stretch(rim.rectTransform);
+            rim.color = new Color(Look.GoldHot.r, Look.GoldHot.g, Look.GoldHot.b, .7f); rim.raycastTarget = false;
+            return face;
+        }
+
         void PickCard(Transform row, Sprite s, string lifeform, string name, string text, string bonus, bool on, Action click)
         {
-            var (b, content, _) = Ui.Button(row, name, on ? Ui.Hex("#fff4d8") : new Color(1, 1, 1, .35f), on ? Accent : Ui.Hex("#b9a27a"), click, new RectOffset(8, 8, 8, 8));
-            Ui.Size(b, 222);
-            var hl = content.GetComponent<HorizontalLayoutGroup>(); hl.childAlignment = TextAnchor.UpperLeft;
-            var pic = Ui.Box(content, "Face", Ui.Hex("#201810")); Ui.Size(pic, 56, 56);
-            DialogPortraits.Head(pic, s, lifeform, "#4a3c2b", 56);
-            var words = Ui.VBox(content, 2, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 142);
+            var (b, content, _) = Ui.Button(row, name, Color.white, Color.clear, click, new RectOffset(10, 10, 10, 10));
+            Ui.Size(b, 220);
+            var square = b.Find("Edge"); if (square != null) Ui.Kill(square.gameObject);
+            var fill = b.GetComponent<Image>(); fill.sprite = Ui.Rounded; fill.type = Image.Type.Sliced;
+            Color fill0 = on ? Ui.Hex("#fff4d8") : new Color(1, 1, 1, .4f), fill1 = on ? fill0 : new Color(1, 1, 1, .7f);
+            Color edge0 = on ? Look.Gold : new Color(Look.PillEdge.r, Look.PillEdge.g, Look.PillEdge.b, .55f);
+            fill.color = fill0;
+            var edge = Look.Edge(b, edge0);
+            if (on) Look.Edge(b, new Color(Look.Gold.r, Look.Gold.g, Look.Gold.b, .45f), 3);   // the chosen card gets the double gold edge
+            Look.Hover(b.gameObject, fill, edge, fill0, fill1, edge0, on ? Look.Gold : Look.GoldHot);
+            var hl = content.GetComponent<HorizontalLayoutGroup>(); hl.childAlignment = TextAnchor.UpperLeft; hl.spacing = 9;
+            DialogPortraits.Head(Medal(content, 56), s, lifeform, "#4a3c2b", 52);
+            var words = Ui.VBox(content, 2, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 136);
             Ui.Label(words, name, 15, on ? Accent : Ink, FontStyle.Bold);
             Ui.Label(words, text, 11, Ink2);
             Ui.Label(words, bonus, 11, Accent, FontStyle.Italic);
@@ -306,9 +347,13 @@ namespace LightKeeper.Game.Story
 
         void Swatch(Transform row, string hex, bool on, Action click)
         {
-            var (b, _, _) = Ui.Button(row, "Color", Ui.Hex(hex), on ? Accent : Ui.Hex("#8a6a3a"), click, new RectOffset(0, 0, 0, 0));
+            var (b, _, _) = Ui.Button(row, "Color", Ui.Hex(hex), Color.clear, click, new RectOffset(0, 0, 0, 0));
+            var square = b.Find("Edge"); if (square != null) Ui.Kill(square.gameObject);
+            b.GetComponent<Image>().sprite = DialogBox.Circle();
             Ui.Size(b, 28, 28);
-            if (on) Ui.Outline(b, 3, Accent, -3);
+            var ring = Ui.Raw(b, "Ring", DialogBox.CircleRing().texture); Ui.Stretch(ring.rectTransform, on ? -5 : 0, on ? -5 : 0, on ? -5 : 0, on ? -5 : 0);
+            ring.color = on ? Look.Gold : new Color(Look.PillEdge.r, Look.PillEdge.g, Look.PillEdge.b, .6f); ring.raycastTarget = false;
+            ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
         }
 
         void SkipPast()
@@ -325,9 +370,9 @@ namespace LightKeeper.Game.Story
             Save.SetSheet(Draft); Save.phase = GameSave.Past; Save.Save();
             Screen = "intro"; Clear(); introKey = null;
             var R = Story.Role(Save.role);
-            var plate = Dark(new Vector2(0, 1), new Vector2(26, -24), new Vector2(380, 54));
-            var pv = Ui.VBox(plate, 0, new RectOffset(12, 12, 6, 6)); Ui.Stretch(pv);
-            Ui.Label(pv, R.IntroTitle, 17, Pale, FontStyle.Bold); Ui.Label(pv, R.IntroPlace, 13, Soft);
+            var plate = Dark(new Vector2(0, 1), new Vector2(30, -28), new Vector2(400, 66));
+            var pv = Ui.VBox(plate, 2, new RectOffset(20, 20, 11, 11), TextAnchor.MiddleLeft); Ui.Stretch(pv);
+            Ui.Label(pv, R.IntroTitle, 18, Look.GoldHot, FontStyle.Bold); Ui.Label(pv, R.IntroPlace, 13, Look.Cream);
             Box.SetDim(0);
             Box.FaceOverride = "you"; Box.PlateOverride = R.IntroTitle; Box.PlateSmallOverride = "Your last day on Talus";
             RefreshRunnerHero();
@@ -357,8 +402,7 @@ namespace LightKeeper.Game.Story
             Figure(KeeperArt.Get(Save.lifeform, Save.role, Save.skin), 480, 400 - 80, HeroScale(1.5f, false));
             var box = Parchment(new Vector2(.5f, 0), new Vector2(0, 28), 760);
             var head = Ui.HBox(box, 12, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft);
-            var pic = Ui.Box(head, "Face", Ui.Hex("#201810")); Ui.Size(pic, 84, 84);
-            DialogPortraits.Head(pic, KeeperArt.Get(Save.lifeform, Save.role, Save.skin), Save.lifeform, "#4a3c2b", 84);
+            DialogPortraits.Head(Medal(head, 88), KeeperArt.Get(Save.lifeform, Save.role, Save.skin), Save.lifeform, "#4a3c2b", 83);
             var words = Ui.VBox(head, 6, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 620);
             Ui.Label(words, "A new name", 18, Accent, FontStyle.Bold);
             Ui.Label(words, Story.Line("namePrompt"), 17, Ink);
