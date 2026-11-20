@@ -172,12 +172,23 @@ namespace LightKeeper.Game.Castle
         void ScrapUpButton()
         {
             var label = Rules.ScrapUpLabel; if (label == null) return;
-            Btn(Row(beside, besideW), label, () =>
+            Wrap(Btn(Row(beside, besideW), label, () =>
             {
                 bool bought = Rules.UpgradeScrap(out var said); Keep();
                 if (bought) { StartDig(); RefreshSide(); }   // the prototype starts a new dig at the new level
                 digNote = said; if (Down != null) ShowDigDown(); else ShowDig();
-            });
+            }));
+        }
+
+        /// <summary>Lets a button's words wrap to the column beside the board instead of running past it.</summary>
+        Button Wrap(Button b)
+        {
+            var t = b.GetComponentInChildren<Text>(); if (t == null) return b;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            float room = besideW - 40 - (b.GetComponentsInChildren<RawImage>().Length > 0 ? 40 : 0);
+            var le = t.GetComponent<LayoutElement>(); if (le == null) le = t.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = Mathf.Min(room, t.preferredWidth + 1);
+            return b;
         }
 
         public void ShowDigDown()
@@ -193,7 +204,7 @@ namespace LightKeeper.Game.Castle
             if (d.CanChooseTool)
             {
                 var row = Row(beside, besideW);
-                foreach (var t in d.Tools) { var id = t.Id; Btn(row, t.Name + " · " + t.Text, () => { d.ChooseTool(id); digNote = d.Message; ShowDigDown(); }, d.Tool == id); }
+                foreach (var t in d.Tools) { var id = t.Id; Wrap(Btn(row, t.Name + " · " + t.Text, () => { d.ChooseTool(id); digNote = d.Message; ShowDigDown(); }, d.Tool == id)); }
             }
             else if (d.CanUseRod) Btn(Row(beside, besideW), "Use the Dowsing Rod", () => { d.UseRod(); digNote = d.Message; ShowDigDown(); });
             else if (d.CanUseLantern) Btn(Row(beside, besideW), b.LanternArmed ? "Tap a patch to light it" : "Light the Lantern", () => { d.ArmLantern(); digNote = d.Message; ShowDigDown(); }, b.LanternArmed);
