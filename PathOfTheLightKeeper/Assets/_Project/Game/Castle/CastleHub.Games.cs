@@ -189,9 +189,7 @@ namespace LightKeeper.Game.Castle
                 (L.Boulders > 0 ? " Boulders take 2 digs." : "") + (L.Cracks > 0 ? " Cracked patches cave in and cost a dig." : "") + " You keep everything you find.", 15, Soft);
             float size = 30, w = Mathf.Sqrt(3) * size;
             var board = Board(w * (L.Cols + .5f) + 12, size * 1.5f * (L.Rows - 1) + size * 2 + 12);
-            Words(beside, $"Layer <b>{d.Layer + 1}</b>: {L.Name}
-Stars <b>{b.Found.Count} of {L.Stars}</b>     Digs left: <b>{d.Left}</b>" + (d.Tool != null ? $"
-Tool: <b>{d.ToolName(d.Tool)}</b>" : ""), 16, Soft);
+            Words(beside, $"Layer <b>{d.Layer + 1}</b>: {L.Name}\nStars <b>{b.Found.Count} of {L.Stars}</b>     Digs left: <b>{d.Left}</b>" + (d.Tool != null ? $"\nTool: <b>{d.ToolName(d.Tool)}</b>" : ""), 16, Soft);
             if (d.CanChooseTool)
             {
                 var row = Row(beside, besideW);
