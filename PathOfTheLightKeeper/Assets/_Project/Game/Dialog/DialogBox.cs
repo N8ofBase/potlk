@@ -139,9 +139,8 @@ namespace LightKeeper.Game.Dialog
             // Toasts: a parchment note at the top (warmed to you, your Style, a new clue).
             toast = Ui.Box(root, "Toast", null);
             toast.anchorMin = toast.anchorMax = toast.pivot = new Vector2(.5f, 1); toast.anchoredPosition = new Vector2(0, -60);
-            var tb = Ui.Raw(toast, "Back", Ui.Vertical(Ui.Hex("#f3e6c8"), Ui.Hex("#e6d3a8"))); Ui.Stretch(tb.rectTransform); tb.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            Ui.Outline(toast, 2, Ui.Hex("#c99a3c"));
-            var tl = toast.gameObject.AddComponent<VerticalLayoutGroup>(); tl.padding = new RectOffset(14, 14, 8, 9); tl.childControlWidth = tl.childControlHeight = true;
+            Look.Parch(toast);
+            var tl = toast.gameObject.AddComponent<VerticalLayoutGroup>(); tl.padding = new RectOffset(18, 18, 9, 10); tl.childControlWidth = tl.childControlHeight = true;
             Ui.Fit(toast);
             toastText = Ui.Label(toast, "", 15, Ink); toastText.horizontalOverflow = HorizontalWrapMode.Overflow;
             toast.gameObject.SetActive(false);

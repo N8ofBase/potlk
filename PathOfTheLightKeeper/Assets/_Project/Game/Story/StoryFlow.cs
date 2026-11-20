@@ -211,10 +211,8 @@ namespace LightKeeper.Game.Story
         RectTransform Parchment(Vector2 anchor, Vector2 pos, float width)
         {
             var p = Ui.Box(panel, "Parchment"); p.anchorMin = p.anchorMax = p.pivot = anchor; p.anchoredPosition = pos; p.sizeDelta = new Vector2(width, 0);
-            var bg = Ui.Raw(p, "Paper", Ui.Vertical(Ui.Hex("#f3e6c8"), Ui.Hex("#e6d3a8"))); Ui.Stretch(bg.rectTransform); bg.raycastTarget = true;
-            bg.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            Ui.Outline(p, 2, Ink, -2); Ui.Outline(p, 3, Ui.Hex("#8a6a3a"));
-            var v = p.gameObject.AddComponent<VerticalLayoutGroup>(); v.padding = Pad; v.spacing = 10;
+            Look.Parch(p);   // the storybook look: parchment, rounded, double gold edge
+            var v = p.gameObject.AddComponent<VerticalLayoutGroup>(); v.padding = new RectOffset(22, 22, 18, 18); v.spacing = 10;
             v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
             var f = p.gameObject.AddComponent<ContentSizeFitter>(); f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             return p;
@@ -222,15 +220,16 @@ namespace LightKeeper.Game.Story
 
         RectTransform Dark(Vector2 anchor, Vector2 pos, Vector2 size)
         {
-            var p = Ui.Box(panel, "Panel", new Color(15 / 255f, 10 / 255f, 6 / 255f, 1f)); p.anchorMin = p.anchorMax = p.pivot = anchor; p.anchoredPosition = pos; p.sizeDelta = size;
-            Ui.Outline(p, 1, Gold);
+            var p = Ui.Box(panel, "Panel"); p.anchorMin = p.anchorMax = p.pivot = anchor; p.anchoredPosition = pos; p.sizeDelta = size;
+            Look.Frame(p, new Color(15 / 255f, 10 / 255f, 6 / 255f, 1f));
             return p;
         }
 
         (RectTransform box, Text label) Btn(Transform parent, string text, Action click, bool primary = true, int size = 16)
         {
-            var (b, content, _) = Ui.Button(parent, text, primary ? Gold : Ui.Hex("#3a2e24"), primary ? Ui.Hex("#8a6416") : Edge, click, new RectOffset(16, 16, 8, 9));
-            var t = Ui.Label(content, text, size, primary ? Ui.Hex("#22170d") : Pale, FontStyle.Bold, TextAnchor.MiddleCenter);
+            var (b, content, _) = Ui.Button(parent, text, primary ? Gold : Ui.Hex("#3a2e24"), primary ? Ui.Hex("#8a6416") : Edge, click, new RectOffset(18, 18, 8, 9));
+            Look.Pill(b, primary);
+            var t = Ui.Label(content, text, size, Look.PillInk(primary), FontStyle.Bold, TextAnchor.MiddleCenter);
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             return (b, t);
         }
@@ -387,8 +386,8 @@ namespace LightKeeper.Game.Story
 
         InputField NameField(Transform parent, string value, string placeholder, float width)
         {
-            var box = Ui.Box(parent, "Name field", Ui.Hex("#fffaf0")); Ui.Size(box, width, 34);
-            Ui.Outline(box, 1, Ui.Hex("#8a6a3a"));
+            var box = Ui.RoundBox(parent, "Name field", Ui.Hex("#fffaf0")); Ui.Size(box, width, 34);
+            Look.Edge(box, Look.DeepGold);
             var text = Ui.Label(box, "", 17, Ink, FontStyle.Normal, TextAnchor.MiddleLeft); Ui.Stretch(text.rectTransform, 10, 2, 10, 2); text.supportRichText = false;
             var ph = Ui.Label(box, placeholder, 17, new Color(Ink2.r, Ink2.g, Ink2.b, .5f), FontStyle.Italic, TextAnchor.MiddleLeft); Ui.Stretch(ph.rectTransform, 10, 2, 10, 2);
             var f = box.gameObject.AddComponent<InputField>(); f.textComponent = text; f.placeholder = ph; f.characterLimit = 18; f.text = value;
@@ -544,9 +543,9 @@ namespace LightKeeper.Game.Story
             }
 
             // the sheet
-            var sheet = Ui.Box(body, "Sheet", new Color(0, 0, 0, .25f)); sheet.anchorMin = new Vector2(1, 0); sheet.anchorMax = new Vector2(1, 1); sheet.pivot = new Vector2(1, .5f);
+            var sheet = Ui.Box(body, "Sheet"); sheet.anchorMin = new Vector2(1, 0); sheet.anchorMax = new Vector2(1, 1); sheet.pivot = new Vector2(1, .5f);
             sheet.offsetMin = new Vector2(-16 - 420, 16); sheet.offsetMax = new Vector2(-16, -92);
-            Ui.Outline(sheet, 1, Edge);
+            Look.Frame(sheet, new Color(0, 0, 0, .25f));
             var sv = Ui.VBox(sheet, 6, new RectOffset(16, 16, 12, 12), TextAnchor.UpperLeft, true); Ui.Stretch(sv);
             var mirror = Ui.Box(sv, "Mirror", Ui.Hex("#2a3a48")); Ui.Size(mirror, -1, 230);
             var glass = Ui.Raw(mirror, "Glass", Ui.Radial(Ui.Hex("#bfd6e8"), Ui.Hex("#2a3a48"))); Ui.Stretch(glass.rectTransform); glass.color = new Color(1, 1, 1, .5f);
@@ -588,7 +587,9 @@ namespace LightKeeper.Game.Story
 
         void Chip(Transform parent, string title, string info, bool on, Action click, Sprite face, string faceLifeform, float width)
         {
-            var (b, content, _) = Ui.Button(parent, title, on ? CardOn : Card, on ? Gold2 : Edge, click, new RectOffset(8, 8, 6, 6));
+            var (b, content, _) = Ui.Button(parent, title, on ? CardOn : Card, on ? Gold2 : Edge, click, new RectOffset(10, 10, 7, 7));
+            var edge = Look.Pill(b);
+            if (on) { var face0 = b.GetComponent<Image>(); face0.color = CardOn; edge.color = Gold2; Look.Hover(b.gameObject, face0, edge, CardOn, CardOn, Gold2, Gold2); }
             if (width > 0) Ui.Size(b, width);
             content.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleLeft;
             if (face != null) { var pic = Ui.Box(content, "Face", Ui.Hex("#201810")); Ui.Size(pic, 40, 40); DialogPortraits.Head(pic, face, faceLifeform, "#4a3c2b", 40); }

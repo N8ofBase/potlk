@@ -131,8 +131,7 @@ namespace LightKeeper.Game.Farluck
             var lo = label.gameObject.AddComponent<Outline>(); lo.effectColor = Color.black; lo.effectDistance = new Vector2(1.5f, -1.5f);
             Ui.Pin(label.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(600, 24)); label.enabled = false;
 
-            bubble = Ui.VBox(stage, 0, new RectOffset(12, 12, 8, 9), TextAnchor.MiddleCenter); bubble.gameObject.AddComponent<Image>().color = Parch;
-            Ui.Outline(bubble, 2, Line); bubble.pivot = new Vector2(.5f, 0); bubble.anchorMin = bubble.anchorMax = new Vector2(0, 1);
+            bubble = Ui.VBox(stage, 0, new RectOffset(16, 16, 10, 11), TextAnchor.MiddleCenter); Look.Parch(bubble); bubble.pivot = new Vector2(.5f, 0); bubble.anchorMin = bubble.anchorMax = new Vector2(0, 1);
             bubbleText = Ui.Label(bubble, "", 16, ParchInk, FontStyle.Normal, TextAnchor.MiddleCenter); Ui.Size(bubbleText, 380);
             Ui.Fit(bubble); bubble.gameObject.SetActive(false);
 
@@ -143,30 +142,34 @@ namespace LightKeeper.Game.Farluck
             foreach (var v in Data.Verbs)
             {
                 var vv = v;
-                var (box, content, b) = Ui.Button(bar, v, Ui.Hex("#2a2118"), Line, () => { Verb = vv; lastInput = Time.unscaledTime; PaintVerbs(); }, new RectOffset(16, 16, 10, 10));
-                Ui.Label(content, v, 18, Ink, FontStyle.Bold); verbButtons.Add((b, v));
+                var (box, content, b) = Ui.Button(bar, v, Ui.Hex("#2a2118"), Line, () => { Verb = vv; lastInput = Time.unscaledTime; PaintVerbs(); }, new RectOffset(18, 18, 10, 10));
+                Look.Pill(box); Ui.Label(content, v, 18, Ink, FontStyle.Bold); verbButtons.Add((b, v));
+                var tr = box.GetComponent<UnityEngine.EventSystems.EventTrigger>(); var ex = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+                ex.callback.AddListener(_ => PaintVerbs()); tr.triggers.Add(ex);   // the chosen verb stays gold after a hover
             }
             slots = Ui.HBox(bar, 6, new RectOffset(18, 0, 0, 0));
-            var (pbox, pcontent, _) = Ui.Button(bar, "Pack", Ui.Hex("#5a3e26"), Comet, OpenPack, new RectOffset(16, 16, 10, 10));
-            Ui.Label(pcontent, "Pack and Journal", 16, Ink, FontStyle.Bold);
+            var (pbox, pcontent, _) = Ui.Button(bar, "Pack", Ui.Hex("#5a3e26"), Comet, OpenPack, new RectOffset(18, 18, 10, 10));
+            Look.Pill(pbox, true); Ui.Label(pcontent, "Pack and Journal", 16, Look.PillInk(true), FontStyle.Bold);
             PaintVerbs();
 
             // the dialog box sits low in the stage
-            boxPanel = Ui.HBox(stage, 14, new RectOffset(16, 16, 14, 14), TextAnchor.UpperLeft); boxPanel.gameObject.AddComponent<Image>().color = Parch;
-            Ui.Outline(boxPanel, 3, Line); boxPanel.anchorMin = new Vector2(0, 0); boxPanel.anchorMax = new Vector2(1, 0); boxPanel.pivot = new Vector2(.5f, 0);
+            boxPanel = Ui.HBox(stage, 14, new RectOffset(20, 20, 16, 16), TextAnchor.UpperLeft); Look.Parch(boxPanel); boxPanel.anchorMin = new Vector2(0, 0); boxPanel.anchorMax = new Vector2(1, 0); boxPanel.pivot = new Vector2(.5f, 0);
             boxPanel.offsetMin = new Vector2(30, 18); boxPanel.offsetMax = new Vector2(-30, 18 + 160);
             var fit = boxPanel.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;   // as tall as its words
             boxPanel.gameObject.SetActive(false);
 
-            toastPanel = Ui.VBox(root, 2, new RectOffset(14, 14, 10, 12)); toastPanel.gameObject.AddComponent<Image>().color = new Color(.09f, .07f, .05f, .92f);
-            Ui.Outline(toastPanel, 2, Comet); Ui.Pin(toastPanel, new Vector2(1, 1), new Vector2(-24, -30), new Vector2(380, 80)); toastPanel.pivot = new Vector2(1, 1);
+            toastPanel = Ui.VBox(root, 2, new RectOffset(16, 16, 11, 13)); Look.Frame(toastPanel, null, .95f); Ui.Pin(toastPanel, new Vector2(1, 1), new Vector2(-24, -30), new Vector2(380, 80)); toastPanel.pivot = new Vector2(1, 1);
             toastTitle = Ui.Label(toastPanel, "", 17, Comet, FontStyle.Bold); toastText = Ui.Label(toastPanel, "", 14, Ink); Ui.Fit(toastPanel, false, true);
             toastPanel.gameObject.SetActive(false);
         }
 
         void PaintVerbs()
         {
-            foreach (var (b, v) in verbButtons) { var img = b.targetGraphic as Image; if (img != null) img.color = v == Verb ? Ui.Hex("#6b4a1e") : Ui.Hex("#2a2118"); }
+            foreach (var (b, v) in verbButtons)
+            {   // the chosen verb is a gold pill
+                var img = b.targetGraphic as Image; if (img != null) img.color = v == Verb ? Look.Gold : Look.PillFill;
+                var t = b.GetComponentInChildren<Text>(); if (t != null) t.color = v == Verb ? Look.ParchmentInk : Ink;
+            }
         }
 
         Vector2 ToStage(float x, float y) => new Vector2(x * K, -y * K);
@@ -279,15 +282,16 @@ namespace LightKeeper.Game.Farluck
             if (b == null) return;
             bubble.gameObject.SetActive(false);
             var face = Ui.Raw(boxPanel, "Face", Resources.Load<Texture2D>(b.Who == "Cecil" ? "Farluck/face-cecil" : "Farluck/face-narrator")); Ui.Size(face, 110, 110);
-            Ui.Outline(face.rectTransform, 2, Line);
+            Ui.Outline(face.rectTransform, 2, Look.DeepGold);
             var col = Ui.VBox(boxPanel, 6, new RectOffset(0, 0, 0, 0)); Ui.Size(col, 1000);
             if (b.Who != "Narrator") Ui.Label(col, b.Who, 18, Ui.Hex("#7a2a1a"), FontStyle.Bold);
             Ui.Label(col, DialogBox.ToRich(b.Text), 18, ParchInk);
             for (int i = 0; i < b.Options.Count; i++)
             {
                 int k = i; var o = b.Options[i];
-                var (box, content, _) = Ui.Button(col, "Answer " + (i + 1), Ui.Hex("#e6d3a8"), Line, () => Answer(k), new RectOffset(10, 10, 5, 5));
-                Ui.Label(content, $"<b>{i + 1}.</b> {DialogBox.ToRich(o.Text)}" + (o.Style != "" ? $"   <color=#7a4a1a><i>{o.Style}</i></color>" : ""), 16, ParchInk).horizontalOverflow = HorizontalWrapMode.Wrap;
+                var (box, content, _) = Ui.Button(col, "Answer " + (i + 1), Ui.Hex("#e6d3a8"), Line, () => Answer(k), new RectOffset(14, 14, 7, 8));
+                Look.Pill(box);
+                Ui.Label(content, $"<color=#c99a3c><b>{i + 1}</b></color>  {DialogBox.ToRich(o.Text).Replace("#5a4630", "#d6c3a0")}" + (o.Style != "" ? $"   <color=#f0c25e><i>{o.Style}</i></color>" : ""), 16, Look.Cream).horizontalOverflow = HorizontalWrapMode.Wrap;
             }
         }
 
@@ -296,7 +300,8 @@ namespace LightKeeper.Game.Farluck
             Ui.Clear(slots);
             void Slot(string text, Action click, bool on = true, string icon = null)
             {
-                var (box, content, b) = Ui.Button(slots, text, on ? Ui.Hex("#241b14") : Ui.Hex("#1a1410"), Line, click ?? (() => { }), new RectOffset(10, 10, 6, 6));
+                var (box, content, b) = Ui.Button(slots, text, on ? Ui.Hex("#241b14") : Ui.Hex("#1a1410"), Line, click ?? (() => { }), new RectOffset(12, 12, 6, 6));
+                Look.Pill(box); if (!on) box.GetComponent<Image>().color = Ui.Hex("#1a1410", .7f);
                 if (icon != null) ItemArt.Icon(content, icon, 22);
                 Ui.Label(content, text, 14, on ? Ink : Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
             }
@@ -313,14 +318,13 @@ namespace LightKeeper.Game.Farluck
         {
             lastInput = Time.unscaledTime;
             if (packWin != null) { Ui.Kill(packWin.gameObject); packWin = null; return; }
-            packWin = Ui.VBox(root, 8, new RectOffset(20, 20, 16, 18)); packWin.gameObject.AddComponent<Image>().color = Ui.Hex("#17120e");
-            Ui.Outline(packWin, 2, Comet); Ui.Pin(packWin, new Vector2(.5f, .5f), Vector2.zero, new Vector2(760, 420)); packWin.pivot = new Vector2(.5f, .5f);
+            packWin = Ui.VBox(root, 8, new RectOffset(24, 24, 18, 20)); Look.Frame(packWin); Ui.Pin(packWin, new Vector2(.5f, .5f), Vector2.zero, new Vector2(760, 420)); packWin.pivot = new Vector2(.5f, .5f);
             Ui.Label(packWin, "Pack", 22, Comet, FontStyle.Bold);
             var grid = Ui.HBox(packWin, 8, new RectOffset(0, 0, 0, 0));
             var items = Adv.Pack.Where(kv => kv.Key != FarluckAdventure.Shard).ToList();
             for (int i = 0; i < 8; i++)
             {
-                var cell = Ui.VBox(grid, 2, new RectOffset(6, 6, 6, 6), TextAnchor.MiddleCenter); cell.gameObject.AddComponent<Image>().color = Ui.Hex("#241b14"); Ui.Size(cell, 82, 82);
+                var cell = Ui.VBox(grid, 2, new RectOffset(6, 6, 6, 6), TextAnchor.MiddleCenter); var ci = cell.gameObject.AddComponent<Image>(); ci.color = Look.Stone; ci.sprite = Ui.Rounded; ci.type = Image.Type.Sliced; Look.Edge(cell, Look.PillEdge); Ui.Size(cell, 82, 82);
                 if (i < items.Count) { ItemArt.Icon(cell, items[i].Key, 36); Ui.Label(cell, items[i].Key, 11, Ink, FontStyle.Normal, TextAnchor.MiddleCenter); if (items[i].Value > 1) Ui.Label(cell, "x" + items[i].Value, 13, Comet, FontStyle.Bold, TextAnchor.MiddleCenter); }
             }
             var seen = FarluckAdventure.Cave.Where(kv => Adv.Flags.Contains("c_" + kv.Key)).ToList();
@@ -332,7 +336,7 @@ namespace LightKeeper.Game.Farluck
             Ui.Label(packWin, "Journal", 20, Comet, FontStyle.Bold);
             if (Adv.Journal.Count == 0) Ui.Label(packWin, "Nothing yet.", 15, Soft);
             foreach (var j in Adv.Journal) Ui.Label(packWin, "• " + j, 15, Ink);
-            var (cb, cc, _) = Ui.Button(packWin, "Close", Ui.Hex("#5a3e26"), Comet, OpenPack, new RectOffset(14, 14, 6, 6)); Ui.Label(cc, "Close", 15, Ink, FontStyle.Bold);
+            var (cb, cc, _) = Ui.Button(packWin, "Close", Ui.Hex("#5a3e26"), Comet, OpenPack, new RectOffset(16, 16, 7, 8)); Look.Pill(cb); Ui.Label(cc, "Close", 15, Ink, FontStyle.Bold);
         }
 
         // ================================================================ input

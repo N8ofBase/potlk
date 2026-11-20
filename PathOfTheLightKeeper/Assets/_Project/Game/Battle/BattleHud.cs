@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using LightKeeper.Core.Battle;
+using LightKeeper.Game.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -346,7 +347,7 @@ namespace LightKeeper.Game.Battle
             var t2 = Label(v, a.Sub, 11, pressed ? RoleLook.Hex("#3a2a14") : Soft);
             var cg = p.gameObject.AddComponent<CanvasGroup>(); cg.alpha = a.On ? 1 : .4f;
             var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.interactable = a.On;
-            var act = a.Act; b.onClick.AddListener(() => onPress?.Invoke(act));
+            var act = a.Act; b.onClick.AddListener(() => onPress?.Invoke(act)); Glow(p, pressed ? RoleLook.Hex("#ffe2a0") : a.Combo ? RoleLook.Gold2 : Edge);
             AddTip(p.gameObject, a.Tip + "\n" + (a.On ? a.Sub : "Not right now: " + a.Sub));
         }
 
@@ -355,7 +356,7 @@ namespace LightKeeper.Game.Battle
             var p = Panel(parent, text, BtnBg, Edge);
             var v = VBox(p, 0, new RectOffset(9, 9, 5, 6)); Fit(p);
             var t = Label(v, text, 13, BarInk);
-            var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.onClick.AddListener(() => click?.Invoke());
+            var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.onClick.AddListener(() => click?.Invoke()); Glow(p, Edge);
             if (tipText != null) AddTip(p.gameObject, tipText);
             return t;
         }
@@ -369,7 +370,7 @@ namespace LightKeeper.Game.Battle
             var p = Panel(parent, text, RoleLook.Gold2, RoleLook.Hex("#8a6416"));
             var v = VBox(p, 0, new RectOffset(14, 14, 7, 8)); Fit(p);
             var t = Label(v, text, 15, RoleLook.Hex("#22170d"), FontStyle.Bold);
-            var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.onClick.AddListener(() => click?.Invoke());
+            var b = p.gameObject.AddComponent<Button>(); b.targetGraphic = p.GetComponent<Image>(); b.onClick.AddListener(() => click?.Invoke()); Glow(p, RoleLook.Hex("#8a6416"));
             return t;
         }
 
@@ -438,13 +439,20 @@ namespace LightKeeper.Game.Battle
             return (RectTransform)go.transform;
         }
 
-        /// <summary>A filled box with a 1-px edge.</summary>
+        /// <summary>A filled box with a rounded edge (the storybook look, Look; small corners for the bar's chips and buttons).</summary>
         static RectTransform Panel(Transform parent, string name, Color fill, Color edge)
         {
             var p = Box(parent, name, fill);
-            var e = Outline(p, "Edge", 1, edge);
-            e.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var img = p.GetComponent<Image>(); img.sprite = Ui.Rounded; img.type = Image.Type.Sliced; img.pixelsPerUnitMultiplier = 1.5f;
+            Look.Edge(p, edge, 0, 1.5f);
             return p;
+        }
+
+        /// <summary>A button's edge lights gold on hover.</summary>
+        static void Glow(RectTransform p, Color edge)
+        {
+            var e = p.Find("Edge")?.GetComponent<Image>(); if (e == null) return;
+            Look.Hover(p.gameObject, null, e, Color.clear, Color.clear, edge, Look.GoldHot);
         }
 
         /// <summary>A hollow rectangle: four strips of the given width, inset from the parent's edges.</summary>
