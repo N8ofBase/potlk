@@ -72,7 +72,7 @@ namespace LightKeeper.Game.Battle
             u.RoleDamage += g.dmg; u.Def += g.def;
         }
 
-        /// <summary>Your Ready slots from the save: eating one heals and is saved at once (Farluck reloads the save after the fight).</summary>
+        /// <summary>Your Item slots from the save: eating one heals and is saved at once (Farluck reloads the save after the fight).</summary>
         static ItemHook Larder(Bout bout)
         {
             var save = GameSave.Load();

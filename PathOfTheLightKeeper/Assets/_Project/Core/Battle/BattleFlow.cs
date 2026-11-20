@@ -32,10 +32,10 @@ namespace LightKeeper.Core.Battle
         public Func<Unit, Unit, Hex?, List<string>> Use;
     }
 
-    /// <summary>Your Ready slots in a fight (Farluck's): what's in each, how many, what it heals, and eating one (1 action).</summary>
+    /// <summary>Your Item slots in a fight (Farluck's): what's in each, how many, what it heals, and eating one (1 action).</summary>
     public sealed class ItemHook
     {
-        /// <summary>The dish in Ready slot i (null when empty).</summary>
+        /// <summary>The dish in Item slot i (null when empty).</summary>
         public Func<int, string> Name;
         public Func<int, int> Count;
         /// <summary>"+1 Life" (null when the dish isn't one you eat in a fight).</summary>
@@ -47,7 +47,7 @@ namespace LightKeeper.Core.Battle
     {
         /// <summary>Your Keeper's Feature action, once a fight (null when there's none).</summary>
         public FeatureHook Feature;
-        /// <summary>Your Ready slots, eaten for 1 action (null outside Farluck's fights).</summary>
+        /// <summary>Your Item slots, eaten for 1 action (null outside Farluck's fights).</summary>
         public ItemHook Items;
         public readonly Bout B;
         public readonly CpuAi Cpu;
@@ -267,7 +267,7 @@ namespace LightKeeper.Core.Battle
                     if (heal == null) continue;
                     bool hurt = u.Life < u.Max;
                     Btn("eat" + i, "Eat " + dish, hurt ? $"{heal} · {Items.Count(i)} left · 1 action" : "at full Life", act && hurt && Items.Count(i) > 0,
-                        $"Eat {dish}\n{heal}, from Ready slot {i + 1} ({Items.Count(i)} left). It costs an action.");
+                        $"Eat {dish}\n{heal}, from Item slot {i + 1} ({Items.Count(i)} left). It costs an action.");
                 }
             Btn("defend", "Defend", "next hit -1", act && !u.Fx.Guard, "Defend\nThe next hit on you does 1 less damage (until your next turn).");
             Btn("end", "End turn", $"{u.Actions} action{(u.Actions == 1 ? "" : "s")}{(u.FreeMove ? " + Move" : "")} left", true,

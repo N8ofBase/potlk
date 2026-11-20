@@ -786,10 +786,10 @@ namespace LightKeeper.Game.Castle
             fill(card);
         }
 
-        /// <summary>The chest: your gear and dishes. Click a weapon or armor to wear it, a dish to pack it in a Ready slot (and back).</summary>
+        /// <summary>The chest: your gear and dishes. Click a weapon or armor to wear it, a dish to pack it in an Item slot (and back).</summary>
         void Chest(RectTransform main)
         {
-            Words(main, "Click a weapon or armor to wear it. Click a dish to pack it in a Ready slot for your next trip. Materials and seeds are in your Satchel.", 14, Soft);
+            Words(main, "Click a weapon or armor to wear it. Click a dish to pack it in an Item slot for your next trip. Materials and seeds are in your Satchel.", 14, Soft);
             // What you wear and pack comes out of the chest (N8, Nov 20): it shows in the Wearing row above, and goes back in when you take it off.
             var worn = new List<(string icon, string name, string note, bool on, Action use)>();
             var things = new List<(string icon, string name, string note, bool on, Action use)>();
@@ -807,8 +807,8 @@ namespace LightKeeper.Game.Castle
             for (int i = 0; i < S.ready.Count; i++)
             {
                 var r = S.ready[i]; int slot = i;
-                if (r.Empty) { worn.Add((null, $"Ready {i + 1}", "Empty · click a dish", false, null)); continue; }
-                worn.Add((r.name, r.name, $"x{r.n} · Ready {i + 1} · click to unpack", true, () => { Rules.Unready(slot); Keep(); Redraw(); }));
+                if (r.Empty) { worn.Add((null, $"Item {i + 1}", "Empty · click a dish", false, null)); continue; }
+                worn.Add((r.name, r.name, $"x{r.n} · Item {i + 1} · click to unpack", true, () => { Rules.Unready(slot); Keep(); Redraw(); }));
             }
             foreach (var id in Save.gear.Distinct())
             {
@@ -830,10 +830,10 @@ namespace LightKeeper.Game.Castle
                 {
                     int slot = S.ready.FindIndex(x => !x.Empty && x.name == dish);
                     if (slot < 0) slot = S.ready.FindIndex(x => x.Empty);
-                    if (slot < 0) { Box.ShowToast("Both Ready slots are full. Click one to unpack it first."); return; }
-                    if (S.ready[slot].n >= CastleRules.ReadyStack) { Box.ShowToast($"Ready {slot + 1} holds {CastleRules.ReadyStack} already."); return; }
+                    if (slot < 0) { Box.ShowToast("Both Item slots are full. Click one to unpack it first."); return; }
+                    if (S.ready[slot].n >= CastleRules.ReadyStack) { Box.ShowToast($"Item {slot + 1} holds {CastleRules.ReadyStack} already."); return; }
                     Rules.SetReady(slot, dish, CastleRules.ReadyStack);
-                    Keep(); Box.ShowToast($"{dish} goes in Ready slot {slot + 1}."); Redraw();
+                    Keep(); Box.ShowToast($"{dish} goes in Item slot {slot + 1}."); Redraw();
                 }));
             }
             void Cells(RectTransform grid, List<(string icon, string name, string note, bool on, Action use)> list, int spaces)
@@ -1146,8 +1146,8 @@ namespace LightKeeper.Game.Castle
             var wg = Data.Gear(Save.weapon ?? ""); var ag = Data.Gear(Save.armor ?? "");
             Slot("Weapon", wg != null ? GearName(wg) : "None", Save.weapon);
             Slot("Armor", ag != null ? GearName(ag) : "None", Save.armor);
-            Slot("Ready 1", CastleRules.ReadyText(S.ready[0]), S.ready[0].Empty ? null : S.ready[0].name);
-            Slot("Ready 2", CastleRules.ReadyText(S.ready[1]), S.ready[1].Empty ? null : S.ready[1].name);
+            Slot("Item 1", CastleRules.ReadyText(S.ready[0]), S.ready[0].Empty ? null : S.ready[0].name);
+            Slot("Item 2", CastleRules.ReadyText(S.ready[1]), S.ready[1].Empty ? null : S.ready[1].name);
         }
 
         /// <summary>The Barracks with the storage chest open.</summary>
@@ -1159,7 +1159,7 @@ namespace LightKeeper.Game.Castle
         {
             Clear("loadout", "barracks");
             GameShell("barracks", "Your loadout");
-            Words(main, "This is everything you take down to Talus, plus an empty Pack for what you find. Your weapon and armor stay on. In a fight, eat a Ready dish for 1 action to heal.", 15, Soft);
+            Words(main, "This is everything you take down to Talus, plus an empty Pack for what you find. Your weapon and armor stay on. In a fight, eat a dish from an Item slot for 1 action to heal.", 15, Soft);
             LoadoutCard();
             Eyebrow(main, "Weapon");
             var wr = Row(main);
@@ -1171,7 +1171,7 @@ namespace LightKeeper.Game.Castle
             for (int slot = 0; slot < 2; slot++)
             {
                 int sl = slot;
-                Eyebrow(main, $"Ready {slot + 1}: up to 3 of one dish from your chest");
+                Eyebrow(main, $"Item {slot + 1}: up to 3 of one dish from your chest");
                 var rr = Row(main);
                 Btn(rr, "Empty", () => { Rules.Unready(sl); Keep(); ShowLoadout(); }, S.ready[sl].Empty, true, 14);
                 var names = S.dishes.Concat(S.ready.Where(r => !r.Empty).Select(r => r.name)).Distinct().ToList();
@@ -1181,7 +1181,7 @@ namespace LightKeeper.Game.Castle
                     Btn(rr, $"{dish} ({Rules.DishCount(dish) + (on ? S.ready[sl].n : 0)})", () => { Rules.SetReady(sl, dish, 3); Keep(); ShowLoadout(); }, on, true, 14, dish);
                 }
             }
-            if (S.dishes.Count == 0 && S.ready.All(r => r.Empty)) Words(main, "No dishes yet. Cook something in the Kitchen to fill your Ready slots.", 14, Soft);
+            if (S.dishes.Count == 0 && S.ready.All(r => r.Empty)) Words(main, "No dishes yet. Cook something in the Kitchen to fill your Item slots.", 14, Soft);
         }
 
         void Spar() { if (Save.Armed) Battle(); else ShowRack(); }

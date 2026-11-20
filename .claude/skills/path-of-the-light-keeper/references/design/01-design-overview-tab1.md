@@ -219,7 +219,7 @@ Lifeforms have no battle moves of their own. They shape a Hero's stats, size and
 | Protector | Intercept: take a hit meant for an ally beside you |
 | Powerful | Heavy Blow: a hit does +1d6 and shoves the foe 2 hexes; +2 more on Power checks outside fights |
 | Wise | Foresight: roll a Calamity twice and keep the better one; +1 on every check outside fights, and a hint when you Look at a puzzle |
-| Collector | Lucky Find: one extra find on each dig and after each fight; a third Ready slot |
+| Collector | Lucky Find: one extra find on each dig and after each fight; a third Item slot |
 | Mysterious | Shadowstep: Vanish, then reappear up to 4 hexes away with +2 to hit; foes can't target you in round 1 |
 | Perceptive | Weak Point: one hit that ignores cover and guard; you see every foe's Life and Defense, and spot hidden clues |
 | Lucky | Fate's Favor: reroll any one die; a natural 1 also rolls an Enhancement |

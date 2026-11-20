@@ -24,7 +24,7 @@ Step 8 becomes the story and the charm instead.
 | # | Step | Where (new scenes in **bold**) | Teaches |
 | --- | --- | --- | --- |
 | 4 | Cecil limps, and the far well still has water: find his dropped buckets | yard → **the orchard path** → **the spring well** | Take, and Use an item on a spot |
-| 5 | Gremlins jump you at the spring well (2 or 3) | the spring well (fight) | the first real fight with a Ready item |
+| 5 | Gremlins jump you at the spring well (2 or 3) | the spring well (fight) | the first real fight with an item |
 | 6 | Carry the water home without spilling (a Speed check) | spring well → yard | choices with consequences |
 | 7 | Soup on Cecil's stove, and a salve for his leg | **Cecil's kitchen** | cooking and crafting, a taste of the Comet's Kitchen and Mystic |
 | 8 | Over soup: the old visitor, the sphere, and Grandmother's charm | Cecil's kitchen | listening; the Keepers' job is to clear the way |
@@ -72,7 +72,7 @@ Step 8 becomes the story and the charm instead.
 
 - [say] "You lower the bucket. Squeak. Squeak. Squeak! Gremlins pour out from under the oak roots!"
 - **The fight:** a new small map, the spring well with the oak (cover), a stone ring and a slope. Your Keeper takes on 3 plague gremlins, or 2 on a gentle setting **(check)**.
-- **Teaching:** a hint says "Ready items: drink Cecil's soup in a fight to heal." This is the first fight that suggests a Ready item.
+- **Teaching:** a hint says "Items: drink Cecil's soup in a fight to heal." This is the first fight that suggests an item.
 - [say] Win: "The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming."
 - **Knocked out:** the usual. You wake on the Comet, and your Pack stays by the spring well.
 - No level up yet: level 2 comes after Rotfang (N8).
@@ -91,7 +91,7 @@ Step 8 becomes the story and the charm instead.
 - Use water on the stove:
   - [ask] Cecil: "Char beans in, water in, and stir slow. My grandmother always said soup knows when you're in a hurry."
   - "Stir slow." → a short version of the Comet's cooking game: 15 seconds, one pot.
-  - **Result:** 2 or 3 bowls of Char Bean Soup, depending on the water. A bowl goes into your Ready slots if there's room.
+  - **Result:** 2 or 3 bowls of Char Bean Soup, depending on the water. A bowl goes into your Item slots if there's room.
 - **Salve:** this needs Mapleweed (the orchard) and Snarp Root (dug from the yard's soft corner, which Cecil points out).
   - [say] Use Mapleweed on Snarp Root: "You mash the Snarp Root with the Mapleweed. It smells awful and green, the way medicine should."
   - [ask] Cecil: "Rub it on my ankle? Thank you, friend." → [say] "The swelling goes down. Cecil wiggles his foot and grins."
@@ -314,7 +314,7 @@ This is an outline only; it gets its own script later. Brontu and Wooly aren't i
 | Level 2 after Rotfang, level 3 after the Creek Caves | the battle's level-1 override grows | HeroBuild + the Farluck mode |
 | The cave Fear meter (0 to 10, rises over time, penalties on all rolls, battle effects, ways to lower it) | a meter and darkening in the adventure; the penalty passed into the cave fights | FarluckAdventure state, Bout: a roll modifier and +1 to hit for foes |
 | Treywind and the Training Ground wait until after the Creek Caves (**done Nov 18**) | castle-comet.html: rubble until `S.caveDone`; Treywind wakes and thanks you, then teaches the level 3 ability (`showTeach`, L3 from hex-3v3.html) | CastleState.caveDone, the dialog data, the hub's teach panel, GameSave.ability3 |
-| Cecil's Charm as a Ready item | a battle item | Core item effect |
+| Cecil's Charm as an item | a battle item | Core item effect |
 
 ## Decisions (N8, Nov 18)
 

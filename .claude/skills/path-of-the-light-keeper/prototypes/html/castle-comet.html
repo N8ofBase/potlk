@@ -1252,7 +1252,7 @@ function showCourtyard() {
   if ($("#tdown")) $("#tdown").onclick = () => S.trip ? showTrip() : openTalk("wexler", "mission"); $("#back").onclick = showHub;
 }
 
-/* ---------- inventory (N8 2026-11-12): loadout = 1 Weapon, 1 Armor, 2 Ready slots (stacks of up to 3).
+/* ---------- inventory (N8 2026-11-12): loadout = 1 Weapon, 1 Armor, 2 Item slots (stacks of up to 3).
    The Pack holds what you find on Talus: 8 slots, stacks of 10. It comes home with you through your Return Shard or any Icosa Crystal in a town.
    Knocked out: you keep your loadout; the Pack stays where you fell and can be recovered once. */
 const PACK_SLOTS = 8, PACK_STACK = 10, READY_STACK = 3;
@@ -1279,28 +1279,28 @@ function loadoutCard() {
   return `<div class="loadout">
     <div class="gslot"><span class="eyebrow">Weapon</span><b>${GEAR[L.weapon] ? GEAR[L.weapon].name : "None"}</b></div>
     <div class="gslot"><span class="eyebrow">Armor</span><b>${GEAR[L.armor] ? GEAR[L.armor].name : "None"}</b></div>
-    <div class="gslot"><span class="eyebrow">Ready 1</span><b>${readyText(L.ready[0])}</b></div>
-    <div class="gslot"><span class="eyebrow">Ready 2</span><b>${readyText(L.ready[1])}</b></div></div>`;
+    <div class="gslot"><span class="eyebrow">Item 1</span><b>${readyText(L.ready[0])}</b></div>
+    <div class="gslot"><span class="eyebrow">Item 2</span><b>${readyText(L.ready[1])}</b></div></div>`;
 }
 
 /* Loadout screen, in the Barracks */
 function showLoadout() {
   stopGame(); invInit();
   const L = S.loadout;
-  // put Ready items back in the chest while choosing, so the lists show everything you own
+  // put items back in the chest while choosing, so the lists show everything you own
   L.ready.forEach(r => { if (r) for (let i = 0; i < r.n; i++) S.dishes.push(r.name); }); L.ready = [null, null];
   const names = [...new Set(S.dishes)];
   const gearOpts = slot => `<option value="">None</option>` + S.gear.filter(g => GEAR[g].slot === slot).map(g => `<option value="${g}" ${L[slot] === g ? "selected" : ""}>${GEAR[g].name} (${gearLine(GEAR[g])})</option>`).join("");
   const readyOpts = `<option value="">Empty</option>` + names.map(n => `<option value="${n}">${n} (${dishCount(n)} in your chest)</option>`).join("");
   $("#view").innerHTML = `<div class="panel"><div class="eyebrow">Barracks</div><h2>Your loadout</h2>
-    <p class="note" style="max-width:62ch">This is everything you take down to Talus, plus an empty Pack for what you find. Weapon and armor stay equipped. Ready items are used up: free in the field, 1 action in combat.</p>
+    <p class="note" style="max-width:62ch">This is everything you take down to Talus, plus an empty Pack for what you find. Weapon and armor stay equipped. Items are used up: free in the field, 1 action in combat.</p>
     <div class="loadForm">
       <label>Weapon <select id="lw">${gearOpts("weapon")}</select></label>
       <label>Armor <select id="la">${gearOpts("armor")}</select></label>
-      <label>Ready 1 <select id="r1">${readyOpts}</select> <select id="n1"><option>1</option><option>2</option><option>3</option></select></label>
-      <label>Ready 2 <select id="r2">${readyOpts}</select> <select id="n2"><option>1</option><option>2</option><option>3</option></select></label>
+      <label>Item 1 <select id="r1">${readyOpts}</select> <select id="n1"><option>1</option><option>2</option><option>3</option></select></label>
+      <label>Item 2 <select id="r2">${readyOpts}</select> <select id="n2"><option>1</option><option>2</option><option>3</option></select></label>
     </div>
-    ${names.length ? "" : '<p class="note">No dishes yet. Cook something in the Kitchen to fill your Ready slots.</p>'}
+    ${names.length ? "" : '<p class="note">No dishes yet. Cook something in the Kitchen to fill your Item slots.</p>'}
     <div class="btns"><button class="btn primary" type="button" id="saveLoad">Save loadout</button><button class="btn" type="button" id="back">Back to the Barracks</button></div>
     <p class="note" id="loadMsg"></p></div>`;
   const saveIt = () => {
@@ -1312,7 +1312,7 @@ function showLoadout() {
     });
     save();
   };
-  $("#saveLoad").onclick = () => { saveIt(); $("#loadMsg").innerHTML = `Saved. Ready 1: <b>${readyText(L.ready[0])}</b>. Ready 2: <b>${readyText(L.ready[1])}</b>.`; $("#saveLoad").disabled = true; };
+  $("#saveLoad").onclick = () => { saveIt(); $("#loadMsg").innerHTML = `Saved. Item 1: <b>${readyText(L.ready[0])}</b>. Item 2: <b>${readyText(L.ready[1])}</b>.`; $("#saveLoad").disabled = true; };
   $("#back").onclick = () => { if (!$("#saveLoad").disabled) saveIt(); showRoom("barracks"); };
 }
 
@@ -1339,7 +1339,7 @@ function showTrip(msg = "") {
     <div class="eyebrow">Pack: ${S.pack.length} of ${PACK_SLOTS} slots, stacks of ${PACK_STACK}</div>${packGrid(S.pack)}
     <div class="btns">
       <button class="btn" type="button" id="gather">Gather and fight (find things)</button>
-      <button class="btn" type="button" id="use" ${L.ready.some(Boolean) ? "" : "disabled"}>Use a Ready item</button>
+      <button class="btn" type="button" id="use" ${L.ready.some(Boolean) ? "" : "disabled"}>Use an item</button>
       ${S.dropped && S.dropped.where === t.where ? '<button class="btn" type="button" id="recover">Go back for your dropped Pack</button>' : ""}
       <button class="btn primary" type="button" id="home">Crack your Return Shard</button>
       <button class="btn" type="button" id="ko">Get knocked out (demo)</button></div></div>`;
@@ -1417,7 +1417,7 @@ const FEATURES = {
   Protector: ["Intercept", "Take a hit meant for an ally beside you", "def"],
   Powerful: ["Heavy Blow", "A hit does +1d6 and shoves the foe 2 hexes; +2 more on Power checks outside fights", "foe"],
   Wise: ["Foresight", "Roll a Calamity twice and keep the better one; +1 on every check outside fights, and a hint when you Look at a puzzle", "hit"],
-  Collector: ["Lucky Find", "One extra find on each dig and after each fight; a third Ready slot", "foe"],
+  Collector: ["Lucky Find", "One extra find on each dig and after each fight; a third Item slot", "foe"],
   Mysterious: ["Shadowstep", "Vanish, then reappear up to 4 hexes away with +2 to hit; foes can't target you in round 1", "def"],
   Perceptive: ["Weak Point", "One hit that ignores cover and guard; you see every foe's Life and Defense, and spot hidden clues", "hit"],
   Lucky: ["Fate's Favor", "Reroll any one die; a natural 1 also rolls an Enhancement", "hit"],
@@ -1619,7 +1619,7 @@ TALK.treywind = {
     { t: "Can we hug it out instead?", s: "Silly", go: "hug" },
     { t: "(Pick up a practice weapon and wait.)", s: "Shy", go: "rack" },
     { t: "Try to keep up.", s: "Smug", go: "smug" } ] },
-  how: { t: "Everyone rolls D20 plus Speed to see who goes first. On your turn you get a free Move and 2 actions: attack, use your ability (once a round), use your Feature (once a fight), a Ready item, or Defend.", next: "rack" },
+  how: { t: "Everyone rolls D20 plus Speed to see who goes first. On your turn you get a free Move and 2 actions: attack, use your ability (once a round), use your Feature (once a fight), an item, or Defend.", next: "rack" },
   hug: { t: "<em>(Treywind stares.)</em> ...After. Maybe. Weapon first!", next: "rack" },
   smug: { t: "HA! I like you. I'm still going to knock you over.", next: "rack" },
   rack: { t: "Georgia left a rack of training weapons. Pick one that fits your role, and take some cloth armor.", c: [ { t: "Go to the weapon rack.", go: "weapons" } ] },
@@ -1859,7 +1859,7 @@ function heroCfg() {
     dice: S.dice && DICE.body[S.dice.body] ? { body: DICE.body[S.dice.body][1], num: DICE.num[S.dice.num][1], finish: S.dice.finish } : undefined };
 }
 /* Farluck Farm: the painted-screen adventure (farluck-adventure.html, from the Path of the Light Keeper thread) with its hex battle.
-   Your Hero and Ready items go in through the URL hash; your Pack, Cecil's gifts and what's left of your Ready items come back by postMessage. */
+   Your Hero and items go in through the URL hash; your Pack, Cecil's gifts and what's left of your items come back by postMessage. */
 function showFarluck(start) {
   stopGame();
   // you gear up from your chest before the first trip (N8): Wexler sends you to the Barracks until you have a weapon on

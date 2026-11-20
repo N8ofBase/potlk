@@ -306,7 +306,7 @@ namespace LightKeeper.Game.Farluck
                 Ui.Label(content, text, 14, on ? Ink : Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
             }
             Slot((save.Armed ? "" : "⚔ ") + (save.Armed ? WeaponName(save.weapon) : (Data.RoleWeapon.TryGetValue(save.role ?? "", out var w) ? w : "Weapon")), null, true, save.weapon);
-            for (int i = 0; i < 2; i++) { var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; Slot(r != null && !r.Empty ? $"{r.name} x{r.n}" : "Ready " + (i + 1), null, r != null && !r.Empty, r != null && !r.Empty ? r.name : null); }
+            for (int i = 0; i < 2; i++) { var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; Slot(r != null && !r.Empty ? $"{r.name} x{r.n}" : "Item " + (i + 1), null, r != null && !r.Empty, r != null && !r.Empty ? r.name : null); }
             int shards = Adv.PackCount(FarluckAdventure.Shard);
             Slot(shards > 0 ? $"Return Shard x{shards}" : "Return Shard", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards > 0, "shard");
             if (Adv.PackCount(FarluckAdventure.Charm) > 0) Slot("Cecil's Charm", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); }, true, "charm");

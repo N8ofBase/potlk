@@ -19,7 +19,7 @@ namespace LightKeeper.Core.Castle
         public static Plot Rough(bool stream) => new Plot { stream = stream };
     }
 
-    /// <summary>A Ready slot in your loadout: a stack of up to 3 dishes.</summary>
+    /// <summary>An Item slot in your loadout: a stack of up to 3 dishes.</summary>
     /// <summary>What your gear does in a fight: the weapon's name and reach, + damage, + Defense (saved for the fights to read).</summary>
     [Serializable] public sealed class FightGear { public string weapon; public int range, dmg, def; }
 
@@ -330,12 +330,12 @@ namespace LightKeeper.Core.Castle
             ? $"{g.DiceCount}d{g.DiceSides} + {statName(g.Stat)}, range {g.Range}{(g.Def != 0 ? $", +{g.Def} Defense" : "")}"
             : $"+{g.Def} Defense{(g.Spd != 0 ? $", {(g.Spd > 0 ? "+" : "")}{g.Spd} Speed" : "")}";
 
-        // ---------------------------------------------------------------- loadout (Ready slots hold up to 3 dishes)
+        // ---------------------------------------------------------------- loadout (Item slots hold up to 3 dishes)
         public const int ReadyStack = 3;
         public int DishCount(string name) => S.dishes.Count(d => d == name);
         /// <summary>Puts a slot's dishes back in the chest.</summary>
         public void Unready(int slot) { var r = S.ready[slot]; if (!r.Empty) for (int i = 0; i < r.n; i++) S.dishes.Add(r.name); S.ready[slot] = new ReadySlot(); }
-        /// <summary>Fills a Ready slot from the chest (what was in it goes back first). Returns how many it took.</summary>
+        /// <summary>Fills an Item slot from the chest (what was in it goes back first). Returns how many it took.</summary>
         public int SetReady(int slot, string name, int n)
         {
             Unready(slot);

@@ -160,7 +160,7 @@ button.slot:hover,button.slot:focus-visible{border-color:var(--gold);outline:non
     <div class="sec who"><h4>Light Keeper</h4><b id="whoName"></b><small id="whoSub"></small></div>
     <div class="sec stats" id="statSec"><h4>Stats · Level 1</h4><div class="lifebar" title="Life"><i id="lifeFill"></i><span id="lifeTxt"></span></div><div class="stg" id="statGrid"></div></div>
     <div class="sec"><h4>Actions</h4><div class="verbs" id="verbs"></div></div>
-    <div class="sec"><h4>Gear and Ready</h4><div class="slots" id="slots"></div></div>
+    <div class="sec"><h4>Gear and items</h4><div class="slots" id="slots"></div></div>
     <div class="sec"><h4>Pack</h4><button type="button" class="slot pack" id="packBtn" aria-label="Open Pack"></button></div>
     <div class="sec artSec"><h4>Art</h4><button type="button" class="artbtn" id="artBtn" title="Switch character art">Classic</button><button type="button" class="artbtn" id="bgBtn" title="Switch scene art" style="margin-top:4px">Painted</button></div>
     <div class="sec"><button type="button" class="help" id="helpBtn" aria-label="How to play" title="How to play">?</button></div>
@@ -174,7 +174,7 @@ button.slot:hover,button.slot:focus-visible{border-color:var(--gold);outline:non
     <li>With <b>Walk</b> on, tapping something does the obvious thing: look at it, or go that way.</li>
     <li>What your Light Keeper notices and says appears <b>above their head</b>.</li>
     <li><b>Talking</b> opens a window with answers. Your Style adds one bonus answer, and some people warm to it.</li>
-    <li>Your <b>Ready slots</b> hold food or potions for the road. Open the <b>Pack</b> to see what you've found and your Journal.</li>
+    <li>Your <b>Item slots</b> hold food or potions for the road. Open the <b>Pack</b> to see what you've found and your Journal.</li>
     <li>The <b>Return Shard</b> takes you home to the Castle Comet at any time, with your Pack. Once you help someone, their <b>hearth</b> becomes a free way home.</li>
     <li>When a fight starts, the game switches to the <b>hex battle map</b>.</li>
   </ul>
@@ -1348,7 +1348,7 @@ function buildBar(){
     b.onclick=()=>{ verb=v; setItem(null); bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.textContent===v)); }; bar.appendChild(b); });
   const sl=$("slots"); sl.innerHTML=""; const L=heroLook();
   const w=document.createElement("div"); w.className="slot"; w.title="Weapon"; w.innerHTML=`<span class="ic">⚔</span>${(HERO&&HERO.weapon)||ROLE_WEAPON[L.role]}`; sl.appendChild(w);
-  READY.forEach((r,i)=>{ const d=document.createElement("div"); d.className="slot"+(r?"":" empty"); d.title="Ready slot "+(i+1); d.innerHTML=r?slotHTML(r.name,r.n):slotHTML(null,0,"Ready "+(i+1)); sl.appendChild(d); });
+  READY.forEach((r,i)=>{ const d=document.createElement("div"); d.className="slot"+(r?"":" empty"); d.title="Item slot "+(i+1); d.innerHTML=r?slotHTML(r.name,r.n):slotHTML(null,0,"Item "+(i+1)); sl.appendChild(d); });
   const rs=document.createElement("button"); rs.type="button"; rs.className="slot"+(pack["Return Shard"]?"":" empty"); rs.title="Return Shard: go home any time";
   rs.innerHTML=slotHTML(pack["Return Shard"]?"Return Shard":null,pack["Return Shard"]||0,"Return Shard"); rs.onclick=()=>{ if(pack["Return Shard"]&&!busy&&!$("box").classList.contains("on")) goHome("shard"); else if(!pack["Return Shard"]) say("No Return Shard left. Find a hearth or a town's Icosa Crystal."); };
   sl.appendChild(rs);

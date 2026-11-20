@@ -1279,7 +1279,7 @@
     ]
    },
    "how": {
-    "t": "Everyone rolls D20 plus Speed to see who goes first. On your turn you get a free Move and 2 actions: attack, use your ability (once a round), use your Feature (once a fight), a Ready item, or Defend.",
+    "t": "Everyone rolls D20 plus Speed to see who goes first. On your turn you get a free Move and 2 actions: attack, use your ability (once a round), use your Feature (once a fight), an item, or Defend.",
     "next": "rack"
    },
    "hug": {

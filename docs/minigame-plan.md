@@ -134,7 +134,7 @@ Each Trade is a short game, and how well you do sets the gear's quality (Plain, 
 **Just decorating (N8, Nov 17).** No minigame. Buy Crit Dice styles, furniture and banners with Icosa Coins, and place the decorations around the Comet's rooms. Each Boutique level stocks more to buy.
 
 ### Mystic (Meya): enchanting and the Elixerist
-- **★ A. Elixer mixing (puzzle).** Pour colored liquids between flasks to hit the recipe's color and amount (a water-sort puzzle). Harder levels add more flasks and mixes that bubble over. It makes potions for the Ready slots.
+- **★ A. Elixer mixing (puzzle).** Pour colored liquids between flasks to hit the recipe's color and amount (a water-sort puzzle). Harder levels add more flasks and mixes that bubble over. It makes potions for the Item slots.
 - **B. Rune tracing for enchants.** Trace a glowing rune on the gear in one stroke without lifting. Clean lines make stronger enchants, and harder runes come with each level.
 - **C. Lift a curse.** A sliding-tile puzzle that rebuilds a cracked sigil. It's rarer, for cursed items found on Talus.
 - **My pick for the full room:** A for potions, B for enchants (Meya has two jobs, so two small games).

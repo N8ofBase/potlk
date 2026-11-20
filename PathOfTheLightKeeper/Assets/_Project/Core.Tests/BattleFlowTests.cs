@@ -51,7 +51,7 @@ namespace LightKeeper.Core.Tests
             Assert.AreEqual("+2D6 Life", Dishes.HealText("Char Bean Soup"));
         }
 
-        /// <summary>Eat from a Ready slot: only when hurt, 1 action, the right Life, one fewer in the slot.</summary>
+        /// <summary>Eat from an Item slot: only when hurt, 1 action, the right Life, one fewer in the slot.</summary>
         [Test]
         public void EatingAReadyDishHealsForAnAction()
         {

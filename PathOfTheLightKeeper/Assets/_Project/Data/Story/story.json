@@ -558,7 +558,7 @@
   },
   "Collector": {
    "action": "Lucky Find",
-   "text": "One extra find on each dig and after each fight; a third Ready slot"
+   "text": "One extra find on each dig and after each fight; a third Item slot"
   },
   "Mysterious": {
    "action": "Shadowstep",

@@ -3,7 +3,7 @@ using System.Linq;
 namespace LightKeeper.Core.Castle
 {
     /// <summary>
-    /// What a dish does when you eat it in a fight (from a Ready slot, 1 action). Nutrient Paste is the castle's old food
+    /// What a dish does when you eat it in a fight (from an Item slot, 1 action). Nutrient Paste is the castle's old food
     /// (the custodians lived on it before the Farm): 3 tins wait in your chest, and each heals 1 Life. Porridge heals 1D6
     /// and Char Bean Soup 2D6 (their recipes say "restores 1D6 / 2D6 Life on Talus"). The others are for before a battle.
     /// Cooked dishes carry a quality in front ("Tasty Gorgrain Porridge", "Cecil's Char Bean Soup"), so names match on the end.
