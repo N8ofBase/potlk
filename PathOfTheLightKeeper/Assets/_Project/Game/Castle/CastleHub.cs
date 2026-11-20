@@ -363,15 +363,23 @@ namespace LightKeeper.Game.Castle
         {
             var spot = Ui.Box(layer, "Hot " + label); Ui.Pin(spot, new Vector2(0, 1), new Vector2(x - 18, -(y - 14)), new Vector2(w + 36, h + 28));
             spot.pivot = new Vector2(0, 1); spot.anchoredPosition = new Vector2(x - 18, -(y - 14));
-            var glow = Ui.Raw(spot, "Aura", aura); Ui.Stretch(glow.rectTransform); glow.raycastTarget = true; glow.color = new Color(1, 1, 1, 0);
-            var btn = spot.gameObject.AddComponent<Button>(); btn.transition = Selectable.Transition.None; btn.targetGraphic = glow; btn.onClick.AddListener(() => click());
+            // the click area: clear, on top
+            var hit = spot.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0);
+            var btn = spot.gameObject.AddComponent<Button>(); btn.transition = Selectable.Transition.None; btn.targetGraphic = hit; btn.onClick.AddListener(() => click());
+            // the hover halo: faint, and behind the figures so it never tints them (N8: much more subtle)
+            var glow = Ui.Raw(layer, "Aura " + label, aura); glow.raycastTarget = false; glow.color = new Color(1, 1, 1, 0);
+            var gr = glow.rectTransform; gr.anchorMin = gr.anchorMax = gr.pivot = new Vector2(0, 1); gr.anchoredPosition = spot.anchoredPosition; gr.sizeDelta = spot.sizeDelta;
+            gr.SetAsFirstSibling();
+            // the name tag: the layer is scaled up to fit the screen, so draw the words at their real size and scale the tag back down (no blur)
+            float k = Mathf.Max(1, layer.localScale.x);
             var tag = Ui.RoundBox(spot, "Name", Void); tag.anchorMin = tag.anchorMax = new Vector2(.5f, 1); tag.pivot = new Vector2(.5f, 0); tag.anchoredPosition = new Vector2(0, 2);
-            var tl = tag.gameObject.AddComponent<HorizontalLayoutGroup>(); tl.padding = new RectOffset(9, 9, 3, 4); tl.childControlWidth = tl.childControlHeight = true; Ui.Fit(tag);
-            var tt = Ui.Label(tag, label, 11, Ink, FontStyle.Bold); tt.horizontalOverflow = HorizontalWrapMode.Overflow; tag.GetComponent<Image>().raycastTarget = false;
+            tag.localScale = new Vector3(1 / k, 1 / k, 1);
+            var tl = tag.gameObject.AddComponent<HorizontalLayoutGroup>(); tl.padding = new RectOffset(Mathf.RoundToInt(9 * k), Mathf.RoundToInt(9 * k), Mathf.RoundToInt(3 * k), Mathf.RoundToInt(4 * k)); tl.childControlWidth = tl.childControlHeight = true; Ui.Fit(tag);
+            var tt = Ui.Label(tag, label, Mathf.RoundToInt(11 * k), Ink, FontStyle.Bold); tt.horizontalOverflow = HorizontalWrapMode.Overflow; tag.GetComponent<Image>().raycastTarget = false;
             tag.gameObject.SetActive(false);
             var tr = spot.gameObject.AddComponent<EventTrigger>();
             void On(EventTriggerType t, float a) { var e = new EventTrigger.Entry { eventID = t }; e.callback.AddListener(_ => { glow.color = new Color(1, 1, 1, a); tag.gameObject.SetActive(a > 0); if (a > 0) spot.SetAsLastSibling(); }); tr.triggers.Add(e); }
-            On(EventTriggerType.PointerEnter, 1); On(EventTriggerType.PointerExit, 0);
+            On(EventTriggerType.PointerEnter, .45f); On(EventTriggerType.PointerExit, 0);
         }
 
         List<Dictionary<string, object>> HotList(string group, string room) =>

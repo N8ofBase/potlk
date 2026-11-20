@@ -39,7 +39,15 @@ namespace LightKeeper.EditorTools
 
         static bool Build()
         {
+            // the page's title; the old name comes back after, since the Editor's save folder is named after it
+            string oldName = PlayerSettings.productName;
             PlayerSettings.productName = "Path of the Light Keeper";
+            try { return BuildWeb(); }
+            finally { PlayerSettings.productName = oldName; }
+        }
+
+        static bool BuildWeb()
+        {
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = false;   // tools/aws/deploy-web.ps1 sends the headers instead
             PlayerSettings.WebGL.nameFilesAsHashes = true;        // a new build never mixes with cached old files
