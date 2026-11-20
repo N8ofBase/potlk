@@ -32,7 +32,9 @@ namespace LightKeeper.Game.Dialog
         {
             ["Serious"] = Ui.Hex("#9cc0e6"), ["Silly"] = Ui.Hex("#f0c25e"), ["Shy"] = Ui.Hex("#b4cf8e"), ["Smug"] = Ui.Hex("#d6a6e0"),
         };
-        const float CharsPerSecond = 2 / .022f, CheckPause = 1.3f, ToastTime = 3.4f, Width = 1000, Height = 300, Medal = 150, Gap = 22;
+        const float CharsPerSecond = 2 / .022f, CheckPause = 1.3f, ToastTime = 3.4f, Width = 1000, Medal = 150, Gap = 22;
+        /// <summary>How far the speaker's bubble sits from the top, and the answers from the bottom (above a screen's dock).</summary>
+        public float TopInset = 96, BottomInset = 22;
 
         public DialogRunner Runner { get; private set; }
         /// <summary>A screen the talk asked for ("play:dig", "room:scrap", "rest", "battle"...).</summary>
@@ -69,12 +71,13 @@ namespace LightKeeper.Game.Dialog
             var backBtn = back.gameObject.AddComponent<Button>(); backBtn.transition = Selectable.Transition.None;
             backBtn.onClick.AddListener(() => { if (Typing || Runner != null && Runner.WaitsForTap) Advance(); });
 
+            // the speaker and their bubble near the top (N8): its top stays put, and it grows down for a long line
             box = Ui.Box(back, "Box", null);
-            box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f, 0); box.anchoredPosition = new Vector2(0, 18);
+            box.anchorMin = box.anchorMax = box.pivot = new Vector2(.5f, 1); box.anchoredPosition = new Vector2(0, -TopInset);
             var col = box.gameObject.AddComponent<VerticalLayoutGroup>();
-            col.padding = new RectOffset(0, 0, 18, 0); col.spacing = 14; col.childAlignment = TextAnchor.UpperLeft;
+            col.padding = new RectOffset(0, 0, 18, 0); col.childAlignment = TextAnchor.UpperLeft;
             col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = true; col.childForceExpandHeight = false;
-            box.sizeDelta = new Vector2(Width, Height);
+            box.sizeDelta = new Vector2(Width, 0); Ui.Fit(box, false, true);
 
             // the speaker's medallion and the bubble, side by side, their bottoms level
             var row = Ui.Box(box, "Speaker");
@@ -127,7 +130,10 @@ namespace LightKeeper.Game.Dialog
             Ui.Pin(more.rectTransform, new Vector2(1, 0), new Vector2(-22, 10), new Vector2(240, 20)); more.rectTransform.pivot = new Vector2(1, 0);
 
             // your answers: pills under the bubble
-            choices = Ui.VBox(box, 8, new RectOffset((int)(Medal + Gap), 0, 0, 0), TextAnchor.UpperLeft, true);
+            // your answers at the bottom, just above the screen's own bar (BottomInset); they grow upward
+            choices = Ui.VBox(back, 8, new RectOffset(0, 0, 0, 0), TextAnchor.LowerLeft, true);
+            choices.anchorMin = choices.anchorMax = choices.pivot = new Vector2(.5f, 0); choices.sizeDelta = new Vector2(Width - Medal - Gap, 0);
+            choices.anchoredPosition = new Vector2((Medal + Gap) / 2, BottomInset); Ui.Fit(choices, false, true);
             choicesShown = choices.gameObject.AddComponent<CanvasGroup>();
 
             // Toasts: a parchment note at the top (warmed to you, your Style, a new clue).
@@ -233,8 +239,8 @@ namespace LightKeeper.Game.Dialog
             BuildChoices();
             choicesShown.alpha = 0; choicesShown.blocksRaycasts = false;
             // one size for every line; a line too long for it gets a taller box now, before it types, never while it types
-            LayoutRebuilder.ForceRebuildLayoutImmediate(box);
-            box.sizeDelta = new Vector2(Width, Mathf.Max(Height, LayoutUtility.GetPreferredHeight(box) + 24));
+            box.anchoredPosition = new Vector2(0, -TopInset); choices.anchoredPosition = new Vector2((Medal + Gap) / 2, BottomInset);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(box); LayoutRebuilder.ForceRebuildLayoutImmediate(choices);
             if (!Typing) ShowChoices();
         }
 
@@ -295,10 +301,11 @@ namespace LightKeeper.Game.Dialog
             v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = v.childForceExpandHeight = false;
             Ui.Size(holder).flexibleWidth = 0;
             var p = Ui.Box(holder, "Tag", null);
-            Ui.RoundEdge(p, color);
-            var h = p.gameObject.AddComponent<HorizontalLayoutGroup>(); h.padding = new RectOffset(8, 8, 2, 3); h.childControlWidth = h.childControlHeight = true;
-            var t = Ui.Label(p, text, 12, color, FontStyle.Bold); t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            Ui.Size(p).flexibleWidth = 0;
+            var ring = Ui.RoundEdge(p, color); ring.pixelsPerUnitMultiplier = 1.5f;   // the corners fit a 20px tag
+            var h = p.gameObject.AddComponent<HorizontalLayoutGroup>(); h.padding = new RectOffset(9, 9, 0, 0); h.childAlignment = TextAnchor.MiddleCenter;
+            h.childControlWidth = h.childControlHeight = true; h.childForceExpandWidth = h.childForceExpandHeight = false;
+            var t = Ui.Label(p, text, 12, color, FontStyle.Bold, TextAnchor.MiddleCenter); t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var le = Ui.Size(p, -1, 20); le.flexibleWidth = 0; le.flexibleHeight = 0;
         }
 
         static void Hoverable(GameObject go, Image bg, Image edge)

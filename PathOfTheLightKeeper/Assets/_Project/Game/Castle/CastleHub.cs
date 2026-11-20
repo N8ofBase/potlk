@@ -51,8 +51,9 @@ namespace LightKeeper.Game.Castle
         string roomId;
         public string RoomId { get => roomId; private set { roomId = value; foreach (var m in dockMarks) m(); } }
 
-        public static readonly Color Void = Ui.Hex("#0c0f1f"), Hall = Ui.Hex("#171c35"), Stone = Ui.Hex("#262c4d"), Line = Ui.Hex("#3b4370"), Ink = Ui.Hex("#ede7d6"),
-            Soft = Ui.Hex("#a8a6bd"), Comet = Ui.Hex("#f0c04f"), Ember = Ui.Hex("#e2714b"), Frost = Ui.Hex("#82cbd9"), Leaf = Ui.Hex("#8fc274"), Edge = Ui.Hex("#8a6a3a");
+        // the storybook look (N8, Nov 19): warm dark panels, gold edges, cream words (Look)
+        public static readonly Color Void = Look.Night, Hall = Look.Panel, Stone = Look.Stone, Line = Look.PillEdge, Ink = Look.Cream,
+            Soft = Ui.Hex("#c9b892"), Comet = Ui.Hex("#f0c04f"), Ember = Ui.Hex("#e2714b"), Frost = Ui.Hex("#82cbd9"), Leaf = Ui.Hex("#8fc274"), Edge = Ui.Hex("#8a6a3a");
 
         Canvas canvas;
         RectTransform root, main, side, topInfo, plotNote, stage, mainHolder, drawer, hudNext, dockRooms;
@@ -125,7 +126,7 @@ namespace LightKeeper.Game.Castle
             if (canvas != null) Ui.Kill(canvas.gameObject);
             canvas = Ui.MakeCanvas("Castle Comet", Camera.main, 100);
             root = (RectTransform)canvas.transform;
-            var back = Ui.Raw(root, "Night", Ui.Radial(Ui.Hex("#1d2346"), Void, .3f, .2f)); Ui.Stretch(back.rectTransform);
+            var back = Ui.Raw(root, "Night", Ui.Radial(Ui.Hex("#1d2346"), Ui.Hex("#0c0f1f"), .3f, .2f)); Ui.Stretch(back.rectTransform);
 
             // the painted hall or room fills the screen; the other screens (building, loadout, minigames) sit on one card
             stage = Ui.Box(root, "Stage"); Ui.Stretch(stage);
@@ -133,17 +134,19 @@ namespace LightKeeper.Game.Castle
             mainHolder = Ui.RoundBox(root, "Main", new Color(Hall.r, Hall.g, Hall.b, .9f)); mainHolder.anchorMin = new Vector2(.5f, 0); mainHolder.anchorMax = new Vector2(.5f, 1);
             mainHolder.pivot = new Vector2(.5f, .5f); mainHolder.sizeDelta = new Vector2(1120, 0); mainHolder.offsetMin = new Vector2(-560, DockH + 12); mainHolder.offsetMax = new Vector2(560, -70);
             main = Ui.Scroll(mainHolder, "Scroll", new RectOffset(36, 28, 26, 26), 12, out mainScroll); Ui.Stretch((RectTransform)main.parent, 0, 4, 0, 4);
-            cardRing = Ui.RoundEdge(mainHolder, new Color(Comet.r, Comet.g, Comet.b, .35f));
+            cardRing = Look.Edge(mainHolder, Look.DeepGold); Look.Edge(mainHolder, new Color(Look.Gold.r, Look.Gold.g, Look.Gold.b, .4f), 4);
             Canvas.willRenderCanvases -= FitCard; Canvas.willRenderCanvases += FitCard;
 
             // top center: the next thing to do, in one small pill
             hudNext = Ui.RoundBox(root, "Next", Void); Ui.Pin(hudNext, new Vector2(.5f, 1), new Vector2(0, -14), Vector2.zero);
             var nl = hudNext.gameObject.AddComponent<HorizontalLayoutGroup>(); nl.padding = new RectOffset(18, 18, 7, 9); nl.childControlWidth = nl.childControlHeight = true;
-            Ui.Fit(hudNext); Ui.Outline(hudNext, 1, new Color(Comet.r, Comet.g, Comet.b, .4f), 3);
+            Ui.Fit(hudNext); Look.Edge(hudNext, Look.DeepGold);
 
             // the dock along the bottom: the rooms on the left; the Satchel, the Journal, the day and your coins on the right
             var dock = Ui.Box(root, "Dock", Void); dock.anchorMin = new Vector2(0, 0); dock.anchorMax = new Vector2(1, 0); dock.pivot = new Vector2(.5f, 0); dock.sizeDelta = new Vector2(0, DockH); dock.anchoredPosition = Vector2.zero;
-            var dl = Ui.Box(dock, "Line", new Color(Comet.r, Comet.g, Comet.b, .55f)); dl.anchorMin = new Vector2(0, 1); dl.anchorMax = new Vector2(1, 1); dl.pivot = new Vector2(.5f, 1); dl.sizeDelta = new Vector2(0, 1); dl.anchoredPosition = Vector2.zero;
+            // a gold rule along the top, with a faint second line under it (the double gold edge)
+            foreach (var (y, c) in new[] { (0f, Look.DeepGold), (-4f, new Color(Look.Gold.r, Look.Gold.g, Look.Gold.b, .35f)) })
+            { var dl = Ui.Box(dock, "Line", c); dl.anchorMin = new Vector2(0, 1); dl.anchorMax = new Vector2(1, 1); dl.pivot = new Vector2(.5f, 1); dl.sizeDelta = new Vector2(0, y == 0 ? 2 : 1); dl.anchoredPosition = new Vector2(0, y); dl.GetComponent<Image>().raycastTarget = false; }
             var dr = Ui.HBox(dock, 6, new RectOffset(14, 16, 8, 8)); Ui.Stretch(dr);
             dockRooms = Ui.HBox(dr, 4, new RectOffset(0, 0, 0, 0));
             var gap = Ui.Box(dr, "Gap"); Ui.Size(gap).flexibleWidth = 1;
@@ -154,7 +157,7 @@ namespace LightKeeper.Game.Castle
             // the drawer: a solid panel on the right, above the dock, with the satchel or the Journal
             drawer = Ui.RoundBox(root, "Drawer", Hall); drawer.anchorMin = new Vector2(1, 0); drawer.anchorMax = new Vector2(1, 1); drawer.pivot = new Vector2(1, .5f);
             drawer.offsetMin = new Vector2(-470, DockH + 12); drawer.offsetMax = new Vector2(-16, -70);
-            Ui.Outline(drawer, 1, new Color(Comet.r, Comet.g, Comet.b, .45f), 3);
+            Look.Frame(drawer);
             var dh = Ui.HBox(drawer, 8, new RectOffset(20, 12, 12, 0)); dh.anchorMin = new Vector2(0, 1); dh.anchorMax = new Vector2(1, 1); dh.pivot = new Vector2(.5f, 1); dh.sizeDelta = new Vector2(0, 52);
             drawerTitle = Ui.Label(dh, "", 22, Comet, FontStyle.Bold); Ui.Size(drawerTitle, 370);
             var (xb, xc, _) = Ui.Button(dh, "Close", new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), () => Drawer(null), new RectOffset(10, 10, 2, 4));
@@ -166,6 +169,7 @@ namespace LightKeeper.Game.Castle
             Box = gameObject.GetComponent<DialogBox>() ?? gameObject.AddComponent<DialogBox>();
             var state = Save.DialogState(); if (S.farluckDone) state.Flags.Add("farluckDone"); if (S.caveDone) state.Flags.Add("caveDone");
             Box.Build(canvas, new DialogRunner(Talk, state, new Mulberry32Dice(seed ^ 0x5bd1e995), () => HeroBuild.Stats(Story, Save.Sheet()).C));
+            Box.BottomInset = DockH + 14;   // the answers sit just above the dock
             Box.HeroSkin = () => Save.skin;
             Box.Exit += OnExit;
             Box.Closed += OnTalkClosed;
@@ -280,10 +284,10 @@ namespace LightKeeper.Game.Castle
 
         public Button Btn(Transform parent, string text, Action click, bool primary = false, bool on = true, int size = 15, string icon = null)
         {
-            var (b, content, btn) = Ui.Button(parent, text, primary ? Comet : Stone, primary ? Comet : Line, click, new RectOffset(icon != null ? 10 : 16, 16, icon != null ? 5 : 8, icon != null ? 6 : 9));
-            Round(b, primary ? (Color?)null : Line);
+            var (b, content, btn) = Ui.Button(parent, text, Stone, Line, click, new RectOffset(icon != null ? 10 : 18, 18, icon != null ? 5 : 8, icon != null ? 6 : 9));
+            Look.Pill(b, primary);
             if (icon != null) ItemArt.Icon(content, icon, size + 13);
-            var t = Ui.Label(content, text, size, primary ? Void : Ink, FontStyle.Bold, TextAnchor.MiddleCenter); t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var t = Ui.Label(content, text, size, Look.PillInk(primary), FontStyle.Bold, TextAnchor.MiddleCenter); t.horizontalOverflow = HorizontalWrapMode.Overflow;
             if (!on) { btn.interactable = false; foreach (var g in b.GetComponentsInChildren<Graphic>()) { var c = g.color; c.a *= .45f; g.color = c; } }
             return btn;
         }
@@ -367,7 +371,7 @@ namespace LightKeeper.Game.Castle
             var hit = spot.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0);
             var btn = spot.gameObject.AddComponent<Button>(); btn.transition = Selectable.Transition.None; btn.targetGraphic = hit; btn.onClick.AddListener(() => click());
             var zoom = spot.gameObject.AddComponent<HoverZoom>();
-            if (figure != null) zoom.Init(figure.rectTransform, 1.06f);
+            if (figure != null) zoom.Init(figure.rectTransform, 1.03f);
             else
             {
                 var paint = layer.parent != null ? layer.parent.Find("Painting")?.GetComponent<RawImage>() : null;
@@ -377,7 +381,7 @@ namespace LightKeeper.Game.Castle
                     var lr = lift.rectTransform; lr.anchorMin = lr.anchorMax = new Vector2(0, 1); lr.pivot = new Vector2(.5f, .5f); lr.sizeDelta = spot.sizeDelta;
                     lr.anchoredPosition = spot.anchoredPosition + new Vector2(spot.sizeDelta.x / 2, -spot.sizeDelta.y / 2); lr.SetAsFirstSibling();
                     var uv = new Rect((x - 18) / 800f, 1 - (y - 14 + h + 28) / 300f, (w + 36) / 800f, (h + 28) / 300f);
-                    zoom.Init(lr, 1.08f, lift, () => { if (lift.texture == null) lift.texture = Ui.FeatheredCrop(paint.texture, uv); });
+                    zoom.Init(lr, 1.04f, lift, () => { if (lift.texture == null) lift.texture = Ui.FeatheredCrop(paint.texture, uv); });
                 }
             }
             // the name tag: the layer is scaled up to fit the screen, so draw the words at their real size and scale the tag back down (no blur)
@@ -460,8 +464,19 @@ namespace LightKeeper.Game.Castle
         {
             var (b, content, _) = Ui.Button(parent, text, new Color(0, 0, 0, 0), new Color(0, 0, 0, 0), () => { click(); foreach (var m in dockMarks) m(); }, new RectOffset(14, 14, 9, 10));
             var img = b.GetComponent<Image>(); img.sprite = Ui.Rounded; img.type = Image.Type.Sliced;
+            var edge = Look.Edge(b, new Color(0, 0, 0, 0));
             var t = Ui.Label(content, text, 15, Ink, FontStyle.Bold, TextAnchor.MiddleCenter); t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            void Mark() { if (b == null) return; bool o = on(); img.color = o ? Comet : new Color(1, 1, 1, 0); t.color = o ? Void : accent ? Comet : Ink; }
+            bool hot = false;
+            void Mark()
+            {   // the room you're in is a gold pill; the others light a gold edge on hover
+                if (b == null) return; bool o = on();
+                img.color = o ? Look.Gold : hot ? Look.PillHot : new Color(1, 1, 1, 0);
+                edge.color = o ? Look.DeepGold : hot ? Look.GoldHot : new Color(0, 0, 0, 0);
+                t.color = o ? Look.ParchmentInk : accent ? Comet : Ink;
+            }
+            var tr = b.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            foreach (var (ev, h) in new[] { (UnityEngine.EventSystems.EventTriggerType.PointerEnter, true), (UnityEngine.EventSystems.EventTriggerType.PointerExit, false) })
+            { var e = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = ev }; bool hh = h; e.callback.AddListener(_ => { hot = hh; Mark(); }); tr.triggers.Add(e); }
             dockMarks.Add(Mark); Mark();
         }
 
@@ -762,7 +777,7 @@ namespace LightKeeper.Game.Castle
             var shade = Ui.Box(stage, "Shade", new Color(Void.r, Void.g, Void.b, .5f)); Ui.Stretch(shade);
             shade.gameObject.AddComponent<Button>().onClick.AddListener(() => { extra = ""; Redraw(); });
             var card = Ui.RoundBox(stage, "Card " + title, Hall); Ui.Pin(card, new Vector2(.5f, .5f), new Vector2(0, DockH / 2), new Vector2(width, 0));
-            Ui.RoundEdge(card, new Color(Comet.r, Comet.g, Comet.b, .45f));
+            Look.Frame(card);
             var v = card.gameObject.AddComponent<VerticalLayoutGroup>(); v.padding = new RectOffset(26, 26, 18, 22); v.spacing = 10; v.childControlWidth = v.childControlHeight = true; v.childForceExpandWidth = true; v.childForceExpandHeight = false;
             card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var head = Ui.HBox(card, 8, new RectOffset(0, 0, 0, 0));
