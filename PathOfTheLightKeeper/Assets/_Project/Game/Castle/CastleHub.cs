@@ -66,7 +66,7 @@ namespace LightKeeper.Game.Castle
         string place = "Castle Comet";
         Dictionary<string, object> hots;
         List<string> iconNames;
-        Texture2D iconAtlas, aura;
+        Texture2D iconAtlas;
         readonly Dictionary<string, Sprite> icons = new Dictionary<string, Sprite>();
         readonly HashSet<string> openGroups = new HashSet<string> { "Building" };
         string extra = "";   // the Barracks: "chest" or "table" shown under the room
@@ -103,7 +103,6 @@ namespace LightKeeper.Game.Castle
             hots = hotText != null ? (Dictionary<string, object>)Json.Parse(hotText.text) : new Dictionary<string, object>();
             iconNames = hots.TryGetValue("icons", out var ic) ? ((List<object>)ic).Cast<string>().ToList() : new List<string>();
             iconAtlas = Resources.Load<Texture2D>("Scenes/icons");
-            aura = Ui.SoftGlow(new Color(1, .9f, .62f, .32f));   // a soft warm oval on hover (the old one was bright and showed its square corners)
             BuildCanvas(seed);
             var go = Pending; Pending = null;
             if (SparringBattle.ReturnScene == SceneName) { BackFromBattle(); return; }
@@ -358,18 +357,29 @@ namespace LightKeeper.Game.Castle
         Sprite Hero => KeeperArt.Get(Save.lifeform, Save.role, Save.skin);
         Sprite Folk(string who) => who == "you" ? Hero : KeeperArt.Cast(who);
 
-        /// <summary>A clickable spot over a scene: glows softly on hover, like the prototype's aura.</summary>
-        void Hotspot(RectTransform layer, string label, float x, float y, float w, float h, Action click)
+        /// <summary>A clickable spot over a scene. On hover the thing grows a little (N8, Nov 19): a person scales up from their feet;
+        /// a thing painted into the room is lifted out of the painting (a soft-edged copy of that patch) and magnified.</summary>
+        void Hotspot(RectTransform layer, string label, float x, float y, float w, float h, Action click, Image figure = null)
         {
             var spot = Ui.Box(layer, "Hot " + label); Ui.Pin(spot, new Vector2(0, 1), new Vector2(x - 18, -(y - 14)), new Vector2(w + 36, h + 28));
             spot.pivot = new Vector2(0, 1); spot.anchoredPosition = new Vector2(x - 18, -(y - 14));
             // the click area: clear, on top
             var hit = spot.gameObject.AddComponent<Image>(); hit.color = new Color(0, 0, 0, 0);
             var btn = spot.gameObject.AddComponent<Button>(); btn.transition = Selectable.Transition.None; btn.targetGraphic = hit; btn.onClick.AddListener(() => click());
-            // the hover halo: faint, and behind the figures so it never tints them (N8: much more subtle)
-            var glow = Ui.Raw(layer, "Aura " + label, aura); glow.raycastTarget = false; glow.color = new Color(1, 1, 1, 0);
-            var gr = glow.rectTransform; gr.anchorMin = gr.anchorMax = gr.pivot = new Vector2(0, 1); gr.anchoredPosition = spot.anchoredPosition; gr.sizeDelta = spot.sizeDelta;
-            gr.SetAsFirstSibling();
+            var zoom = spot.gameObject.AddComponent<HoverZoom>();
+            if (figure != null) zoom.Init(figure.rectTransform, 1.06f);
+            else
+            {
+                var paint = layer.parent != null ? layer.parent.Find("Painting")?.GetComponent<RawImage>() : null;
+                if (paint != null && paint.texture != null)
+                {   // the patch of painting under the spot, drawn over it and scaled up from its middle; made on first hover
+                    var lift = Ui.Raw(layer, "Lift " + label, null); lift.raycastTarget = false;
+                    var lr = lift.rectTransform; lr.anchorMin = lr.anchorMax = new Vector2(0, 1); lr.pivot = new Vector2(.5f, .5f); lr.sizeDelta = spot.sizeDelta;
+                    lr.anchoredPosition = spot.anchoredPosition + new Vector2(spot.sizeDelta.x / 2, -spot.sizeDelta.y / 2); lr.SetAsFirstSibling();
+                    var uv = new Rect((x - 18) / 800f, 1 - (y - 14 + h + 28) / 300f, (w + 36) / 800f, (h + 28) / 300f);
+                    zoom.Init(lr, 1.08f, lift, () => { if (lift.texture == null) lift.texture = Ui.FeatheredCrop(paint.texture, uv); });
+                }
+            }
             // the name tag: the layer is scaled up to fit the screen, so draw the words at their real size and scale the tag back down (no blur)
             float k = Mathf.Max(1, layer.localScale.x);
             var tag = Ui.RoundBox(spot, "Name", Void); tag.anchorMin = tag.anchorMax = new Vector2(.5f, 1); tag.pivot = new Vector2(.5f, 0); tag.anchoredPosition = new Vector2(0, 2);
@@ -378,8 +388,8 @@ namespace LightKeeper.Game.Castle
             var tt = Ui.Label(tag, label, Mathf.RoundToInt(11 * k), Ink, FontStyle.Bold); tt.horizontalOverflow = HorizontalWrapMode.Overflow; tag.GetComponent<Image>().raycastTarget = false;
             tag.gameObject.SetActive(false);
             var tr = spot.gameObject.AddComponent<EventTrigger>();
-            void On(EventTriggerType t, float a) { var e = new EventTrigger.Entry { eventID = t }; e.callback.AddListener(_ => { glow.color = new Color(1, 1, 1, a); tag.gameObject.SetActive(a > 0); if (a > 0) spot.SetAsLastSibling(); }); tr.triggers.Add(e); }
-            On(EventTriggerType.PointerEnter, .45f); On(EventTriggerType.PointerExit, 0);
+            void On(EventTriggerType t, float a) { var e = new EventTrigger.Entry { eventID = t }; e.callback.AddListener(_ => { zoom.Hover(a > 0); tag.gameObject.SetActive(a > 0); if (a > 0) spot.SetAsLastSibling(); }); tr.triggers.Add(e); }
+            On(EventTriggerType.PointerEnter, 1); On(EventTriggerType.PointerExit, 0);
         }
 
         List<Dictionary<string, object>> HotList(string group, string room) =>
@@ -394,8 +404,8 @@ namespace LightKeeper.Game.Castle
             foreach (var f in HotList("figures", room))
             {
                 var who = (string)f["who"]; float x = F(f, "x"), y = F(f, "y"), s = F(f, "s");
-                Figure(layer, Folk(who), x, y, s, (bool)f["flip"]);
-                if (act.TryGetValue((string)f["btn"], out var a)) Hotspot(layer, (string)f["label"], x - 34 * s, y - 120 * s, 68 * s, 124 * s, a);
+                var fig = Figure(layer, Folk(who), x, y, s, (bool)f["flip"]);
+                if (act.TryGetValue((string)f["btn"], out var a)) Hotspot(layer, (string)f["label"], x - 34 * s, y - 120 * s, 68 * s, 124 * s, a, fig);
             }
         }
 
@@ -913,8 +923,8 @@ namespace LightKeeper.Game.Castle
             var k = S.SectionOn(r.Id); var s = Data.Section(k); var tk = s.Talk ?? s.Who;
             var name = Talk.People.TryGetValue(s.Who, out var p) ? p.Name : s.Who;
             SceneBox(s.Who, out var layer);
-            Figure(layer, KeeperArt.Cast(s.Who), 400, 262, 1.2f);
-            Hotspot(layer, "Talk to " + name, 400 - 40, 262 - 144, 80, 148, () => OpenTalk(tk));
+            var fig = Figure(layer, KeeperArt.Cast(s.Who), 400, 262, 1.2f);
+            Hotspot(layer, "Talk to " + name, 400 - 40, 262 - 144, 80, 148, () => OpenTalk(tk), fig);
             RoomTitle(s.Name);
             string list = k == "forge" ? "What Georgia can make" : k == "tavern" ? "Help out at the Tavern" : k == "boutique" ? "Crit Dice styles" : null;
             if (list != null)

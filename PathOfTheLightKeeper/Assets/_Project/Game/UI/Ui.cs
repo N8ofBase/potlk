@@ -124,6 +124,29 @@ namespace LightKeeper.Game.UI
 
         /// <summary>A soft radial gradient (the prototype's portrait backgrounds: a color at 50% 35%, fading to dark).</summary>
         /// <summary>A soft oval glow: color c in the middle, fading smoothly to clear well inside the edge (no square corners).</summary>
+        /// <summary>A copy of part of a texture (uv in 0..1, from the bottom left) whose edges fade out, so it can sit over the
+        /// original and be scaled without a hard seam. Works on textures that aren't readable (it goes through the GPU).</summary>
+        public static Texture2D FeatheredCrop(Texture src, Rect uv, float feather = .22f)
+        {
+            int w = Mathf.Clamp(Mathf.RoundToInt(src.width * uv.width), 8, 1024), h = Mathf.Clamp(Mathf.RoundToInt(src.height * uv.height), 8, 1024);
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+            Graphics.Blit(src, rt, new Vector2(uv.width, uv.height), new Vector2(uv.x, uv.y));
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Lifted patch" };
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            RenderTexture.active = prev; RenderTexture.ReleaseTemporary(rt);
+            var px = t.GetPixels();
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float ex = Mathf.Min(x + .5f, w - x - .5f) / (w * feather), ey = Mathf.Min(y + .5f, h - y - .5f) / (h * feather);
+                    float d = Mathf.Clamp01(Mathf.Min(ex, ey)), k = d * d * (3 - 2 * d);
+                    px[y * w + x].a *= k;
+                }
+            t.SetPixels(px); t.Apply();
+            return t;
+        }
+
         public static Texture2D SoftGlow(Color c, int n = 128)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "Soft glow" };
