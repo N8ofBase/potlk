@@ -790,24 +790,38 @@ namespace LightKeeper.Game.Castle
         void Chest(RectTransform main)
         {
             Words(main, "Click a weapon or armor to wear it. Click a dish to pack it in a Ready slot for your next trip. Materials and seeds are in your Satchel.", 14, Soft);
+            // What you wear and pack comes out of the chest (N8, Nov 20): it shows in the Wearing row above, and goes back in when you take it off.
+            var worn = new List<(string icon, string name, string note, bool on, Action use)>();
             var things = new List<(string icon, string name, string note, bool on, Action use)>();
-            foreach (var id in Save.gear.Distinct())
+            string Does(LightKeeper.Core.Castle.GearInfo g, string id) => g.Slot == "weapon" ? $"+{CastleRules.BonusOf(Save.gearBonus, id)} damage" : $"+{CastleRules.BonusOf(Save.gearBonus, id)} Defense";
+            foreach (var slot in new[] { "weapon", "armor" })
             {
-                var g = Data.Gear(id); if (g == null) continue;
-                var gid = id; bool weapon = g.Slot == "weapon", worn = weapon ? Save.weapon == id : Save.armor == id;
-                string does = weapon ? $"+{CastleRules.BonusOf(Save.gearBonus, id)} damage" : $"+{CastleRules.BonusOf(Save.gearBonus, id)} Defense";
-                things.Add((id, GearName(g), worn ? $"Equipped · {does}" : weapon ? $"Weapon · {does} · click to wield" : $"Armor · {does} · click to wear", worn, () =>
+                var id = slot == "weapon" ? Save.weapon : Save.armor; var g = id == null ? null : Data.Gear(id);
+                if (g == null) { worn.Add((null, slot == "weapon" ? "No weapon" : "No armor", slot == "weapon" ? "Pick one from the chest" : "Pick some from the chest", false, null)); continue; }
+                worn.Add((id, GearName(g), slot == "weapon" ? $"Wielding · {Does(g, id)}" : $"Wearing · {Does(g, id)} · click to take off", true, () =>
                 {
-                    if (weapon) { if (Save.weapon == gid) return; Save.weapon = gid; Box.ShowToast($"You take out the {g.Name}. It's yours to swing now." + (S.farluckDone ? "" : " Now go see Wexler in the Courtyard.")); }
-                    else if (Save.armor == gid) { Save.armor = null; Box.ShowToast($"You fold the {g.Name} back into the chest."); }
-                    else { Save.armor = gid; Box.ShowToast($"You put on the {g.Name}."); }
-                    Keep(); Redraw();
+                    if (slot == "weapon") { Box.ShowToast("Pick another weapon from the chest to swap."); return; }
+                    Save.armor = null; Box.ShowToast($"You fold the {g.Name} back into the chest."); Keep(); Redraw();
                 }));
             }
             for (int i = 0; i < S.ready.Count; i++)
             {
-                var r = S.ready[i]; if (r.Empty) continue; int slot = i;
-                things.Add((r.name, r.name, $"x{r.n} · in Ready {i + 1} · click to unpack", true, () => { Rules.Unready(slot); Keep(); Redraw(); }));
+                var r = S.ready[i]; int slot = i;
+                if (r.Empty) { worn.Add((null, $"Ready {i + 1}", "Empty · click a dish", false, null)); continue; }
+                worn.Add((r.name, r.name, $"x{r.n} · Ready {i + 1} · click to unpack", true, () => { Rules.Unready(slot); Keep(); Redraw(); }));
+            }
+            foreach (var id in Save.gear.Distinct())
+            {
+                var g = Data.Gear(id); if (g == null) continue;
+                var gid = id; bool weapon = g.Slot == "weapon";
+                if (weapon ? Save.weapon == id : Save.armor == id) continue;   // it's on you, not in the chest
+                things.Add((id, GearName(g), weapon ? $"Weapon · {Does(g, id)} · click to wield" : $"Armor · {Does(g, id)} · click to wear", false, () =>
+                {
+                    var was = weapon ? Save.weapon : Save.armor; var old = was == null ? null : Data.Gear(was);
+                    if (weapon) { Save.weapon = gid; Box.ShowToast(old == null ? $"You take out the {g.Name}. It's yours to swing now." + (S.farluckDone ? "" : " Now go see Wexler in the Courtyard.") : $"You put the {old.Name} away and take the {g.Name}."); }
+                    else { Save.armor = gid; Box.ShowToast(old == null ? $"You put on the {g.Name}." : $"You fold the {old.Name} into the chest and put on the {g.Name}."); }
+                    Keep(); Redraw();
+                }));
             }
             foreach (var grp in S.dishes.GroupBy(d => d))
             {
@@ -822,22 +836,35 @@ namespace LightKeeper.Game.Castle
                     Keep(); Box.ShowToast($"{dish} goes in Ready slot {slot + 1}."); Redraw();
                 }));
             }
-            var grid = Row(main, 848, 8);
-            for (int i = 0; i < Math.Max(20, things.Count); i++)
+            void Cells(RectTransform grid, List<(string icon, string name, string note, bool on, Action use)> list, int spaces)
             {
-                bool has = i < things.Count;
-                var cell = Ui.RoundBox(grid, "Space", has ? (things[i].on ? Ui.Hex("#f3dc9a") : Ui.Hex("#e6d3a8")) : new Color(Stone.r, Stone.g, Stone.b, .7f)); Ui.Size(cell, 206, 64);
-                if (!has) { var t0 = Ui.Label(cell, "Empty", 12, Soft, FontStyle.Normal, TextAnchor.MiddleCenter); Ui.Stretch(t0.rectTransform); continue; }
-                var th = things[i];
-                if (th.on) Ui.RoundEdge(cell, Comet);
-                var row = Ui.HBox(cell, 8, new RectOffset(8, 8, 6, 6), TextAnchor.MiddleLeft); Ui.Stretch(row);
-                if (ItemArt.Icon(row, th.icon, 46) == null) Ui.Size(Ui.Box(row, "No icon"), 46, 46);
-                var words = Ui.VBox(row, 1, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 136);
-                Ui.Label(words, th.name, 13, Ui.Hex("#2b1d10"), FontStyle.Bold);
-                Ui.Label(words, th.note, 11, Ui.Hex("#6a4a2a"));
-                var b = cell.gameObject.AddComponent<Button>(); b.targetGraphic = cell.GetComponent<Image>(); var use = th.use; b.onClick.AddListener(() => use());
-                var cs = b.colors; cs.highlightedColor = new Color(1.06f, 1.05f, 1.02f); cs.pressedColor = new Color(.9f, .88f, .84f); b.colors = cs;
+                for (int i = 0; i < Math.Max(spaces, list.Count); i++)
+                {
+                    if (i >= list.Count || list[i].icon == null && list[i].use == null)
+                    {
+                        // an empty space (a Wearing slot that's empty still says what goes there)
+                        var e = Ui.RoundBox(grid, "Space", new Color(Stone.r, Stone.g, Stone.b, .7f)); Ui.Size(e, 206, 64);
+                        var ev = Ui.VBox(e, 1, new RectOffset(10, 10, 8, 8), TextAnchor.MiddleCenter); Ui.Stretch(ev);
+                        Ui.Label(ev, i < list.Count ? list[i].name : "Empty", 12, i < list.Count ? Ink : Soft, i < list.Count ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter);
+                        if (i < list.Count) Ui.Label(ev, list[i].note, 11, Soft, FontStyle.Normal, TextAnchor.MiddleCenter);
+                        continue;
+                    }
+                    var th = list[i];
+                    var cell = Ui.RoundBox(grid, "Space", th.on ? Ui.Hex("#f3dc9a") : Ui.Hex("#e6d3a8")); Ui.Size(cell, 206, 64);
+                    if (th.on) Ui.RoundEdge(cell, Comet);
+                    var row = Ui.HBox(cell, 8, new RectOffset(8, 8, 6, 6), TextAnchor.MiddleLeft); Ui.Stretch(row);
+                    if (ItemArt.Icon(row, th.icon, 46) == null) Ui.Size(Ui.Box(row, "No icon"), 46, 46);
+                    var words = Ui.VBox(row, 1, new RectOffset(0, 0, 0, 0)); Ui.Size(words, 136);
+                    Ui.Label(words, th.name, 13, Ui.Hex("#2b1d10"), FontStyle.Bold);
+                    Ui.Label(words, th.note, 11, Ui.Hex("#6a4a2a"));
+                    var b = cell.gameObject.AddComponent<Button>(); b.targetGraphic = cell.GetComponent<Image>(); var use = th.use; b.onClick.AddListener(() => use());
+                    var cs = b.colors; cs.highlightedColor = new Color(1.06f, 1.05f, 1.02f); cs.pressedColor = new Color(.9f, .88f, .84f); b.colors = cs;
+                }
             }
+            Ui.Label(main, "WEARING AND PACKED", 12, Comet, FontStyle.Bold);
+            Cells(Row(main, 848, 8), worn, 0);
+            Ui.Label(main, $"STORAGE CHEST · {things.Count} of 20 spaces", 12, Comet, FontStyle.Bold);
+            Cells(Row(main, 848, 8), things, 20);
             Btn(Row(main), "Open your loadout", ShowLoadout, true);
         }
 

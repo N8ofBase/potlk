@@ -1728,9 +1728,11 @@ function showBarracks(view = "") {
   const gear = (S.gear || []).map(g => GEAR[g] ? GEAR[g].name : g);
   let extra = "";
   if (view === "chest") {
-    const things = [...gear.map(n => ["gear", n]), ...S.dishes.map(n => ["dish", n])];
+    // what you wear is on you, not in the chest (N8, Nov 20)
+    const on = [S.loadout?.weapon, S.loadout?.armor].filter(Boolean);
+    const things = [...(S.gear || []).filter(g => !on.includes(g)).map(g => ["gear", GEAR[g] ? GEAR[g].name : g]), ...S.dishes.map(n => ["dish", n])];
     let cells = ""; for (let i = 0; i < 20; i++) { const t = things[i]; cells += t ? `<div class="slot"><span class="ico">${t[0] === "gear" ? ICO_GEAR : ICO_BOWL}</span><span>${t[1]}</span></div>` : `<div class="slot empty"><span>Empty</span></div>`; }
-    extra = `<div class="eyebrow">Storage chest: 20 spaces</div><div class="slots packSlots">${cells}</div>${things.length > 20 ? `<p class="warn">${things.length - 20} more things are piled on top. The Boutique could add a bigger chest later.</p>` : ""}<p class="note">Materials and seeds are in your satchel on the castle screen.</p>`;
+    extra = `<p class="note">Wearing: ${on.length ? on.map(g => GEAR[g] ? GEAR[g].name : g).join(", ") : "nothing yet"}. Change it in your loadout.</p><div class="eyebrow">Storage chest: 20 spaces</div><div class="slots packSlots">${cells}</div>${things.length > 20 ? `<p class="warn">${things.length - 20} more things are piled on top. The Boutique could add a bigger chest later.</p>` : ""}<p class="note">Materials and seeds are in your satchel on the castle screen.</p>`;
   }
   if (view === "table") extra = `<div class="eyebrow">Plans on the table: the Corridors of the Castle Comet</div>
     <div class="tableWrap"><table class="ctable"><thead><tr><th>Corridor</th><th>Keeper</th><th>What you do there</th><th>Status</th></tr></thead><tbody>
