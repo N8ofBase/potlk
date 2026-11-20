@@ -1,5 +1,7 @@
 # Asset Store packs
 
+**Nov 19, 2026: all 14 packs below were removed from `Assets/`** (sent to the Recycle Bin; N8 can re-download any of them from My Assets in the Package Manager). Nothing in the game pointed at them: the art in use lives in `Assets/_Project/Art/`, and Light Keeper → Build Sparring Map only copies from `Hex Terrain Basic` and `Hex Medieval Fantasy Locations` when a file is missing there. Unity's 2D template leftovers (`Welcome`, `Scenes/SampleScene`) went too. The notes below stay for when a pack comes back.
+
 The packs below are in `PathOfTheLightKeeper/Assets/` on N8's PC but are **not in git** (about 1.4 GB, more than the free LFS quota). `.gitignore` tracks only `_Project`, `Scenes`, `Settings` and `Welcome` under `Assets/`, so new packs stay out automatically.
 
 ## Using art from a pack

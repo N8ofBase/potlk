@@ -35,12 +35,8 @@ Thumbs.db
 /PathOfTheLightKeeper/Assets/*
 !/PathOfTheLightKeeper/Assets/_Project/
 !/PathOfTheLightKeeper/Assets/_Project.meta
-!/PathOfTheLightKeeper/Assets/Scenes/
-!/PathOfTheLightKeeper/Assets/Scenes.meta
 !/PathOfTheLightKeeper/Assets/Settings/
 !/PathOfTheLightKeeper/Assets/Settings.meta
-!/PathOfTheLightKeeper/Assets/Welcome/
-!/PathOfTheLightKeeper/Assets/Welcome.meta
 
 # outside-Unity test runner build output
 tools/core-tests/bin/
