@@ -373,13 +373,13 @@
     "next": "wake3"
    },
    "wake3": {
-    "face": "wexler",
     "t": "Allow me. I am Wexler Krosh Creadus, Perfector of Wisdom. The figures in the red cloaks... we do not know whom they serve. But the Fear that found you came from the Legion of Starvos. They want the death dragon to burn Talus away.",
+    "face": "wexler",
     "next": "wake4"
    },
    "wake4": {
-    "face": "wexler",
     "t": "The laws of the universe will not let the Celestials reach down and fix it. Free will must stay free. So the Comet circles Talus and gathers those who passed on doing good. We call you Light Keepers.",
+    "face": "wexler",
     "c": [
      {
       "t": "What does a Light Keeper do?",
@@ -418,18 +418,18 @@
     ]
    },
    "wakeWhy": {
-    "face": "wexler",
     "t": "Your kindness at the end. The Comet notices that kind of thing.",
+    "face": "wexler",
     "next": "wake5"
    },
    "wakeSnack": {
-    "face": "wexler",
     "t": "<em>(He looks at Bruxanna. She looks at the floor.)</em> ...Not yet.",
+    "face": "wexler",
     "next": "wake5"
    },
    "wakeNod": {
-    "face": "wexler",
     "t": "<em>(He nods back, and something in his face softens.)</em> Good. Then you already understand.",
+    "face": "wexler",
     "next": "wake5"
    },
    "wake5": {
@@ -514,8 +514,8 @@
      {
       "t": "Can I see your notes?",
       "check": 12,
-      "go": "notesOk",
-      "fail": "notesNo"
+      "fail": "notesNo",
+      "go": "notesOk"
      },
      {
       "t": "Can I go down to Talus?",
@@ -621,8 +621,8 @@
      {
       "t": "Any tips? I'll share what I find.",
       "check": 12,
-      "go": "tipOk",
-      "fail": "tipNo"
+      "fail": "tipNo",
+      "go": "tipOk"
      },
      {
       "t": "What does the castle need to build a room?",
@@ -1211,8 +1211,8 @@
   },
   "boutique": {
    "start": {
-    "face": "bruxanna",
     "t": "You made it! Lovely. Welcome to my shop. Your Crit Dice connect your soul to the Comet. Sometimes you Crit, sometimes you Fail, and every choice rides on the roll. So it might as well look fabulous!",
+    "face": "bruxanna",
     "c": [
      {
       "t": "Show me the dice.",
@@ -1225,8 +1225,8 @@
     ]
    },
    "coins": {
-    "face": "bruxanna",
     "t": "Looks only! Dice, decorations, the fun stuff. Never power. You earn them helping out around the castle and on Talus.",
+    "face": "bruxanna",
     "c": [
      {
       "t": "Show me the dice.",
@@ -1323,26 +1323,26 @@
      {
       "t": "Welcome back, Trey.",
       "s": "Serious",
+      "go": "start",
       "works": [
        "treywind"
-      ],
-      "go": "start"
+      ]
      },
      {
       "t": "You owe me a lantern. Kidding! Keep it.",
       "s": "Silly",
+      "go": "start",
       "works": [
        "treywind"
-      ],
-      "go": "start"
+      ]
      },
      {
       "t": "(Give Treywind a hug.)",
       "s": "Shy",
+      "go": "start",
       "works": [
        "treywind"
-      ],
-      "go": "start"
+      ]
      },
      {
       "t": "Lucky for you I'm good with caves.",

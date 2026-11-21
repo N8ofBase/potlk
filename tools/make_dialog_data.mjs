@@ -45,7 +45,7 @@ const talk = [between('/* ---------- dialog trees', '/* ---------- dialog engine
   .concat(all(/^const V = /gm), all(/^TALK\.\w+ = /gm), all(/^Object\.assign\(TALK\.\w+,/gm));
 const engine = between('/* ---------- dialog engine', '$("#dlgBox").addEventListener');
 const styleFn = (() => { const i = html.search(/^function styleFromVotes\(/m); let d = 0, k = html.indexOf('{', i); for (; k < html.length; k++) { if (html[k] === '{') d++; else if (html[k] === '}' && --d === 0) break; } return html.slice(i, k + 1); })();
-if (people.length < 2 || !lifeforms.length || talk.length < 5) throw new Error('could not find the dialog code in ' + src);
+if (people.length < 2 || !lifeforms.length || !talk[0].includes("const TALK")) throw new Error('could not find the dialog code in ' + src);
 
 // ---------------------------------------------------------------- 1. the data
 const data = new Function(`let S = { met: {} };\n${people.join('\n')}\n${lifeforms.join('\n')}\n${talk.join('\n')}\n${perks.join('\n')}\nreturn { TALK, PEOPLE, LIFEFORMS, PERKS };`)();

@@ -24,7 +24,7 @@ Read `references/00-canon-rules.md`. Those rules are never broken. The two most 
 | Battle rules, hex math, 3v3 map, CPU AI, gremlins | references/battle/battle-rules.md |
 | Opening scenes | references/story/opening.md |
 | Create Your Past (Lifeform, Role intros, naming) | references/story/create-your-past.md |
-| Castle Comet wake-up talk | references/story/castle-comet-dialog.md |
+| Castle Comet talk (every tree, editable) | docs/dialog.md in the repo (see references/story/castle-comet-dialog.md) |
 | Farluck Farm (first quest) | references/story/farluck-farm-design.md, farluck-script.md |
 | Idle thoughts | references/story/idle-thoughts.md |
 | Castle rooms and hub | references/world/castle-comet.md |

@@ -760,6 +760,7 @@ const canAfford = c => Object.entries(c).every(([k, v]) => M(k) >= v);
    Each answer: t (text), go (next node, "play:<game>", "room:<id>", "build:<id>" or "close"),
    s (Style: only shown if your Hero has that Style), works (beings it warms up),
    check (Charm DC: D20 + Charm, changes the reply, never blocks) with fail (node on a miss), clue (Journal entry), vote (opening questions). */
+/* TALK:BEGIN (made from docs/dialog.md by tools/dialog_doc.mjs: edit the doc, then run "node tools/dialog_doc.mjs import") */
 const TALK = {
   narrator: {
     q1: { t: "Before you open your eyes, the light asks you three things. A stranger on the road looks lost. What do you do?", c: [
@@ -796,21 +797,56 @@ const TALK = {
       { t: "I'll start in the Scrap Yard.", go: "room:scrap" },
       { t: "I'll go see Wexler first.", go: "wex" },
       { t: "I'll look around on my own.", go: "bye" } ] },
-    wex: { t: "He's at the station, humming at the crystals. Go easy on him. He's been calibrating for rotations.", c: [ { t: "Talk to Wexler.", go: "talk:wexler" }, { t: "Later.", go: "bye" } ] },
-    bye: { t: "Go gently, Light Keeper. The castle likes you already. I can tell." }
+    wex: { t: "He's at the station, humming at the crystals. Go easy on him. He's been calibrating for rotations.", c: [
+      { t: "Talk to Wexler.", go: "talk:wexler" },
+      { t: "Later.", go: "bye" } ] },
+    bye: { t: "Go gently, Light Keeper. The castle likes you already. I can tell." },
+    wake1: { t: "Welcome to the Castle Comet, {NAME}! Oh, you must be SO confused.", c: [
+      { t: "Where am I?", go: "wake2" },
+      { t: "Did I... pass on?", go: "wakeGone" },
+      { t: "Tell me what happened. All of it.", s: "Serious", go: "wakeS", works: ["bruxanna"] },
+      { t: "Is this the afterlife? It smells like paste.", s: "Silly", go: "wakeJ", works: ["bruxanna"] },
+      { t: "(Sit up slowly and look around the room.)", s: "Shy", go: "wake2" },
+      { t: "I knew I'd end up somewhere nice.", s: "Smug", go: "wakeM" } ] },
+    wakeGone: { t: "You did. Gently, I promise. You were helping someone at the very end, and that is exactly why you're here.", next: "wake2" },
+    wakeS: { t: "<em>(She takes a big breath.)</em> All of it. Right. I like you already.", next: "wake2" },
+    wakeJ: { t: "<em>(She gasps.)</em> It DOES! We live on nutrient paste. You and I are going to fix that. Here, take my secret jar of tar oil.", next: "wake2" },
+    wakeM: { t: "Ooh! Well, it WILL be nice. Once we fix it. Mostly.", next: "wake2" },
+    wake2: { t: "I'm Bruxanna Barr, Bastion of luck and light and founder of the Castle Comet welcoming committee, so... Welcome! This is the Barracks: your bed, your storage chest, a table and chair, and that long mirror. The room formed itself from your memories when you opened the doors.", next: "wake3" },
+    wake3: { t: "Allow me. I am Wexler Krosh Creadus, Perfector of Wisdom. The figures in the red cloaks... we do not know whom they serve. But the Fear that found you came from the Legion of Starvos. They want the death dragon to burn Talus away.", face: "wexler", next: "wake4" },
+    wake4: { t: "The laws of the universe will not let the Celestials reach down and fix it. Free will must stay free. So the Comet circles Talus and gathers those who passed on doing good. We call you Light Keepers.", face: "wexler", c: [
+      { t: "What does a Light Keeper do?", go: "wake5" },
+      { t: "Why me?", go: "wakeWhy" },
+      { t: "Then I'll keep the light. Point me at the work.", s: "Serious", go: "wake5", works: ["wexler"] },
+      { t: "Do Light Keepers get snacks?", s: "Silly", go: "wakeSnack" },
+      { t: "(Nod quietly. You already know you want to go back.)", s: "Shy", go: "wakeNod", works: ["wexler"] },
+      { t: "Light Keeper. It suits me.", s: "Smug", go: "wake5" } ] },
+    wakeWhy: { t: "Your kindness at the end. The Comet notices that kind of thing.", face: "wexler", next: "wake5" },
+    wakeSnack: { t: "<em>(He looks at Bruxanna. She looks at the floor.)</em> ...Not yet.", face: "wexler", next: "wake5" },
+    wakeNod: { t: "<em>(He nods back, and something in his face softens.)</em> Good. Then you already understand.", face: "wexler", next: "wake5" },
+    wake5: { t: "You go back down to Talus and help! Stand against the Legion, help the folk of Talus, and clear the way for the Lightbringer. But first, the best part: you get to choose your new self. Go look in the long mirror!", c: [
+      { t: "Look in the long mirror.", go: "avatar" } ] },
+    mission1: { t: "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon, some cloth armor and three tins of nutrient paste in your chest. Put your gear on before you go! The paste won't win any prizes, but it heals a little in a fight. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing.", c: [
+      { t: "Open my chest.", go: "openchest" },
+      { t: "Go see Wexler. Farluck Farm can't wait.", go: "talk:wexler:mission" },
+      { t: "I'll look around first.", go: "close" } ] },
+    salvage1: { t: "You're back! And look at all that: seeds, food and Cecil's own recipe! We can't grow or cook anything yet, though. Most of the castle fell down on the trip over. Salvage stone, wood and tar oil with Shnee in the Scrap Yard, and the castle can form a Farm. Then a Kitchen!", c: [
+      { t: "To the Scrap Yard.", go: "room:scrap" },
+      { t: "I'll look around first.", go: "close" } ] }
   },
   kitchen: {
     start: { t: "My Kitchen! Well, our Kitchen. I have been waiting SO long to cook something with a flavor. Pick a recipe and keep the fire in the green.", c: [
       { t: "Let's cook.", go: "play:kitchen" },
       { t: "How does it work?", go: "how" },
       { t: "Later, Bruxanna.", go: "bye" } ] },
-    how: { t: "Hold the bellows to heat the pot, let go to cool it. Keep the heat in the green band, and when I shout Stir, stir! Then we'll see how it tastes.", c: [ { t: "Let's cook.", go: "play:kitchen" } ] },
+    how: { t: "Hold the bellows to heat the pot, let go to cool it. Keep the heat in the green band, and when I shout Stir, stir! Then we'll see how it tastes.", c: [
+      { t: "Let's cook.", go: "play:kitchen" } ] },
     bye: { t: "Don't let the pot get lonely." }
   },
   wexler: {
     start: { t: "Ah. A Light Keeper. Welcome. I am Wexler Krosh Creadus, Perfector of Wisdom. This is the Teleportation Station, and it is very nearly calibrated.", c: [
       { t: "Very nearly?", go: "nearly" },
-      { t: "Can I see your notes?", check: 12, go: "notesOk", fail: "notesNo" },
+      { t: "Can I see your notes?", check: 12, fail: "notesNo", go: "notesOk" },
       { t: "Can I go down to Talus?", go: "talus" },
       { t: "Tell me what the colors on the map mean.", s: "Serious", go: "map", works: ["wexler"] },
       { t: "Does it come with a seat belt?", s: "Silly", go: "silly" },
@@ -823,13 +859,18 @@ const TALK = {
     notesNo: { t: "My notes are private. And smudged. Mostly with paste.", next: "talus" },
     silly: { t: "<em>(He frowns at the crystals.)</em> ...I'll add it to the list.", next: "talus" },
     smug: { t: "<em>(He rubs his brow just below one horn.)</em> You are welcome to try. From a distance.", next: "talus" },
-    talus: { t: "Farluck Farm needs help, and it cannot wait for the castle to be finished.", c: [ { t: "Tell me about it.", go: "mission" }, { t: "Soon.", go: "bye" } ] },
-    bye: { t: "Mind the crystals. They are more sensitive than they look." }
+    talus: { t: "Farluck Farm needs help, and it cannot wait for the castle to be finished.", c: [
+      { t: "Tell me about it.", go: "mission" },
+      { t: "Soon.", go: "bye" } ] },
+    bye: { t: "Mind the crystals. They are more sensitive than they look." },
+    mission: { t: "Farluck Farm, below the forest. The crops are failing, plague gremlins are in the fields, and something is hammering under the hill. Help the farmer. The first fights there are gentle ones, a good place to learn. My beam sets you down at the old landing stones above the farm, but it only goes one way. There are no Icosa Crystals out there, only in the towns. So take this Return Shard. Crack it any time and it pulls you, and your Pack, home.", c: [
+      { t: "Send me down.", go: "trip" },
+      { t: "Not yet.", go: "close" } ] }
   },
   shnee: {
     start: { t: "This whole wall fell down on the trip over. Lots of good stuff under it! I'll tell you how close you are. Three dots, cold. A question mark, warmer. Three bangs, right next to it!", c: [
       { t: "Let me dig.", go: "play:dig" },
-      { t: "Any tips? I'll share what I find.", check: 12, go: "tipOk", fail: "tipNo" },
+      { t: "Any tips? I'll share what I find.", check: 12, fail: "tipNo", go: "tipOk" },
       { t: "What does the castle need to build a room?", s: "Serious", go: "serious" },
       { t: "Three bangs! Can I shout them too?", s: "Silly", go: "silly", works: ["shnee"] },
       { t: "(Pick up a shovel and wait to be told where.)", s: "Shy", go: "shy" },
@@ -840,7 +881,9 @@ const TALK = {
     silly: { t: "<em>(Shnee cackles.)</em> Yes! Loud as you like. Take an extra dig, for spirit.", next: "dig" },
     shy: { t: "Ha, a quiet one. Anywhere you like, friend. The rubble doesn't bite.", next: "dig" },
     smug: { t: "Ooh, a challenge! I like you. An extra dig, then. Prove it.", next: "dig" },
-    dig: { t: "Stone, old wood, jars of tar oil, sometimes a lump of colored ore. The old supply crates are buried here too, with seed pouches inside. Find the cache and you'll get seeds. Once, a Crit Shard. A D20 decides what the rubble gives you.", c: [ { t: "Let me dig.", go: "play:dig" }, { t: "Maybe later.", go: "bye" } ] },
+    dig: { t: "Stone, old wood, jars of tar oil, sometimes a lump of colored ore. The old supply crates are buried here too, with seed pouches inside. Find the cache and you'll get seeds. Once, a Crit Shard. A D20 decides what the rubble gives you.", c: [
+      { t: "Let me dig.", go: "play:dig" },
+      { t: "Maybe later.", go: "bye" } ] },
     bye: { t: "The rubble's not going anywhere." }
   },
   faux: {
@@ -851,7 +894,8 @@ const TALK = {
       { t: "Do plants on a comet grow upside down?", s: "Silly", go: "silly" },
       { t: "(Kneel and press your hand into the soil.)", s: "Shy", go: "shy", works: ["faux"] },
       { t: "I have a gift with plants. They love me.", s: "Smug", go: "smug" } ] },
-    how: { t: "Plow a plot, plant a seed, and give it a bucket from the well each day. Rest a night in the Barracks and it grows. When a plot glows, harvest it within two days or it wilts. One day we can dig a channel from the ice spring.", c: [ { t: "Let's plant.", go: "play:farm" } ] },
+    how: { t: "Plow a plot, plant a seed, and give it a bucket from the well each day. Rest a night in the Barracks and it grows. When a plot glows, harvest it within two days or it wilts. One day we can dig a channel from the ice spring.", c: [
+      { t: "Let's plant.", go: "play:farm" } ] },
     warm: { t: "<em>(Faux beams.)</em> Then I'll tell you the secret: talk to them. Your harvests will be better for it.", next: "how" },
     shy: { t: "<em>(Faux kneels beside you, quiet.)</em> You feel it too. Good. The soil will like you.", next: "how" },
     silly: { t: "Only on Tuesdays. We don't have Tuesdays here, so you're safe.", next: "how" },
@@ -864,10 +908,146 @@ const TALK = {
       { t: "Open your chest.", go: "chest" },
       { t: "Look in the mirror.", go: "mirror" },
       { t: "Leave.", go: "close" } ] },
-    chest: { t: "", c: [ { t: "Close it.", go: "close" } ] },
-    mirror: { t: "", c: [ { t: "Change my Style.", go: "restyle" }, { t: "Leave it be.", go: "close" } ] }
+    chest: { t: "", c: [
+      { t: "Close it.", go: "close" } ] },
+    mirror: { t: "", c: [
+      { t: "Change my Style.", go: "restyle" },
+      { t: "Leave it be.", go: "close" } ] }
+  },
+  past: {
+    Brawler1: { t: "Dawn in the Hinon training yard. You teach a row of children the first Que Bao stance: soft knees, open hands, steady breath.", c: [
+      { t: "Show the stance slowly, one part at a time.", vote: "Serious", go: "Brawler2" },
+      { t: "Wobble on purpose until they giggle.", vote: "Silly", go: "Brawler2" },
+      { t: "Show it without words and let them copy.", vote: "Shy", go: "Brawler2" },
+      { t: "\u201cWatch the master.\u201d", vote: "Smug", go: "Brawler2" } ] },
+    Brawler2: { t: "Three figures in dark red cloaks cross the yard toward the old well. As they pass, its stones glow and a cold fog spills out. The children freeze.", c: [
+      { t: "\u201cBehind me, everyone. Stay together.\u201d", vote: "Serious", go: "Brawler3" },
+      { t: "\u201cNew lesson! It's called Running Away!\u201d", vote: "Silly", go: "Brawler3" },
+      { t: "Gather them close and walk them to the gate.", vote: "Shy", go: "Brawler3" },
+      { t: "\u201cClass, watch how a master handles fog.\u201d", vote: "Smug", go: "Brawler3" } ] },
+    Brawler3: { t: "Your eldest student copies your stance and steps toward the cloaks to protect the others.", c: [
+      { t: "Kneel to their level. \u201cBrave is also knowing when to go. Lead them out.\u201d", vote: "Serious", go: "BrawlerEnd" },
+      { t: "\u201cGreat form! Terrible timing! Gate, please!\u201d", vote: "Silly", go: "BrawlerEnd" },
+      { t: "Squeeze their shoulder and point to the gate for them to lead the others away.", vote: "Shy", go: "BrawlerEnd" },
+      { t: "\u201cLeave the scary part to the master.\u201d", vote: "Smug", go: "BrawlerEnd" } ] },
+    BrawlerEnd: { t: "Your student leads the little ones out the gate, holding hands in a line. You turn to face the fog in the stance you taught them, and it softens into warm, golden light...", clue: "From your past life: red cloaks went to the old well at dawn.", next: "future" },
+    Champion1: { t: "Night watch at the mayor's manor in Hinon. While checking the perimeter, you notice the cellar door is slightly ajar and the lock is busted on the ground.", c: [
+      { t: "Draw your blade and step inside, shield first.", vote: "Serious", go: "Champion2" },
+      { t: "\u201cSomebody forgot their key. Better help them find it.\u201d", vote: "Silly", go: "Champion2" },
+      { t: "Pocket the broken lock and creep down the steps.", vote: "Shy", go: "Champion2" },
+      { t: "\u201cBreaking into the mayor's manor? On my watch?\u201d Kick the door wide open. Let them hear you coming.", vote: "Smug", go: "Champion2" } ] },
+    Champion2: { t: "Behind a disturbed grain shelf is a hidden stair that leads down to a small library and an empty lectern, as if a book was just taken. Three figures in dark red cloaks are leaving through a wall that glows like lava.", c: [
+      { t: "Raise your shield. \u201cTurn around, slowly. Come with me the easy way, or the hard way...\u201d", vote: "Serious", go: "Champion3" },
+      { t: "\u201cExcuse me, you forgot to sign that book out! Now you go to jail.\u201d", vote: "Silly", go: "Champion3" },
+      { t: "Stay in the shadows and follow them.", vote: "Shy", go: "Champion3" },
+      { t: "\u201cThree of you? Hardly fair. For you.\u201d Slam your sword and shield together to taunt them.", vote: "Smug", go: "Champion3" } ] },
+    Champion3: { t: "One cloak trips on the stair and is left behind. It looks up at you, defiant, as the glowing wall starts to close.", c: [
+      { t: "Offer your hand. \u201cCome with me. No one has to be hurt.\u201d", vote: "Serious", go: "ChampionEnd" },
+      { t: "\u201cThat's what you get for running in a library.\u201d Then try to help them up.", vote: "Silly", go: "ChampionEnd" },
+      { t: "Say nothing. Just hold out your hand.", vote: "Shy", go: "ChampionEnd" },
+      { t: "Sheathe your sword. \u201cYou're not worth a fight. They left you, now come with me.\u201d", vote: "Smug", go: "ChampionEnd" } ] },
+    ChampionEnd: { t: "The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you, but the heat melts into soft golden light...", clue: "From your past life: the red cloaks stole a book from a hidden library under the mayor's manor.", next: "future" },
+    Maverick1: { t: "Evening at the edge of the forest above Farluck Farm. You're bringing a farm's strayed sheep home at dusk. Two found, one lamb still missing.", c: [
+      { t: "A job half done isn't done. Find the last one.", vote: "Serious", go: "Maverick2" },
+      { t: "\u201cBaa-ck home soon, girls. Get it? Baa-ck?\u201d", vote: "Silly", go: "Maverick2" },
+      { t: "Leave the sheep at the farm gate later, and slip off before anyone thanks you.", vote: "Shy", go: "Maverick2" },
+      { t: "Lucky for them, the best tracker on the hill took the job.", vote: "Smug", go: "Maverick2" } ] },
+    Maverick2: { t: "Little hoofprints lead east into the rocks, beside boot prints and the drag of long cloaks. There! The lamb, nibbling grass by a big red rock, and the rock face glows red and melts away! The lamb bolts, right into a snare hidden in the grass.", c: [
+      { t: "Cut it free. Quick and clean.", vote: "Serious", go: "Maverick3" },
+      { t: "\u201cShh, shh. You're much too fluffy for this.\u201d", vote: "Silly", go: "Maverick3" },
+      { t: "Kneel, and hum low until it stops shaking.", vote: "Shy", go: "Maverick3" },
+      { t: "\u201cHold still. I'm extremely good at this.\u201d", vote: "Smug", go: "Maverick3" } ] },
+    Maverick3: { t: "The lamb is free but frozen with fear. Figures in dark red cloaks step out of the glowing tunnel and turn toward the lamb, and toward you.", c: [
+      { t: "Send the lamb running home, then loose a shot into the stone above the cloaks.", vote: "Serious", go: "MaverickEnd" },
+      { t: "\u201cOver here, red cloaks! Bet you can't catch me!\u201d", vote: "Silly", go: "MaverickEnd" },
+      { t: "Tuck the lamb into the ferns, nudge it downhill, and stay behind so it can slip away.", vote: "Shy", go: "MaverickEnd" },
+      { t: "Shoot the rock above them. One arrow, perfect. Obviously.", vote: "Smug", go: "MaverickEnd" } ] },
+    MaverickEnd: { t: "The lamb runs down the hill toward the farm. The rock face crumbles in a rush of red dust, and the forest goes quiet and golden around you. It doesn't hurt. A light grows, warm as a hearth...", clue: "From your past life: boot prints and dragging cloaks led to a red rock above Farluck Farm.", next: "future" },
+    "Soul Seer1": { t: "Market day in Hinon. You sell teas, salves and remedies from a small stall, and everyone wants advice with their purchase.", c: [
+      { t: "Ask each customer what's wrong before selling anything, then label every pouch clearly and explain the dose.", vote: "Serious", go: "Soul Seer2" },
+      { t: "\u201cThis one cures hiccups. This one causes them. Don't mix them up.\u201d", vote: "Silly", go: "Soul Seer2" },
+      { t: "Hand over the right pouch with a small smile.", vote: "Shy", go: "Soul Seer2" },
+      { t: "\u201cBest remedies in Hinon. Ask anyone.\u201d", vote: "Smug", go: "Soul Seer2" } ] },
+    "Soul Seer2": { t: "A stranger in a dark red cloak asks for all your sleeproot and won't say what's wrong. They pay with one heavy black coin stamped with a red dragon. The moment it touches your palm, you see it: a valley on fire, a huge shadow with wings, and rows of sleeping people who do not wake. Then the market is back, and the stranger is watching you.", c: [
+      { t: "Close your hand on the sleeproot. \u201cI can't sell you this. Who is it for?\u201d", vote: "Serious", go: "Soul Seer3" },
+      { t: "\u201cDo you have anything smaller? And less cursed?\u201d", vote: "Silly", go: "Soul Seer3" },
+      { t: "Slide the coin back across the table and shake your head.", vote: "Shy", go: "Soul Seer3" },
+      { t: "Flip the coin back to them. \u201cI only take real money.\u201d", vote: "Smug", go: "Soul Seer3" } ] },
+    "Soul Seer3": { t: "The stranger takes the sleeproot and leaves the coin on your table. Before you can hide it, the baker's child picks it up to look. Their eyes go wide and blank, and they start walking toward the lane where the stranger went, as if pulled on a string.", c: [
+      { t: "Kneel in front of them and call their name until they hear you. Take the coin out of their hand and hold it yourself.", vote: "Serious", go: "Soul SeerEnd" },
+      { t: "\u201cFinders keepers doesn't count for cursed things!\u201d Grab the coin.", vote: "Silly", go: "Soul SeerEnd" },
+      { t: "Walk beside them, a hand on their shoulder, steering them back. Gently open their fingers and slip the coin away.", vote: "Shy", go: "Soul SeerEnd" },
+      { t: "\u201cThat's mine, little one. I handle the scary ones.\u201d Pluck the coin away.", vote: "Smug", go: "Soul SeerEnd" } ] },
+    "Soul SeerEnd": { t: "The child blinks, yawns and runs home for supper. Now the pull is on you. Your feet carry you down the lane toward a wall that glows red, and the coin's heat becomes a soft golden light...", clue: "From your past life: the red cloaks bought all of the sleeproot in Hinon.", next: "future" },
+    Whisper1: { t: "You run small errands in the Umatu night market for stallholders who trust your quick feet. Tonight it's a covered basket for the spice seller at the far end, and you were told not to peek.", c: [
+      { t: "Carry it straight there. A job is a job.", vote: "Serious", go: "Whisper2" },
+      { t: "Sniff it thoroughly. That's not peeking.", vote: "Silly", go: "Whisper2" },
+      { t: "Deliver it without being seen at all.", vote: "Shy", go: "Whisper2" },
+      { t: "\u201cFastest delivery in Umatu. Time me.\u201d", vote: "Smug", go: "Whisper2" } ] },
+    Whisper2: { t: "The old noodle seller, who has fed you since you were small, is not at her stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.", c: [
+      { t: "Take the pot off the fire and follow the trail of spilled broth into the alley.", vote: "Serious", go: "Whisper3" },
+      { t: "\u201cShe would never leave noodles. Something is very wrong.\u201d Eat one noodle for strength, then investigate.", vote: "Silly", go: "Whisper3" },
+      { t: "Pocket the red thread and search the alleys quietly.", vote: "Shy", go: "Whisper3" },
+      { t: "\u201cNobody takes my noodle lady. One thread? That's all the clue I need.\u201d", vote: "Smug", go: "Whisper3" } ] },
+    Whisper3: { t: "In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two cloaks guard the way.", c: [
+      { t: "Step out of the shadows, daggers drawn. \u201cLet her go. Now.\u201d", vote: "Serious", go: "WhisperEnd" },
+      { t: "\u201cEvening! Is this the line for noodles? No? Then give me back my noodle lady.\u201d", vote: "Silly", go: "WhisperEnd" },
+      { t: "Appear behind the guards without a sound and lay a blade flat on one's shoulder.", vote: "Shy", go: "WhisperEnd" },
+      { t: "\u201cTwo of you? I'll go easy.\u201d Spin your daggers.", vote: "Smug", go: "WhisperEnd" } ] },
+    WhisperEnd: { t: "You are faster than both of them, but not faster than the wall. As she runs free, it flares and reaches for you instead. The last thing you see is a cloak falling back, and under it a pair of eyes that glow red. Then everything is soft and golden...", clue: "From your past life: red cloaks walked sleeping people through a glowing wall behind the Umatu night market.", next: "future" }
+  },
+  boutique: {
+    start: { t: "You made it! Lovely. Welcome to my shop. Your Crit Dice connect your soul to the Comet. Sometimes you Crit, sometimes you Fail, and every choice rides on the roll. So it might as well look fabulous!", face: "bruxanna", c: [
+      { t: "Show me the dice.", go: "close" },
+      { t: "What are Icosa Coins for?", go: "coins" } ] },
+    coins: { t: "Looks only! Dice, decorations, the fun stuff. Never power. You earn them helping out around the castle and on Talus.", face: "bruxanna", c: [
+      { t: "Show me the dice.", go: "close" } ] }
+  },
+  treywind: {
+    start: { pre: () => S.caveDone && !S.met.treyWake ? (S.met.treyWake = true, "wake") : null, t: "You may think this is fun, or cool, but this is serious. Talus is hurting! If the Legion calls Starvos down, worlds will burn. Are you ready? COME AT ME THEN!", c: [
+      { t: "Teach me something new.", go: "teach" },
+      { t: "I'm ready.", go: "rack" },
+      { t: "How does a fight work?", go: "how" },
+      { t: "Let's do this properly.", s: "Serious", go: "rack" },
+      { t: "Can we hug it out instead?", s: "Silly", go: "hug" },
+      { t: "(Pick up a practice weapon and wait.)", s: "Shy", go: "rack" },
+      { t: "Try to keep up.", s: "Smug", go: "smug" } ] },
+    how: { t: "Everyone rolls D20 plus Speed to see who goes first. On your turn you get a free Move and 2 actions: attack, use your ability (once a round), use your Feature (once a fight), an item, or Defend.", next: "rack" },
+    hug: { t: "<em>(Treywind stares.)</em> ...After. Maybe. Weapon first!", next: "rack" },
+    smug: { t: "HA! I like you. I'm still going to knock you over.", next: "rack" },
+    rack: { t: "Georgia left a rack of training weapons. Pick one that fits your role, and take some cloth armor.", c: [
+      { t: "Go to the weapon rack.", go: "weapons" } ] },
+    done: { t: "Sweet Sassy Mollassy, you do pack a wallop! We may give the Legion some trouble after all. Come back any time you want to practice.", c: [
+      { t: "To the Courtyard.", go: "yard" },
+      { t: "Again!", go: "battle" } ] },
+    wake: { t: "You found me. Down in the vines, in the dark. <em>(Treywind is quiet for a moment.)</em> Thank you. I woke up here, on the Comet, like you did. Tell Cecil I'm all right now. He'll know what it means.", clue: "Treywind is awake on the Comet, reborn as a Light Keeper.", c: [
+      { t: "I will.", go: "start" },
+      { t: "Welcome back, Trey.", s: "Serious", go: "start", works: ["treywind"] },
+      { t: "You owe me a lantern. Kidding! Keep it.", s: "Silly", go: "start", works: ["treywind"] },
+      { t: "(Give Treywind a hug.)", s: "Shy", go: "start", works: ["treywind"] },
+      { t: "Lucky for you I'm good with caves.", s: "Smug", go: "start" } ] },
+    teach: { t: "You beat a cave full of Fear. You're ready for more. Pick one, and we'll drill it until it's yours.", c: [
+      { t: "Show me.", go: "learn" },
+      { t: "Later.", go: "start" } ] }
+  },
+  georgia: {
+    start: { t: "Howdy, newbie. Welcome to the heat. I am Georgia, and this is the Georgia Forge. You will treat her well. It is not complicated: you bring material, you smash material, you get shiny new thing. Simple. You try.", c: [
+      { t: "Show me what I can make.", go: "close" } ] }
+  },
+  tata: {
+    start: { t: "A customer! Or a new worker? Either way, grab an apron. Brews must be made in under 20 seconds, and the stage is open for anyone brave enough to perform.", c: [
+      { t: "I'll help out.", go: "close" } ] }
+  },
+  meya: {
+    start: { t: "Ah. You have the look of someone who wants their sword to glow. Bring me a hunk of the material it is made from, Lyr Dust, and some enhanced water, and we will talk.", c: [
+      { t: "I'll come back with all that.", go: "close" } ] }
+  },
+  sloan: {
+    start: { t: "Breathe in. Breathe out. Talus is loud, and the Comet is quiet. Trace the healing symbols with me, and burn a little incense, and your worries get smaller.", c: [
+      { t: "Thank you, Sloan.", go: "close" } ] }
   }
 };
+/* TALK:END */
 
 /* ---------- dialog engine (shared Path of the Light Keeper format) */
 let typing = null, full = "", node = null, nodeWho = null, shown = [], afterStyle = null, votes = [];
@@ -1518,31 +1698,7 @@ function showPast(lf = S.hero.lf || "Sapien", role = S.hero.role || "Brawler") {
   $("#skip").onclick = () => { S.hero = { ...S.hero, lf, role, past: { lf, role } }; S.style = S.style || "Serious"; S.hero.style = S.style; S.phase = "avatar"; save(); renderStyle(); showAvatar(true); };
   $("#opening").onclick = showWorldIntro;
 }
-/* Role intros (design doc tab "Role intros"): gentle, near Farluck Farm, each ends protecting someone. Answers vote for a Style. */
-const V = (Serious, Silly, Shy, Smug, go) => [
-  { t: Serious, vote: "Serious", go }, { t: Silly, vote: "Silly", go }, { t: Shy, vote: "Shy", go }, { t: Smug, vote: "Smug", go }];
-TALK.past = {
-  Brawler1:{t:"Dawn in the Hinon training yard. You teach a row of children the first Que Bao stance: soft knees, open hands, steady breath.",c:V("Show the stance slowly, one part at a time.","Wobble on purpose until they giggle.","Show it without words and let them copy.","\u201cWatch the master.\u201d","Brawler2")},
-  Brawler2:{t:"Three figures in dark red cloaks cross the yard toward the old well. As they pass, its stones glow and a cold fog spills out. The children freeze.",c:V("\u201cBehind me, everyone. Stay together.\u201d","\u201cNew lesson! It's called Running Away!\u201d","Gather them close and walk them to the gate.","\u201cClass, watch how a master handles fog.\u201d","Brawler3")},
-  Brawler3:{t:"Your eldest student copies your stance and steps toward the cloaks to protect the others.",c:V("Kneel to their level. \u201cBrave is also knowing when to go. Lead them out.\u201d","\u201cGreat form! Terrible timing! Gate, please!\u201d","Squeeze their shoulder and point to the gate for them to lead the others away.","\u201cLeave the scary part to the master.\u201d","BrawlerEnd")},
-  BrawlerEnd:{t:"Your student leads the little ones out the gate, holding hands in a line. You turn to face the fog in the stance you taught them, and it softens into warm, golden light...",clue:"From your past life: red cloaks went to the old well at dawn.",next:"future"},
-  Champion1:{t:"Night watch at the mayor's manor in Hinon. While checking the perimeter, you notice the cellar door is slightly ajar and the lock is busted on the ground.",c:V("Draw your blade and step inside, shield first.","\u201cSomebody forgot their key. Better help them find it.\u201d","Pocket the broken lock and creep down the steps.","\u201cBreaking into the mayor's manor? On my watch?\u201d Kick the door wide open. Let them hear you coming.","Champion2")},
-  Champion2:{t:"Behind a disturbed grain shelf is a hidden stair that leads down to a small library and an empty lectern, as if a book was just taken. Three figures in dark red cloaks are leaving through a wall that glows like lava.",c:V("Raise your shield. \u201cTurn around, slowly. Come with me the easy way, or the hard way...\u201d","\u201cExcuse me, you forgot to sign that book out! Now you go to jail.\u201d","Stay in the shadows and follow them.","\u201cThree of you? Hardly fair. For you.\u201d Slam your sword and shield together to taunt them.","Champion3")},
-  Champion3:{t:"One cloak trips on the stair and is left behind. It looks up at you, defiant, as the glowing wall starts to close.",c:V("Offer your hand. \u201cCome with me. No one has to be hurt.\u201d","\u201cThat's what you get for running in a library.\u201d Then try to help them up.","Say nothing. Just hold out your hand.","Sheathe your sword. \u201cYou're not worth a fight. They left you, now come with me.\u201d","ChampionEnd")},
-  ChampionEnd:{t:"The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you, but the heat melts into soft golden light...",clue:"From your past life: the red cloaks stole a book from a hidden library under the mayor's manor.",next:"future"},
-  Maverick1:{t:"Evening at the edge of the forest above Farluck Farm. You're bringing a farm's strayed sheep home at dusk. Two found, one lamb still missing.",c:V("A job half done isn't done. Find the last one.","\u201cBaa-ck home soon, girls. Get it? Baa-ck?\u201d","Leave the sheep at the farm gate later, and slip off before anyone thanks you.","Lucky for them, the best tracker on the hill took the job.","Maverick2")},
-  Maverick2:{t:"Little hoofprints lead east into the rocks, beside boot prints and the drag of long cloaks. There! The lamb, nibbling grass by a big red rock, and the rock face glows red and melts away! The lamb bolts, right into a snare hidden in the grass.",c:V("Cut it free. Quick and clean.","\u201cShh, shh. You're much too fluffy for this.\u201d","Kneel, and hum low until it stops shaking.","\u201cHold still. I'm extremely good at this.\u201d","Maverick3")},
-  Maverick3:{t:"The lamb is free but frozen with fear. Figures in dark red cloaks step out of the glowing tunnel and turn toward the lamb, and toward you.",c:V("Send the lamb running home, then loose a shot into the stone above the cloaks.","\u201cOver here, red cloaks! Bet you can't catch me!\u201d","Tuck the lamb into the ferns, nudge it downhill, and stay behind so it can slip away.","Shoot the rock above them. One arrow, perfect. Obviously.","MaverickEnd")},
-  MaverickEnd:{t:"The lamb runs down the hill toward the farm. The rock face crumbles in a rush of red dust, and the forest goes quiet and golden around you. It doesn't hurt. A light grows, warm as a hearth...",clue:"From your past life: boot prints and dragging cloaks led to a red rock above Farluck Farm.",next:"future"},
-  "Soul Seer1":{t:"Market day in Hinon. You sell teas, salves and remedies from a small stall, and everyone wants advice with their purchase.",c:V("Ask each customer what's wrong before selling anything, then label every pouch clearly and explain the dose.","\u201cThis one cures hiccups. This one causes them. Don't mix them up.\u201d","Hand over the right pouch with a small smile.","\u201cBest remedies in Hinon. Ask anyone.\u201d","Soul Seer2")},
-  "Soul Seer2":{t:"A stranger in a dark red cloak asks for all your sleeproot and won't say what's wrong. They pay with one heavy black coin stamped with a red dragon. The moment it touches your palm, you see it: a valley on fire, a huge shadow with wings, and rows of sleeping people who do not wake. Then the market is back, and the stranger is watching you.",c:V("Close your hand on the sleeproot. \u201cI can't sell you this. Who is it for?\u201d","\u201cDo you have anything smaller? And less cursed?\u201d","Slide the coin back across the table and shake your head.","Flip the coin back to them. \u201cI only take real money.\u201d","Soul Seer3")},
-  "Soul Seer3":{t:"The stranger takes the sleeproot and leaves the coin on your table. Before you can hide it, the baker's child picks it up to look. Their eyes go wide and blank, and they start walking toward the lane where the stranger went, as if pulled on a string.",c:V("Kneel in front of them and call their name until they hear you. Take the coin out of their hand and hold it yourself.","\u201cFinders keepers doesn't count for cursed things!\u201d Grab the coin.","Walk beside them, a hand on their shoulder, steering them back. Gently open their fingers and slip the coin away.","\u201cThat's mine, little one. I handle the scary ones.\u201d Pluck the coin away.","Soul SeerEnd")},
-  "Soul SeerEnd":{t:"The child blinks, yawns and runs home for supper. Now the pull is on you. Your feet carry you down the lane toward a wall that glows red, and the coin's heat becomes a soft golden light...",clue:"From your past life: the red cloaks bought all of the sleeproot in Hinon.",next:"future"},
-  Whisper1:{t:"You run small errands in the Umatu night market for stallholders who trust your quick feet. Tonight it's a covered basket for the spice seller at the far end, and you were told not to peek.",c:V("Carry it straight there. A job is a job.","Sniff it thoroughly. That's not peeking.","Deliver it without being seen at all.","\u201cFastest delivery in Umatu. Time me.\u201d","Whisper2")},
-  Whisper2:{t:"The old noodle seller, who has fed you since you were small, is not at her stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.",c:V("Take the pot off the fire and follow the trail of spilled broth into the alley.","\u201cShe would never leave noodles. Something is very wrong.\u201d Eat one noodle for strength, then investigate.","Pocket the red thread and search the alleys quietly.","\u201cNobody takes my noodle lady. One thread? That's all the clue I need.\u201d","Whisper3")},
-  Whisper3:{t:"In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two cloaks guard the way.",c:V("Step out of the shadows, daggers drawn. \u201cLet her go. Now.\u201d","\u201cEvening! Is this the line for noodles? No? Then give me back my noodle lady.\u201d","Appear behind the guards without a sound and lay a blade flat on one's shoulder.","\u201cTwo of you? I'll go easy.\u201d Spin your daggers.","WhisperEnd")},
-  WhisperEnd:{t:"You are faster than both of them, but not faster than the wall. As she runs free, it flares and reaches for you instead. The last thing you see is a cloak falling back, and under it a pair of eyes that glow red. Then everything is soft and golden...",clue:"From your past life: red cloaks walked sleeping people through a glowing wall behind the Umatu night market.",next:"future"}
-};
+/* Role intros: their talk is TALK.past above (edit it in docs/dialog.md). */
 PEOPLE.past = { name: "", role: "", hue: "#82cbd9", letter: "" };
 const INTRO_TITLE = {Brawler:["Dawn Lessons","Hinon"],Champion:["The Empty Lectern","Hinon"],Maverick:["The Last Lamb","The forest above Farluck Farm"],"Soul Seer":["The Herb Stall","Hinon market"],Whisper:["The Night Market","Umatu"]};
 function styleFromVotes() {
@@ -1558,84 +1714,12 @@ function showFuture() {
   $("#wake").onclick = () => { S.phase = "wake"; save(); showBarracks(); openTalk("bruxanna", "wake1"); };
 }
 
-/* ---------- waking in the Barracks (Game Bible's Barracks welcome, told the Lightbringer way) */
-Object.assign(TALK.bruxanna, {
-  wake1: { t: "Welcome to the Castle Comet, {NAME}! Oh, you must be SO confused.", c: [
-    { t: "Where am I?", go: "wake2" },
-    { t: "Did I... pass on?", go: "wakeGone" },
-    { t: "Tell me what happened. All of it.", s: "Serious", go: "wakeS", works: ["bruxanna"] },
-    { t: "Is this the afterlife? It smells like paste.", s: "Silly", go: "wakeJ", works: ["bruxanna"] },
-    { t: "(Sit up slowly and look around the room.)", s: "Shy", go: "wake2" },
-    { t: "I knew I'd end up somewhere nice.", s: "Smug", go: "wakeM" } ] },
-  wakeGone: { t: "You did. Gently, I promise. You were helping someone at the very end, and that is exactly why you're here.", next: "wake2" },
-  wakeS: { t: "<em>(She takes a big breath.)</em> All of it. Right. I like you already.", next: "wake2" },
-  wakeJ: { t: "<em>(She gasps.)</em> It DOES! We live on nutrient paste. You and I are going to fix that. Here, take my secret jar of tar oil.", next: "wake2" },
-  wakeM: { t: "Ooh! Well, it WILL be nice. Once we fix it. Mostly.", next: "wake2" },
-  wake2: { t: "I'm Bruxanna Barr, Bastion of luck and light and founder of the Castle Comet welcoming committee, so... Welcome! This is the Barracks: your bed, your storage chest, a table and chair, and that long mirror. The room formed itself from your memories when you opened the doors.", next: "wake3" },
-  wake3: { face: "wexler", t: "Allow me. I am Wexler Krosh Creadus, Perfector of Wisdom. The figures in the red cloaks... we do not know whom they serve. But the Fear that found you came from the Legion of Starvos. They want the death dragon to burn Talus away.", next: "wake4" },
-  wake4: { face: "wexler", t: "The laws of the universe will not let the Celestials reach down and fix it. Free will must stay free. So the Comet circles Talus and gathers those who passed on doing good. We call you Light Keepers.", c: [
-    { t: "What does a Light Keeper do?", go: "wake5" },
-    { t: "Why me?", go: "wakeWhy" },
-    { t: "Then I'll keep the light. Point me at the work.", s: "Serious", go: "wake5", works: ["wexler"] },
-    { t: "Do Light Keepers get snacks?", s: "Silly", go: "wakeSnack" },
-    { t: "(Nod quietly. You already know you want to go back.)", s: "Shy", go: "wakeNod", works: ["wexler"] },
-    { t: "Light Keeper. It suits me.", s: "Smug", go: "wake5" } ] },
-  wakeWhy: { face: "wexler", t: "Your kindness at the end. The Comet notices that kind of thing.", next: "wake5" },
-  wakeSnack: { face: "wexler", t: "<em>(He looks at Bruxanna. She looks at the floor.)</em> ...Not yet.", next: "wake5" },
-  wakeNod: { face: "wexler", t: "<em>(He nods back, and something in his face softens.)</em> Good. Then you already understand.", next: "wake5" },
-  wake5: { t: "You go back down to Talus and help! Stand against the Legion, help the folk of Talus, and clear the way for the Lightbringer. But first, the best part: you get to choose your new self. Go look in the long mirror!", c: [
-    { t: "Look in the long mirror.", go: "avatar" } ] },
-  mission1: { t: "Look at you, {NAME}! A brand new {ROLE}. I left a starter weapon, some cloth armor and three tins of nutrient paste in your chest. Put your gear on before you go! The paste won't win any prizes, but it heals a little in a fight. And just in time: Wexler says Farluck Farm needs help right away. The farmer's crops are failing.", c: [
-    { t: "Open my chest.", go: "openchest" },
-    { t: "Go see Wexler. Farluck Farm can't wait.", go: "talk:wexler:mission" },
-    { t: "I'll look around first.", go: "close" } ] },
-  salvage1: { t: "You're back! And look at all that: seeds, food and Cecil's own recipe! We can't grow or cook anything yet, though. Most of the castle fell down on the trip over. Salvage stone, wood and tar oil with Shnee in the Scrap Yard, and the castle can form a Farm. Then a Kitchen!", c: [
-    { t: "To the Scrap Yard.", go: "room:scrap" },
-    { t: "I'll look around first.", go: "close" } ] }
-
-});
-TALK.boutique = {
-  start: { face: "bruxanna", t: "You made it! Lovely. Welcome to my shop. Your Crit Dice connect your soul to the Comet. Sometimes you Crit, sometimes you Fail, and every choice rides on the roll. So it might as well look fabulous!", c: [
-    { t: "Show me the dice.", go: "close" },
-    { t: "What are Icosa Coins for?", go: "coins" } ] },
-  coins: { face: "bruxanna", t: "Looks only! Dice, decorations, the fun stuff. Never power. You earn them helping out around the castle and on Talus.", c: [ { t: "Show me the dice.", go: "close" } ] }
-};
-Object.assign(TALK.wexler, {
-  mission: { t: "Farluck Farm, below the forest. The crops are failing, plague gremlins are in the fields, and something is hammering under the hill. Help the farmer. The first fights there are gentle ones, a good place to learn. My beam sets you down at the old landing stones above the farm, but it only goes one way. There are no Icosa Crystals out there, only in the towns. So take this Return Shard. Crack it any time and it pulls you, and your Pack, home.", c: [
-    { t: "Send me down.", go: "trip" },
-    { t: "Not yet.", go: "close" } ] }
-});
+/* ---------- the Training Ground and section folk (their talks are in TALK above) */
 PEOPLE.treywind = { name: "Treywind", role: "Training Ground", hue: "#e2714b", letter: "T" };
 PEOPLE.georgia = { name: "Georgia", role: "Forge", hue: "#c96b3a", letter: "G" };
 PEOPLE.tata = { name: "Tata", role: "Tavern", hue: "#c9a36b", letter: "T" };
 PEOPLE.meya = { name: "Meya", role: "Mystic", hue: "#9a5ad0", letter: "M" };
 PEOPLE.sloan = { name: "Sloan", role: "Spiritual", hue: "#82cbd9", letter: "S" };
-TALK.treywind = {
-  start: { pre: () => S.caveDone && !S.met.treyWake ? (S.met.treyWake = true, "wake") : null, t: "You may think this is fun, or cool, but this is serious. Talus is hurting! If the Legion calls Starvos down, worlds will burn. Are you ready? COME AT ME THEN!", c: [
-    { t: "Teach me something new.", go: "teach" },
-    { t: "I'm ready.", go: "rack" },
-    { t: "How does a fight work?", go: "how" },
-    { t: "Let's do this properly.", s: "Serious", go: "rack" },
-    { t: "Can we hug it out instead?", s: "Silly", go: "hug" },
-    { t: "(Pick up a practice weapon and wait.)", s: "Shy", go: "rack" },
-    { t: "Try to keep up.", s: "Smug", go: "smug" } ] },
-  how: { t: "Everyone rolls D20 plus Speed to see who goes first. On your turn you get a free Move and 2 actions: attack, use your ability (once a round), use your Feature (once a fight), an item, or Defend.", next: "rack" },
-  hug: { t: "<em>(Treywind stares.)</em> ...After. Maybe. Weapon first!", next: "rack" },
-  smug: { t: "HA! I like you. I'm still going to knock you over.", next: "rack" },
-  rack: { t: "Georgia left a rack of training weapons. Pick one that fits your role, and take some cloth armor.", c: [ { t: "Go to the weapon rack.", go: "weapons" } ] },
-  done: { t: "Sweet Sassy Mollassy, you do pack a wallop! We may give the Legion some trouble after all. Come back any time you want to practice.", c: [ { t: "To the Courtyard.", go: "yard" }, { t: "Again!", go: "battle" } ] },
-  wake: { t: "You found me. Down in the vines, in the dark. <em>(Treywind is quiet for a moment.)</em> Thank you. I woke up here, on the Comet, like you did. Tell Cecil I'm all right now. He'll know what it means.", clue: "Treywind is awake on the Comet, reborn as a Light Keeper.", c: [
-    { t: "I will.", go: "start" },
-    { t: "Welcome back, Trey.", s: "Serious", works: ["treywind"], go: "start" },
-    { t: "You owe me a lantern. Kidding! Keep it.", s: "Silly", works: ["treywind"], go: "start" },
-    { t: "(Give Treywind a hug.)", s: "Shy", works: ["treywind"], go: "start" },
-    { t: "Lucky for you I'm good with caves.", s: "Smug", go: "start" } ] },
-  teach: { t: "You beat a cave full of Fear. You're ready for more. Pick one, and we'll drill it until it's yours.", c: [ { t: "Show me.", go: "learn" }, { t: "Later.", go: "start" } ] }
-};
-TALK.georgia = { start: { t: "Howdy, newbie. Welcome to the heat. I am Georgia, and this is the Georgia Forge. You will treat her well. It is not complicated: you bring material, you smash material, you get shiny new thing. Simple. You try.", c: [ { t: "Show me what I can make.", go: "close" } ] } };
-TALK.tata = { start: { t: "A customer! Or a new worker? Either way, grab an apron. Brews must be made in under 20 seconds, and the stage is open for anyone brave enough to perform.", c: [ { t: "I'll help out.", go: "close" } ] } };
-TALK.meya = { start: { t: "Ah. You have the look of someone who wants their sword to glow. Bring me a hunk of the material it is made from, Lyr Dust, and some enhanced water, and we will talk.", c: [ { t: "I'll come back with all that.", go: "close" } ] } };
-TALK.sloan = { start: { t: "Breathe in. Breathe out. Talus is loud, and the Comet is quiet. Trace the healing symbols with me, and burn a little incense, and your worries get smaller.", c: [ { t: "Thank you, Sloan.", go: "close" } ] } };
 
 /* ---------- the long mirror: build your new self */
 function showAvatar(first = false, h0 = null) {

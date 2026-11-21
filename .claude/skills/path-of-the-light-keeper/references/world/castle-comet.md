@@ -18,7 +18,7 @@ Prototype: `prototypes/html/castle-comet.html` (also runs the full intro: world-
 | Open plots | you choose | After the Kitchen, pick which section to build on each plot. |
 
 ## Beings you meet at wake-up
-Bruxanna (greets you by name, only in the greeting), Wexler (runs the beam), Shnee, Faux, Treywind. Their full talk trees are in `story/castle-comet-dialog.md`.
+Bruxanna (greets you by name, only in the greeting), Wexler (runs the beam), Shnee, Faux, Treywind. Their full talk trees are in the repo's `docs/dialog.md` (edit there, then `node tools/dialog_doc.mjs import`).
 
 ## Dialog format (port this as JSON)
 Each node: `t` (line) and `c` (answers). Each answer has `t` (text) and `go` (next node, `play:<game>`, `room:<id>`, `build:<id>` or `close`). Optional: `s` (Style needed to see it), `works` (beings it warms up), `check` (Charm DC: d20 + Charm; changes the reply, never blocks) with `fail`, `clue` (Journal entry), `vote` (opening Style questions).
