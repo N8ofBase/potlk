@@ -22,8 +22,8 @@ Read `references/00-canon-rules.md`. Those rules are never broken. The two most 
 | Level 1 to 20 chapter path | references/design/07-game-progression.md |
 | Balance test and the sim | references/design/08-balance-test-1.md, prototypes/sim/ |
 | Battle rules, hex math, 3v3 map, CPU AI, gremlins | references/battle/battle-rules.md |
-| Opening scenes | references/story/opening.md |
-| Create Your Past (Lifeform, Role intros, naming) | references/story/create-your-past.md |
+| Opening scenes | references/story/opening.md (the words to edit: docs/story.md in the repo) |
+| Create Your Past (Lifeform, Role intros, naming) | references/story/create-your-past.md (the words to edit: docs/story.md and docs/dialog.md in the repo) |
 | Castle Comet talk (every tree, editable) | docs/dialog.md in the repo (see references/story/castle-comet-dialog.md) |
 | Farluck Farm (first quest) | references/story/farluck-farm-design.md, farluck-script.md |
 | Idle thoughts | references/story/idle-thoughts.md |

@@ -1,8 +1,8 @@
-// The editable dialog doc (docs/dialog.md) <-> the talk trees in castle-comet.html.
-//
-//   node tools/dialog_doc.mjs export   writes docs/dialog.md from the prototype's TALK trees
-//   node tools/dialog_doc.mjs import   reads docs/dialog.md, writes the TALK block back into castle-comet.html,
-//                                      then reruns make_dialog_data.mjs so Unity's castle-comet.json matches
+// The editable words: docs/dialog.md (every Castle Comet talk) and docs/story.md (the opening and Create Your Past, from tools/story_doc.mjs).
+//   node tools/dialog_doc.mjs export   writes both docs from the prototypes
+//   node tools/dialog_doc.mjs import   reads both docs, writes the TALK block into castle-comet.html (and the intros' copy in
+//                                      create-past.html) and the story words into every prototype that has them,
+//                                      then reruns make_story_data.mjs and make_dialog_data.mjs so Unity's data matches
 //   node tools/dialog_doc.mjs check    import into memory only: shows what would change, writes nothing
 //
 // The first import gathers every TALK piece (the later TALK.x = ... and Object.assign(TALK.x, ...) additions)
@@ -12,12 +12,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { storyDoc } from './story_doc.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const HTML = join(ROOT, '.claude/skills/path-of-the-light-keeper/prototypes/html/castle-comet.html');
 const DOC = join(ROOT, 'docs/dialog.md');
 const DATA = join(ROOT, 'PathOfTheLightKeeper/Assets/_Project/Data/Dialog/castle-comet.json');
 const FIX = join(ROOT, 'PathOfTheLightKeeper/Assets/_Project/Core.Tests/Fixtures');
+const STORY = join(ROOT, 'PathOfTheLightKeeper/Assets/_Project/Data/Story/story.json');
 const STYLES = ['Serious', 'Silly', 'Shy', 'Smug'];
 const BEGIN = '/* TALK:BEGIN (made from docs/dialog.md by tools/dialog_doc.mjs: edit the doc, then run "node tools/dialog_doc.mjs import") */';
 const END = '/* TALK:END */';
@@ -219,33 +221,44 @@ function parseAnswer(s, bad) {
 const ident = k => /^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k);
 const lit = v => typeof v === 'string' ? JSON.stringify(v).replace(/[\u0080-￿]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')) : Array.isArray(v) ? '[' + v.map(lit).join(', ') + ']' : String(v);
 function obj(o, skip = []) { return '{ ' + Object.entries(o).filter(([k]) => !skip.includes(k)).map(([k, v]) => `${ident(k)}: ${lit(v)}`).join(', ') + ' }'; }
+/** One tree's nodes as page lines, indented by ind. */
+function treeLines(who, nodes, oldTalk, ind) {
+  const keys = Object.keys(nodes);
+  return keys.map((key, ki) => {
+    const n = nodes[key];
+    const head = [];
+    if (n._pre) {
+      const fn = oldTalk[who]?.[key]?.pre;
+      if (!fn) throw new Error(`${who}.${key} has a "When:" line, but the page has no code for it`);
+      head.push(`pre: ${fn.toString()}`);
+    }
+    const fields = Object.entries(n).filter(([k]) => k !== 'c' && k !== '_pre').map(([k, v]) => `${ident(k)}: ${lit(v)}`);
+    let s = `${ind}${ident(key)}: { ${head.concat(fields).join(', ')}`;
+    if (n.c) {
+      if (!n.c.length) s += ', c: []';
+      else s += ', c: [\n' + n.c.map((a, i) => `${ind}  ${obj(a)}${i < n.c.length - 1 ? ',' : ''}`).join('\n') + ' ]';
+    }
+    return s + ' }' + (ki < keys.length - 1 ? ',' : '');
+  });
+}
 function writeTalk(trees, oldTalk) {
   const L = [BEGIN, 'const TALK = {'];
   const whos = Object.keys(trees);
   whos.forEach((who, wi) => {
-    L.push(`  ${ident(who)}: {`);
-    const keys = Object.keys(trees[who]);
-    keys.forEach((key, ki) => {
-      const n = trees[who][key];
-      const head = [];
-      if (n._pre) {
-        const fn = oldTalk[who]?.[key]?.pre;
-        if (!fn) throw new Error(`${who}.${key} has a "When:" line, but the page has no code for it`);
-        head.push(`pre: ${fn.toString()}`);
-      }
-      const fields = Object.entries(n).filter(([k]) => k !== 'c' && k !== '_pre').map(([k, v]) => `${ident(k)}: ${lit(v)}`);
-      let s = `    ${ident(key)}: { ${head.concat(fields).join(', ')}`;
-      if (n.c) {
-        if (!n.c.length) s += ', c: []';
-        else s += ', c: [\n' + n.c.map((a, i) => `      ${obj(a)}${i < n.c.length - 1 ? ',' : ''}`).join('\n') + ' ]';
-      }
-      s += ' }' + (ki < keys.length - 1 ? ',' : '');
-      L.push(s);
-    });
-    L.push('  }' + (wi < whos.length - 1 ? ',' : ''));
+    L.push(`  ${ident(who)}: {`, ...treeLines(who, trees[who], oldTalk, '    '), '  }' + (wi < whos.length - 1 ? ',' : ''));
   });
   L.push('};', END);
   return L.join('\n');
+}
+/** create-past.html keeps its own copy of the Role intros (const PAST); rewrite it from the doc's past tree. */
+function syncPast(cp, past) {
+  const i = cp.search(/^const PAST ?= ?\{/m);
+  if (i < 0) throw new Error('const PAST not found in create-past.html');
+  const block = ['const PAST = {', ...treeLines('past', past, {}, '  '), '};'].join('\n');
+  const out = cp.slice(0, i) + block + cp.slice(statementEnd(cp, i));
+  const back = new Function(out.slice(i, i + block.length) + '\nreturn PAST;')();
+  if (JSON.stringify(sortKeys(back)) !== JSON.stringify(sortKeys(cleanNew(past)))) throw new Error('create-past.html PAST did not read back the same; nothing written');
+  return out;
 }
 function checkLinks(trees, oldTrees) {
   const problems = [];
@@ -292,14 +305,21 @@ function diff(oldT, newT) {
 function sortKeys(v) { return Array.isArray(v) ? v.map(sortKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sortKeys(v[k])])) : v; }
 
 function importDoc(write) {
-  const html = readFileSync(HTML, 'utf8');
+  const story = storyDoc(ROOT);
+  const sres = story.apply();   // docs/story.md, in memory
+  const html = sres.files.cc;
   const { TALK } = readPage(html);
   const { trees, problems } = parseDoc(readFileSync(DOC, 'utf8'));
   problems.push(...checkLinks(trees, TALK));
   if (!Object.keys(trees).length) problems.push('no talks found in the doc');
-  if (problems.length) { console.error('Nothing written. Please fix these in docs/dialog.md:\n  ' + problems.join('\n  ')); process.exit(1); }
+  if (!trees.past) problems.push('docs/dialog.md has no `past` talk (the Role intros)');
+  if (problems.length || sres.problems.length) {
+    console.error('Nothing written. Please fix these:\n  ' + problems.concat(sres.problems).join('\n  '));
+    process.exit(1);
+  }
   const changes = diff(TALK, trees);
-  console.log(changes.length ? changes.join('\n') : 'No changes to the talks.');
+  console.log('docs/story.md: ' + (sres.changes.length ? '\n' + sres.changes.join('\n') : 'no changes'));
+  console.log('docs/dialog.md: ' + (changes.length ? '\n' + changes.join('\n') : 'no changes'));
   const block = writeTalk(trees, TALK);
   // swap every TALK piece for the one block, where the first piece was
   const pieces = talkPieces(html);
@@ -323,15 +343,19 @@ function importDoc(write) {
   const want = cleanNew(trees);
   for (const [w, nodes] of Object.entries(back)) for (const n of Object.values(nodes)) delete n.pre;
   if (JSON.stringify(sortKeys(back)) !== JSON.stringify(sortKeys(want))) throw new Error('the written page did not read back the same; nothing written');
-  if (!write) { console.log(out === html ? 'The page would not change.' : 'check only: nothing written.'); return; }
-  if (out === html) { console.log('castle-comet.html already matches the doc.'); }
-  else { writeFileSync(HTML, out); console.log('Wrote the talks into castle-comet.html.'); }
+  sres.files.cc = out;
+  sres.files.cp = syncPast(sres.files.cp, trees.past);
+  const touched = Object.keys(sres.files).filter(k => sres.files[k] !== sres.orig[k]);
+  if (!write) { console.log(touched.length ? 'check only: nothing written.' : 'The prototypes would not change.'); return; }
+  if (!touched.length) console.log('The prototypes already match the docs.');
+  else story.write(sres);
+  execFileSync(process.execPath, [join(ROOT, 'tools/make_story_data.mjs'), dirname(HTML), STORY, FIX], { stdio: 'inherit' });
   execFileSync(process.execPath, [join(ROOT, 'tools/make_dialog_data.mjs'), HTML, DATA, FIX], { stdio: 'inherit' });
-  console.log('Done. Run the tests (CLAUDE.md, Tests) to check the game still plays every talk.');
+  console.log('Done. Run the tests (CLAUDE.md, Tests) to check the game still plays.');
 }
 
 const cmd = process.argv[2];
-if (cmd === 'export') exportDoc();
+if (cmd === 'export') { exportDoc(); storyDoc(ROOT).exportDoc(); }
 else if (cmd === 'import') importDoc(true);
 else if (cmd === 'check') importDoc(false);
 else { console.error('usage: node tools/dialog_doc.mjs export | import | check'); process.exit(1); }

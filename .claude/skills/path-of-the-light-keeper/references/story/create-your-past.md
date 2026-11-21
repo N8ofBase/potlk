@@ -1,5 +1,7 @@
 # Create Your Past: Lifeforms, Roles and the five Role intros (create-past.html)
 
+> **To change the words**, edit the repo's `docs/story.md` (the opening and Create Your Past) and `docs/dialog.md` (the Role intros), then run `node tools/dialog_doc.mjs import`. This file is a design record and may lag behind.
+
 This is the exact in-game text as built (final picks, 2026-11-13). Each step offers four answers; each answer votes for a Style (Serious, Silly, Shy, Smug). Most votes wins; ties go to the most recent vote. There is NO Lifeform line inside the intros (N8 removed it). After the ending, the player names their Light Keeper and wakes on the Comet.
 
 ## Lifeforms

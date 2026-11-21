@@ -1,5 +1,7 @@
 # Opening: "Before the stars" (world-intro.html)
 
+> **To change the words**, edit the repo's `docs/story.md` (the opening and Create Your Past) and `docs/dialog.md` (the Role intros), then run `node tools/dialog_doc.mjs import`. This file is a design record and may lag behind.
+
 Nine scenes, read in order. Each line types out over a drawn scene. Bold words are bold in the game.
 
 1. Before the stars, before any world, there was **Love**. Not a passing feeling, but Love that is unwavering, unconditional and unending. Everything was made from it.
