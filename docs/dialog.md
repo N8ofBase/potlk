@@ -88,7 +88,7 @@ Light Keeper! You're up! Welcome to the Courtyard. That circle of crystals is th
 
 ### `empty`
 
-Twenty of us were meant to come. Only a few made the launch. *(She coughs.)* I may have thought the launch crystals were a musical instrument.
+Twenty of us were meant to come. Only a few made the launch. *(She coughs.)* I may have thought the launch crystals were a musical instrument and whoosh, off we went...
 
 Next → `help`
 
@@ -118,7 +118,7 @@ Next → `help`
 
 ### `help`
 
-The castle forms new rooms when someone brings it what it needs. Dig stone, wood and tar oil out of the rubble with Shnee, then build a Farm. Real food! Then a Kitchen! I am SO excited.
+The castle forms new rooms when someone brings it what it needs. Dig stone, wood and tar oil out of the rubble with Shnee, then build a Farm. Real food! Then a Kitchen! I am SO excited. Have you tried the nutrient paste yet? Please build a Kitchen!!!
 
 - I'll start in the Scrap Yard. → `room:scrap`
 - I'll go see Wexler first. → `wex`
@@ -160,7 +160,7 @@ Next → `wake2`
 
 ### `wakeJ`
 
-*(She gasps.)* It DOES! We live on nutrient paste. You and I are going to fix that. Here, take my secret jar of tar oil.
+*(She gasps.)* It DOES! We live on nutrient paste. You and I are going to fix that. Here, take some supplies I've been saving.
 
 Next → `wake2`
 
@@ -172,13 +172,13 @@ Next → `wake2`
 
 ### `wake2`
 
-I'm Bruxanna Barr, Bastion of luck and light and founder of the Castle Comet welcoming committee, so... Welcome! This is the Barracks: your bed, your storage chest, a table and chair, and that long mirror. The room formed itself from your memories when you opened the doors.
+I'm Bruxanna Barr, Bastion of luck and light and founder of the Castle Comet welcoming committee, so... Welcome! This is the Barracks: your bed for sleeping, storage chest to keep your goodies, a table and chair for planning, and a mirror to change your Talus avatar. The room formed itself from your memories when you opened the doors.
 
 Next → `wake3`
 
 ### `wake3`
 
-Allow me. I am Wexler Krosh Creadus, Perfector of Wisdom. The figures in the red cloaks... we do not know whom they serve. But the Fear that found you came from the Legion of Starvos. They want the death dragon to burn Talus away.
+Allow me. I am Wexler Krosh Creadus, Perfector of Wisdom. The figures in the red cloaks... we believe they are the Legion of Starvos. They want to summon the death dragon to burn Talus away. Again...
 
 Face: wexler
 Next → `wake4`
@@ -298,9 +298,9 @@ Next → `talus`
 
 ### `notesOk`
 
-Well, since you asked properly. *(He shows you a page.)* Cloak marks on the fence posts near Farluck Farm. I don't like it.
+Well, since you asked properly. *(He shows you a page.)* Claw marks on the fence posts near Farluck Farm. I don't like it.
 
-Clue: Wexler's notes: cloak marks on the fence posts near Farluck Farm.
+Clue: Wexler's notes: claw marks on the fence posts near Farluck Farm.
 Next → `talus`
 
 ### `notesNo`
@@ -334,7 +334,7 @@ Mind the crystals. They are more sensitive than they look.
 
 ### `mission`
 
-Farluck Farm, below the forest. The crops are failing, plague gremlins are in the fields, and something is hammering under the hill. Help the farmer. The first fights there are gentle ones, a good place to learn. My beam sets you down at the old landing stones above the farm, but it only goes one way. There are no Icosa Crystals out there, only in the towns. So take this Return Shard. Crack it any time and it pulls you, and your Pack, home.
+Farluck Farm, below the forest. The crops are failing, plague gremlins are in the fields, and something is hammering under the hill. Help the farmer. It's a good place to learn. My beam sets you down at the old landing stones above the farm, but it only goes one way. There are no Icosa Crystals out there, only in the towns. So take this Return Shard. Crack it any time and it pulls you, and your Pack, home.
 
 - Send me down. → `trip`
 - Not yet. → `close`
@@ -345,7 +345,7 @@ Farluck Farm, below the forest. The crops are failing, plague gremlins are in th
 
 ### `start`
 
-This whole wall fell down on the trip over. Lots of good stuff under it! I'll tell you how close you are. Three dots, cold. A question mark, warmer. Three bangs, right next to it!
+This whole wall fell down on the trip over. Lots of good stuff under it! I'll tell you how close you are. Three dots, cold. A question mark, warmer. Exclamation marks, right next to it!
 
 - Let me dig. → `play:dig`
 - Any tips? I'll share what I find. → `tipOk` · Charm 12, miss → `tipNo`
@@ -491,7 +491,7 @@ Dawn in the Hinon training yard. You teach a row of children the first Que Bao s
 
 ### `Brawler2`
 
-Three figures in dark red cloaks cross the yard toward the old well. As they pass, its stones glow and a cold fog spills out. The children freeze.
+Three figures in dark red cloaks cross the yard into an old shack. After they enter, a red glow and a dark fog spills out from the doorway. The children freeze.
 
 - “Behind me, everyone. Stay together.” → `Brawler3` · counts for Serious
 - “New lesson! It's called Running Away!” → `Brawler3` · counts for Silly
@@ -509,9 +509,9 @@ Your eldest student copies your stance and steps toward the cloaks to protect th
 
 ### `BrawlerEnd`
 
-Your student leads the little ones out the gate, holding hands in a line. You turn to face the fog in the stance you taught them, and it softens into warm, golden light...
+Your student leads the little ones out the gate, holding hands in a line. You run into the shack after the cloaks and are met with a flash of heat and pain that softens into the warm, golden light of Love...
 
-Clue: From your past life: red cloaks went to the old well at dawn.
+Clue: From your past life: red cloaks went to a shack outside Hinon.
 Next → `future`
 
 ### `Champion1`
@@ -543,7 +543,7 @@ One cloak trips on the stair and is left behind. It looks up at you, defiant, as
 
 ### `ChampionEnd`
 
-The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you, but the heat melts into soft golden light...
+The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you in hot pain, but the heat melts into the soft golden light of Love...
 
 Clue: From your past life: the red cloaks stole a book from a hidden library under the mayor's manor.
 Next → `future`
@@ -577,9 +577,9 @@ The lamb is free but frozen with fear. Figures in dark red cloaks step out of th
 
 ### `MaverickEnd`
 
-The lamb runs down the hill toward the farm. The rock face crumbles in a rush of red dust, and the forest goes quiet and golden around you. It doesn't hurt. A light grows, warm as a hearth...
+The lamb runs down the hill toward the farm. The cloaks rush toward you throwing fire that engulfs you in brief pain that is replaced by the calm glowing light of Love...
 
-Clue: From your past life: boot prints and dragging cloaks led to a red rock above Farluck Farm.
+Clue: From your past life: Red cloaks emerged from melting rocks near a farm.
 Next → `future`
 
 ### `Soul Seer1`
@@ -593,7 +593,7 @@ Market day in Hinon. You sell teas, salves and remedies from a small stall, and 
 
 ### `Soul Seer2`
 
-A stranger in a dark red cloak asks for all your sleeproot and won't say what's wrong. They pay with one heavy black coin stamped with a red dragon. The moment it touches your palm, you see it: a valley on fire, a huge shadow with wings, and rows of sleeping people who do not wake. Then the market is back, and the stranger is watching you.
+A stranger in a dark red cloak asks for all your sleeproot and won't say what's wrong. They pay with one heavy black coin stamped with a red dragon. The moment it touches your palm, you see it: a valley on fire, a huge shadow with wings, and an army of death with glowing red eyes. Then the market is back, and the stranger is watching you.
 
 - Close your hand on the sleeproot. “I can't sell you this. Who is it for?” → `Soul Seer3` · counts for Serious
 - “Do you have anything smaller? And less cursed?” → `Soul Seer3` · counts for Silly
@@ -611,7 +611,7 @@ The stranger takes the sleeproot and leaves the coin on your table. Before you c
 
 ### `Soul SeerEnd`
 
-The child blinks, yawns and runs home for supper. Now the pull is on you. Your feet carry you down the lane toward a wall that glows red, and the coin's heat becomes a soft golden light...
+The child blinks, yawns and runs home. You follow the cloaked figure down the lane and see it enter an abandoned building. When you open the door, a blast of heat and pain envelope you briefly but is replaced with the soft golden light of Love...
 
 Clue: From your past life: the red cloaks bought all of the sleeproot in Hinon.
 Next → `future`
@@ -627,7 +627,7 @@ You run small errands in the Umatu night market for stallholders who trust your 
 
 ### `Whisper2`
 
-The old noodle seller, who has fed you since you were small, is not at her stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.
+The old noodle seller, who has fed you since you were small, is not at their stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.
 
 - Take the pot off the fire and follow the trail of spilled broth into the alley. → `Whisper3` · counts for Serious
 - “She would never leave noodles. Something is very wrong.” Eat one noodle for strength, then investigate. → `Whisper3` · counts for Silly
@@ -636,7 +636,7 @@ The old noodle seller, who has fed you since you were small, is not at her stall
 
 ### `Whisper3`
 
-In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two cloaks guard the way.
+In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two beings in red cloaks block the way.
 
 - Step out of the shadows, daggers drawn. “Let her go. Now.” → `WhisperEnd` · counts for Serious
 - “Evening! Is this the line for noodles? No? Then give me back my noodle lady.” → `WhisperEnd` · counts for Silly
@@ -645,7 +645,7 @@ In the alley behind the market, a stone wall glows red and people are being walk
 
 ### `WhisperEnd`
 
-You are faster than both of them, but not faster than the wall. As she runs free, it flares and reaches for you instead. The last thing you see is a cloak falling back, and under it a pair of eyes that glow red. Then everything is soft and golden...
+You get the jump on one of them, but as you see the noodle lady run free, the other cloak's eyes glow red and a bolt of fire consumes you. Heat and pain is replaced by the calming golden light of Love...
 
 Clue: From your past life: red cloaks walked sleeping people through a glowing wall behind the Umatu night market.
 Next → `future`

@@ -788,12 +788,12 @@ const TALK = {
       { t: "Please tell me there's food that isn't paste.", s: "Silly", go: "warmJ", works: ["bruxanna"] },
       { t: "(Look up at the planets drifting overhead.)", s: "Shy", go: "shy" },
       { t: "Lucky for you, I'm good at fixing things.", s: "Smug", go: "smug" } ] },
-    empty: { t: "Twenty of us were meant to come. Only a few made the launch. <em>(She coughs.)</em> I may have thought the launch crystals were a musical instrument.", next: "help" },
+    empty: { t: "Twenty of us were meant to come. Only a few made the launch. <em>(She coughs.)</em> I may have thought the launch crystals were a musical instrument and whoosh, off we went...", next: "help" },
     warmS: { t: "<em>(Her eyes go wide.)</em> Together! Oh, I like you. Here, I've been saving this jar of tar oil for someone like you.", next: "help" },
     warmJ: { t: "<em>(She grabs your hands.)</em> YES. That is my dream. Here, take my secret jar of tar oil for the building. Don't tell Wexler.", next: "help" },
     shy: { t: "<em>(She looks up with you.)</em> It's nice, isn't it? I come out here when the paste gets to be too much.", next: "help" },
     smug: { t: "Ooh, confident! Good. Wexler says the same thing, and then the station sparks at him.", next: "help" },
-    help: { t: "The castle forms new rooms when someone brings it what it needs. Dig stone, wood and tar oil out of the rubble with Shnee, then build a Farm. Real food! Then a Kitchen! I am SO excited.", c: [
+    help: { t: "The castle forms new rooms when someone brings it what it needs. Dig stone, wood and tar oil out of the rubble with Shnee, then build a Farm. Real food! Then a Kitchen! I am SO excited. Have you tried the nutrient paste yet? Please build a Kitchen!!!", c: [
       { t: "I'll start in the Scrap Yard.", go: "room:scrap" },
       { t: "I'll go see Wexler first.", go: "wex" },
       { t: "I'll look around on my own.", go: "bye" } ] },
@@ -810,10 +810,10 @@ const TALK = {
       { t: "I knew I'd end up somewhere nice.", s: "Smug", go: "wakeM" } ] },
     wakeGone: { t: "You did. Gently, I promise. You were helping someone at the very end, and that is exactly why you're here.", next: "wake2" },
     wakeS: { t: "<em>(She takes a big breath.)</em> All of it. Right. I like you already.", next: "wake2" },
-    wakeJ: { t: "<em>(She gasps.)</em> It DOES! We live on nutrient paste. You and I are going to fix that. Here, take my secret jar of tar oil.", next: "wake2" },
+    wakeJ: { t: "<em>(She gasps.)</em> It DOES! We live on nutrient paste. You and I are going to fix that. Here, take some supplies I've been saving.", next: "wake2" },
     wakeM: { t: "Ooh! Well, it WILL be nice. Once we fix it. Mostly.", next: "wake2" },
-    wake2: { t: "I'm Bruxanna Barr, Bastion of luck and light and founder of the Castle Comet welcoming committee, so... Welcome! This is the Barracks: your bed, your storage chest, a table and chair, and that long mirror. The room formed itself from your memories when you opened the doors.", next: "wake3" },
-    wake3: { t: "Allow me. I am Wexler Krosh Creadus, Perfector of Wisdom. The figures in the red cloaks... we do not know whom they serve. But the Fear that found you came from the Legion of Starvos. They want the death dragon to burn Talus away.", face: "wexler", next: "wake4" },
+    wake2: { t: "I'm Bruxanna Barr, Bastion of luck and light and founder of the Castle Comet welcoming committee, so... Welcome! This is the Barracks: your bed for sleeping, storage chest to keep your goodies, a table and chair for planning, and a mirror to change your Talus avatar. The room formed itself from your memories when you opened the doors.", next: "wake3" },
+    wake3: { t: "Allow me. I am Wexler Krosh Creadus, Perfector of Wisdom. The figures in the red cloaks... we believe they are the Legion of Starvos. They want to summon the death dragon to burn Talus away. Again...", face: "wexler", next: "wake4" },
     wake4: { t: "The laws of the universe will not let the Celestials reach down and fix it. Free will must stay free. So the Comet circles Talus and gathers those who passed on doing good. We call you Light Keepers.", face: "wexler", c: [
       { t: "What does a Light Keeper do?", go: "wake5" },
       { t: "Why me?", go: "wakeWhy" },
@@ -855,7 +855,7 @@ const TALK = {
     nearly: { t: "It almost exploded once. Twice. Bruxanna counts it as three, but the third was her fault.", next: "talus" },
     map: { t: "<em>(He brightens and hums at the crystals.)</em> Dull blue is an artifact of Icosa. Those dark shapes are where Fear has gathered. Write that down.", clue: "Wexler's map: dark shapes on the Talus map show where Fear has gathered.", next: "talus" },
     kind: { t: "<em>(He pauses.)</em> ...Yes. Thank you for noticing. Here. My notes on Farluck Farm. Something is hammering under the hill.", clue: "Wexler's notes: something is hammering under the hill near Farluck Farm.", next: "talus" },
-    notesOk: { t: "Well, since you asked properly. <em>(He shows you a page.)</em> Cloak marks on the fence posts near Farluck Farm. I don't like it.", clue: "Wexler's notes: cloak marks on the fence posts near Farluck Farm.", next: "talus" },
+    notesOk: { t: "Well, since you asked properly. <em>(He shows you a page.)</em> Claw marks on the fence posts near Farluck Farm. I don't like it.", clue: "Wexler's notes: claw marks on the fence posts near Farluck Farm.", next: "talus" },
     notesNo: { t: "My notes are private. And smudged. Mostly with paste.", next: "talus" },
     silly: { t: "<em>(He frowns at the crystals.)</em> ...I'll add it to the list.", next: "talus" },
     smug: { t: "<em>(He rubs his brow just below one horn.)</em> You are welcome to try. From a distance.", next: "talus" },
@@ -863,12 +863,12 @@ const TALK = {
       { t: "Tell me about it.", go: "mission" },
       { t: "Soon.", go: "bye" } ] },
     bye: { t: "Mind the crystals. They are more sensitive than they look." },
-    mission: { t: "Farluck Farm, below the forest. The crops are failing, plague gremlins are in the fields, and something is hammering under the hill. Help the farmer. The first fights there are gentle ones, a good place to learn. My beam sets you down at the old landing stones above the farm, but it only goes one way. There are no Icosa Crystals out there, only in the towns. So take this Return Shard. Crack it any time and it pulls you, and your Pack, home.", c: [
+    mission: { t: "Farluck Farm, below the forest. The crops are failing, plague gremlins are in the fields, and something is hammering under the hill. Help the farmer. It's a good place to learn. My beam sets you down at the old landing stones above the farm, but it only goes one way. There are no Icosa Crystals out there, only in the towns. So take this Return Shard. Crack it any time and it pulls you, and your Pack, home.", c: [
       { t: "Send me down.", go: "trip" },
       { t: "Not yet.", go: "close" } ] }
   },
   shnee: {
-    start: { t: "This whole wall fell down on the trip over. Lots of good stuff under it! I'll tell you how close you are. Three dots, cold. A question mark, warmer. Three bangs, right next to it!", c: [
+    start: { t: "This whole wall fell down on the trip over. Lots of good stuff under it! I'll tell you how close you are. Three dots, cold. A question mark, warmer. Exclamation marks, right next to it!", c: [
       { t: "Let me dig.", go: "play:dig" },
       { t: "Any tips? I'll share what I find.", check: 12, fail: "tipNo", go: "tipOk" },
       { t: "What does the castle need to build a room?", s: "Serious", go: "serious" },
@@ -920,7 +920,7 @@ const TALK = {
       { t: "Wobble on purpose until they giggle.", vote: "Silly", go: "Brawler2" },
       { t: "Show it without words and let them copy.", vote: "Shy", go: "Brawler2" },
       { t: "\u201cWatch the master.\u201d", vote: "Smug", go: "Brawler2" } ] },
-    Brawler2: { t: "Three figures in dark red cloaks cross the yard toward the old well. As they pass, its stones glow and a cold fog spills out. The children freeze.", c: [
+    Brawler2: { t: "Three figures in dark red cloaks cross the yard into an old shack. After they enter, a red glow and a dark fog spills out from the doorway. The children freeze.", c: [
       { t: "\u201cBehind me, everyone. Stay together.\u201d", vote: "Serious", go: "Brawler3" },
       { t: "\u201cNew lesson! It's called Running Away!\u201d", vote: "Silly", go: "Brawler3" },
       { t: "Gather them close and walk them to the gate.", vote: "Shy", go: "Brawler3" },
@@ -930,7 +930,7 @@ const TALK = {
       { t: "\u201cGreat form! Terrible timing! Gate, please!\u201d", vote: "Silly", go: "BrawlerEnd" },
       { t: "Squeeze their shoulder and point to the gate for them to lead the others away.", vote: "Shy", go: "BrawlerEnd" },
       { t: "\u201cLeave the scary part to the master.\u201d", vote: "Smug", go: "BrawlerEnd" } ] },
-    BrawlerEnd: { t: "Your student leads the little ones out the gate, holding hands in a line. You turn to face the fog in the stance you taught them, and it softens into warm, golden light...", clue: "From your past life: red cloaks went to the old well at dawn.", next: "future" },
+    BrawlerEnd: { t: "Your student leads the little ones out the gate, holding hands in a line. You run into the shack after the cloaks and are met with a flash of heat and pain that softens into the warm, golden light of Love...", clue: "From your past life: red cloaks went to a shack outside Hinon.", next: "future" },
     Champion1: { t: "Night watch at the mayor's manor in Hinon. While checking the perimeter, you notice the cellar door is slightly ajar and the lock is busted on the ground.", c: [
       { t: "Draw your blade and step inside, shield first.", vote: "Serious", go: "Champion2" },
       { t: "\u201cSomebody forgot their key. Better help them find it.\u201d", vote: "Silly", go: "Champion2" },
@@ -946,7 +946,7 @@ const TALK = {
       { t: "\u201cThat's what you get for running in a library.\u201d Then try to help them up.", vote: "Silly", go: "ChampionEnd" },
       { t: "Say nothing. Just hold out your hand.", vote: "Shy", go: "ChampionEnd" },
       { t: "Sheathe your sword. \u201cYou're not worth a fight. They left you, now come with me.\u201d", vote: "Smug", go: "ChampionEnd" } ] },
-    ChampionEnd: { t: "The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you, but the heat melts into soft golden light...", clue: "From your past life: the red cloaks stole a book from a hidden library under the mayor's manor.", next: "future" },
+    ChampionEnd: { t: "The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you in hot pain, but the heat melts into the soft golden light of Love...", clue: "From your past life: the red cloaks stole a book from a hidden library under the mayor's manor.", next: "future" },
     Maverick1: { t: "Evening at the edge of the forest above Farluck Farm. You're bringing a farm's strayed sheep home at dusk. Two found, one lamb still missing.", c: [
       { t: "A job half done isn't done. Find the last one.", vote: "Serious", go: "Maverick2" },
       { t: "\u201cBaa-ck home soon, girls. Get it? Baa-ck?\u201d", vote: "Silly", go: "Maverick2" },
@@ -962,13 +962,13 @@ const TALK = {
       { t: "\u201cOver here, red cloaks! Bet you can't catch me!\u201d", vote: "Silly", go: "MaverickEnd" },
       { t: "Tuck the lamb into the ferns, nudge it downhill, and stay behind so it can slip away.", vote: "Shy", go: "MaverickEnd" },
       { t: "Shoot the rock above them. One arrow, perfect. Obviously.", vote: "Smug", go: "MaverickEnd" } ] },
-    MaverickEnd: { t: "The lamb runs down the hill toward the farm. The rock face crumbles in a rush of red dust, and the forest goes quiet and golden around you. It doesn't hurt. A light grows, warm as a hearth...", clue: "From your past life: boot prints and dragging cloaks led to a red rock above Farluck Farm.", next: "future" },
+    MaverickEnd: { t: "The lamb runs down the hill toward the farm. The cloaks rush toward you throwing fire that engulfs you in brief pain that is replaced by the calm glowing light of Love...", clue: "From your past life: Red cloaks emerged from melting rocks near a farm.", next: "future" },
     "Soul Seer1": { t: "Market day in Hinon. You sell teas, salves and remedies from a small stall, and everyone wants advice with their purchase.", c: [
       { t: "Ask each customer what's wrong before selling anything, then label every pouch clearly and explain the dose.", vote: "Serious", go: "Soul Seer2" },
       { t: "\u201cThis one cures hiccups. This one causes them. Don't mix them up.\u201d", vote: "Silly", go: "Soul Seer2" },
       { t: "Hand over the right pouch with a small smile.", vote: "Shy", go: "Soul Seer2" },
       { t: "\u201cBest remedies in Hinon. Ask anyone.\u201d", vote: "Smug", go: "Soul Seer2" } ] },
-    "Soul Seer2": { t: "A stranger in a dark red cloak asks for all your sleeproot and won't say what's wrong. They pay with one heavy black coin stamped with a red dragon. The moment it touches your palm, you see it: a valley on fire, a huge shadow with wings, and rows of sleeping people who do not wake. Then the market is back, and the stranger is watching you.", c: [
+    "Soul Seer2": { t: "A stranger in a dark red cloak asks for all your sleeproot and won't say what's wrong. They pay with one heavy black coin stamped with a red dragon. The moment it touches your palm, you see it: a valley on fire, a huge shadow with wings, and an army of death with glowing red eyes. Then the market is back, and the stranger is watching you.", c: [
       { t: "Close your hand on the sleeproot. \u201cI can't sell you this. Who is it for?\u201d", vote: "Serious", go: "Soul Seer3" },
       { t: "\u201cDo you have anything smaller? And less cursed?\u201d", vote: "Silly", go: "Soul Seer3" },
       { t: "Slide the coin back across the table and shake your head.", vote: "Shy", go: "Soul Seer3" },
@@ -978,23 +978,23 @@ const TALK = {
       { t: "\u201cFinders keepers doesn't count for cursed things!\u201d Grab the coin.", vote: "Silly", go: "Soul SeerEnd" },
       { t: "Walk beside them, a hand on their shoulder, steering them back. Gently open their fingers and slip the coin away.", vote: "Shy", go: "Soul SeerEnd" },
       { t: "\u201cThat's mine, little one. I handle the scary ones.\u201d Pluck the coin away.", vote: "Smug", go: "Soul SeerEnd" } ] },
-    "Soul SeerEnd": { t: "The child blinks, yawns and runs home for supper. Now the pull is on you. Your feet carry you down the lane toward a wall that glows red, and the coin's heat becomes a soft golden light...", clue: "From your past life: the red cloaks bought all of the sleeproot in Hinon.", next: "future" },
+    "Soul SeerEnd": { t: "The child blinks, yawns and runs home. You follow the cloaked figure down the lane and see it enter an abandoned building. When you open the door, a blast of heat and pain envelope you briefly but is replaced with the soft golden light of Love...", clue: "From your past life: the red cloaks bought all of the sleeproot in Hinon.", next: "future" },
     Whisper1: { t: "You run small errands in the Umatu night market for stallholders who trust your quick feet. Tonight it's a covered basket for the spice seller at the far end, and you were told not to peek.", c: [
       { t: "Carry it straight there. A job is a job.", vote: "Serious", go: "Whisper2" },
       { t: "Sniff it thoroughly. That's not peeking.", vote: "Silly", go: "Whisper2" },
       { t: "Deliver it without being seen at all.", vote: "Shy", go: "Whisper2" },
       { t: "\u201cFastest delivery in Umatu. Time me.\u201d", vote: "Smug", go: "Whisper2" } ] },
-    Whisper2: { t: "The old noodle seller, who has fed you since you were small, is not at her stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.", c: [
+    Whisper2: { t: "The old noodle seller, who has fed you since you were small, is not at their stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.", c: [
       { t: "Take the pot off the fire and follow the trail of spilled broth into the alley.", vote: "Serious", go: "Whisper3" },
       { t: "\u201cShe would never leave noodles. Something is very wrong.\u201d Eat one noodle for strength, then investigate.", vote: "Silly", go: "Whisper3" },
       { t: "Pocket the red thread and search the alleys quietly.", vote: "Shy", go: "Whisper3" },
       { t: "\u201cNobody takes my noodle lady. One thread? That's all the clue I need.\u201d", vote: "Smug", go: "Whisper3" } ] },
-    Whisper3: { t: "In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two cloaks guard the way.", c: [
+    Whisper3: { t: "In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two beings in red cloaks block the way.", c: [
       { t: "Step out of the shadows, daggers drawn. \u201cLet her go. Now.\u201d", vote: "Serious", go: "WhisperEnd" },
       { t: "\u201cEvening! Is this the line for noodles? No? Then give me back my noodle lady.\u201d", vote: "Silly", go: "WhisperEnd" },
       { t: "Appear behind the guards without a sound and lay a blade flat on one's shoulder.", vote: "Shy", go: "WhisperEnd" },
       { t: "\u201cTwo of you? I'll go easy.\u201d Spin your daggers.", vote: "Smug", go: "WhisperEnd" } ] },
-    WhisperEnd: { t: "You are faster than both of them, but not faster than the wall. As she runs free, it flares and reaches for you instead. The last thing you see is a cloak falling back, and under it a pair of eyes that glow red. Then everything is soft and golden...", clue: "From your past life: red cloaks walked sleeping people through a glowing wall behind the Umatu night market.", next: "future" }
+    WhisperEnd: { t: "You get the jump on one of them, but as you see the noodle lady run free, the other cloak's eyes glow red and a bolt of fire consumes you. Heat and pain is replaced by the calming golden light of Love...", clue: "From your past life: red cloaks walked sleeping people through a glowing wall behind the Umatu night market.", next: "future" }
   },
   boutique: {
     start: { t: "You made it! Lovely. Welcome to my shop. Your Crit Dice connect your soul to the Comet. Sometimes you Crit, sometimes you Fail, and every choice rides on the roll. So it might as well look fabulous!", face: "bruxanna", c: [

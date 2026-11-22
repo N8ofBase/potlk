@@ -39,7 +39,7 @@ Next: Brawler2
 
 ### Brawler2
 
-Three figures in dark red cloaks cross the yard toward the old well. As they pass, its stones glow and a cold fog spills out. The children freeze.
+Three figures in dark red cloaks cross the yard into an old shack. After they enter, a red glow and a dark fog spills out from the doorway. The children freeze.
 
 1. “Behind me, everyone. Stay together.” *(Serious)*
 2. “New lesson! It's called Running Away!” *(Silly)*
@@ -61,9 +61,9 @@ Next: BrawlerEnd
 
 ### BrawlerEnd
 
-Your student leads the little ones out the gate, holding hands in a line. You turn to face the fog in the stance you taught them, and it softens into warm, golden light...
+Your student leads the little ones out the gate, holding hands in a line. You run into the shack after the cloaks and are met with a flash of heat and pain that softens into the warm, golden light of Love...
 
-**Journal clue:** From your past life: red cloaks went to the old well at dawn.
+**Journal clue:** From your past life: red cloaks went to a shack outside Hinon.
 
 ## Champion
 
@@ -102,7 +102,7 @@ Next: ChampionEnd
 
 ### ChampionEnd
 
-The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you, but the heat melts into soft golden light...
+The figure looks at you, then back at the glowing wall. As it reaches for you, their eyes glow red and a fireball engulfs you in hot pain, but the heat melts into the soft golden light of Love...
 
 **Journal clue:** From your past life: the red cloaks stole a book from a hidden library under the mayor's manor.
 
@@ -143,9 +143,9 @@ Next: MaverickEnd
 
 ### MaverickEnd
 
-The lamb runs down the hill toward the farm. The rock face crumbles in a rush of red dust, and the forest goes quiet and golden around you. It doesn't hurt. A light grows, warm as a hearth...
+The lamb runs down the hill toward the farm. The cloaks rush toward you throwing fire that engulfs you in brief pain that is replaced by the calm glowing light of Love...
 
-**Journal clue:** From your past life: boot prints and dragging cloaks led to a red rock above Farluck Farm.
+**Journal clue:** From your past life: Red cloaks emerged from melting rocks near a farm.
 
 ## Soul Seer
 
@@ -164,7 +164,7 @@ Next: Whisper2
 
 ### Whisper2
 
-The old noodle seller, who has fed you since you were small, is not at her stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.
+The old noodle seller, who has fed you since you were small, is not at their stall. Her pot is boiling over, her coin box is untouched, and one red thread is caught on the counter.
 
 1. Take the pot off the fire and follow the trail of spilled broth into the alley. *(Serious)*
 2. “She would never leave noodles. Something is very wrong.” Eat one noodle for strength, then investigate. *(Silly)*
@@ -175,7 +175,7 @@ Next: Whisper3
 
 ### Whisper3
 
-In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two cloaks guard the way.
+In the alley behind the market, a stone wall glows red and people are being walked through it, half asleep. The noodle seller is next in line. Two beings in red cloaks block the way.
 
 1. Step out of the shadows, daggers drawn. “Let her go. Now.” *(Serious)*
 2. “Evening! Is this the line for noodles? No? Then give me back my noodle lady.” *(Silly)*
@@ -186,7 +186,7 @@ Next: WhisperEnd
 
 ### WhisperEnd
 
-You are faster than both of them, but not faster than the wall. As she runs free, it flares and reaches for you instead. The last thing you see is a cloak falling back, and under it a pair of eyes that glow red. Then everything is soft and golden...
+You get the jump on one of them, but as you see the noodle lady run free, the other cloak's eyes glow red and a bolt of fire consumes you. Heat and pain is replaced by the calming golden light of Love...
 
 **Journal clue:** From your past life: red cloaks walked sleeping people through a glowing wall behind the Umatu night market.
 

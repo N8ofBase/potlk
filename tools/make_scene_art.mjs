@@ -45,7 +45,7 @@ const wiTitle = /\$\{s\.title\?`([\s\S]*?)`:""\}/.exec(wi)[1];
 const wiCss = between(wi, '<style>', '</style>').replace('<style>', '');
 const fonts = /<link href="(https:\/\/fonts\.googleapis\.com[^"]*)"/.exec(wi)[1];
 // create-past: scenery and the Role art
-const cpCode = ['sky', 'tree', 'redWall', 'fearWave', 'geev', 'woolly', 'vole', 'lantern', 'building', 'bunting', 'crowd', 'goldEnd', 'npc'].map(n => fnAt(cp, n))
+const cpCode = ['sky', 'tree', 'redWall', 'shack', 'fearWave', 'geev', 'woolly', 'vole', 'lantern', 'building', 'bunting', 'crowd', 'goldEnd', 'npc'].map(n => fnAt(cp, n))
   .concat([line(cp, 'const look=(lf,role,skin)'), line(cp, 'const INTRO_TITLE='), between(cp, 'const ART={', '/* ---------- state */')]).join('\n');
 
 const page = `<!doctype html><html><head><meta charset="utf-8"><link href="${fonts}" rel="stylesheet">
