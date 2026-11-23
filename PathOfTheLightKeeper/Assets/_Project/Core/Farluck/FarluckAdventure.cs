@@ -155,7 +155,7 @@ namespace LightKeeper.Core.Farluck
                 case Gorgrain: return "A gift from Cecil. Plant them on the Comet's Farm.";
                 case Charbean: return "A gift from Cecil. Plant them on the Comet's Farm.";
                 case JeewaSeeds: return "Cecil's thanks. Plant them on the Comet's Farm.";
-                case Soup: return "Cecil's soup. Restores 2D6 Life. Pack it into an Item slot at your chest.";
+                case Soup: return "Cecil's soup. Restores 2D6 Life. Click to put a bowl in an Item slot for your fights.";
                 case Recipe: return "Cecil's grandmother's recipe. Cook it in the Comet's Kitchen.";
                 case Bucket: return "Cecil's bucket, worked free of the brambles. For drawing water at the well.";
                 case Mapleweed: return "Soft leaves that are good on a cut. Half of Cecil's salve.";
@@ -215,6 +215,10 @@ namespace LightKeeper.Core.Farluck
         }
 
         public int PackCount(string k) { foreach (var kv in Pack) if (kv.Key == k) return kv.Value; return 0; }
+        /// <summary>Takes one out of the Pack to put somewhere else (the soup into an Item slot). False when there's none.</summary>
+        public bool TakeOut(string k) { if (PackCount(k) <= 0) return false; TakePack(k); return true; }
+        /// <summary>Puts things back in the Pack (the soup out of an Item slot).</summary>
+        public void PutBack(string k, int n) { if (n > 0) AddPack(k, n); }
         void AddPack(string k, int n)
         {
             int i = Pack.FindIndex(kv => kv.Key == k);

@@ -95,6 +95,8 @@ namespace LightKeeper.EditorTools
                     if (slot != null) UnityEngine.EventSystems.ExecuteEvents.Execute(slot.gameObject, new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current), UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);
                     Shot("10b-pack-hover");
                 }
+                view.HideTip(); view.SoupToSlot(); Shot("10c-soup-in-slot");   // a bowl of Cecil's soup into Item 1
+                view.SoupToPack(0);
                 view.TogglePack(); Do("Use", "house"); Shot("11-hearth");
                 Debug.Log($"[Farluck] flags {string.Join(",", a.Flags)}; pack {string.Join(", ", a.Pack.Select(kv => kv.Key + " " + kv.Value))}; journal {a.Journal.Count}");
             }

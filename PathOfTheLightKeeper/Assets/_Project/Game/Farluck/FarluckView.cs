@@ -478,6 +478,37 @@ namespace LightKeeper.Game.Farluck
             return weapon ? $"+{b} damage when you hit in a fight." : $"+{b} Defense: harder to hit in a fight.";
         }
 
+        /// <summary>Cecil's soup as the castle names it once it's home (and in an Item slot).</summary>
+        const string CecilSoup = "Cecil's Char Bean Soup";
+
+        /// <summary>A bowl of Cecil's soup from the Pack into an Item slot: onto the same soup (up to 3), else an empty slot. Saved at once,
+        /// so the fights' Eat buttons have it.</summary>
+        public bool SoupToSlot()
+        {
+            lastInput = Time.unscaledTime;
+            var ready = save.castle.ready;
+            while (ready.Count < 2) ready.Add(new ReadySlot());
+            int at = ready.FindIndex(r => !r.Empty && r.name == CecilSoup && r.n < CastleRules.ReadyStack);
+            if (at < 0) at = ready.FindIndex(r => r.Empty);
+            if (at < 0) { toastQueue.Enqueue(("Item slots full", "Both Item slots are full. Click Cecil's soup in a slot to put it back, or eat something first.")); return false; }
+            if (!Adv.TakeOut(FarluckAdventure.Soup)) return false;
+            ready[at] = new ReadySlot { name = CecilSoup, n = (ready[at].Empty ? 0 : ready[at].n) + 1 };
+            save.Save(); RedrawPack();
+            return true;
+        }
+
+        /// <summary>Cecil's soup from an Item slot back into the Pack.</summary>
+        public void SoupToPack(int slot)
+        {
+            lastInput = Time.unscaledTime;
+            var r = save.castle.ready.Count > slot ? save.castle.ready[slot] : null;
+            if (r == null || r.Empty || r.name != CecilSoup) return;
+            Adv.PutBack(FarluckAdventure.Soup, r.n); save.castle.ready[slot] = new ReadySlot();
+            save.Save(); RedrawPack();
+        }
+
+        void RedrawPack() { DrawSlots(); if (packWin != null) { OpenPack(); OpenPack(); } }
+
         string SlotTip(ReadySlot r) => r != null && !r.Empty ? ThingTip(r.name) ?? "A dish for a fight." : "Empty. Pack a dish here at your chest in the Barracks.";
 
         void DrawSlots()
@@ -579,7 +610,9 @@ namespace LightKeeper.Game.Farluck
             for (int i = 0; i < 2; i++)
             {
                 var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; bool has = r != null && !r.Empty;
-                At(Square(left, 84, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, null, has ? r.n : 0, null, SlotTip(r)), i == 0 ? 14 : 242, -170);
+                int slot = i; bool back = has && r.name == CecilSoup;
+                At(Square(left, 84, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, back ? () => SoupToPack(slot) : (Action)null, has ? r.n : 0, null,
+                    SlotTip(r) + (back ? " Click to put it back in your Pack." : "")), i == 0 ? 14 : 242, -170);
             }
             var who = Ui.VBox(left, 3, new RectOffset(0, 0, 0, 0), TextAnchor.UpperCenter); Ui.Pin(who, new Vector2(0, 1), new Vector2(14, -300), new Vector2(312, 160));
             Ui.Label(who, string.IsNullOrEmpty(save.heroName) ? "Your " + save.role : save.heroName, 20, Look.Cream, FontStyle.Bold, TextAnchor.UpperCenter);
@@ -621,7 +654,7 @@ namespace LightKeeper.Game.Farluck
                 for (int c = 0; c < 4; c++)
                 {
                     int i = rr * 4 + c;
-                    if (i < items.Count) Square(line, 96, items[i].Key, items[i].Key, true, null, items[i].Value, null, ThingTip(items[i].Key));
+                    if (i < items.Count) { var key = items[i].Key; Square(line, 96, key, key, true, key == FarluckAdventure.Soup ? () => SoupToSlot() : (Action)null, items[i].Value, null, ThingTip(key)); }
                     else Square(line, 96, null, "", false);
                 }
             }
