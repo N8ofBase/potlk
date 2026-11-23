@@ -169,7 +169,7 @@ namespace LightKeeper.Game.Castle
             Box = gameObject.GetComponent<DialogBox>() ?? gameObject.AddComponent<DialogBox>();
             var state = Save.DialogState(); if (S.farluckDone) state.Flags.Add("farluckDone"); if (S.caveDone) state.Flags.Add("caveDone");
             Box.Build(canvas, new DialogRunner(Talk, state, new Mulberry32Dice(seed ^ 0x5bd1e995), () => HeroBuild.Stats(Story, Save.Sheet()).C));
-            Box.BottomInset = DockH + 14;   // the answers sit just above the dock
+            Box.BottomInset = DockH + 14;   // (the answers now rest under the bubble; kept for screens that place things above the dock)
             Box.HeroSkin = () => Save.skin;
             Box.Exit += OnExit;
             Box.Closed += OnTalkClosed;

@@ -300,6 +300,33 @@ namespace LightKeeper.Core.Farluck
             if (verb == "Walk") { DoLook(h); return; }
             Say(verb == "Talk" ? "It doesn't answer." : verb == "Take" ? "You can't take that." : verb == "Use" ? "Nothing happens." : "Nothing special.");
         }
+        /// <summary>The people you talk to when you activate them (Take on them only says "Best not.").</summary>
+        static readonly HashSet<string> People = new HashSet<string> { "cecil", "kcecil", "cloaks" };
+
+        /// <summary>The Unity screen's right click (N8, Nov 22: left click looks, right click uses): does the one thing the
+        /// spot has an answer for. An exit walks through; a person is talked to; anything else tries Take, then Use, then
+        /// Talk, and with nothing to do you walk over and look. Like <see cref="Act"/>, it counts as one step in the caves.</summary>
+        public void Activate(string hotId)
+        {
+            var h = Scene.HotSpot(hotId);
+            if (h == null || Busy || Box != null) return;
+            if (h.Exit != null || People.Contains(h.Id)) { Act(h.Exit != null ? "Walk" : "Talk", hotId); return; }
+            Toasts.Clear();
+            if (CaveId != null)
+            {   // the caves' Fear and dark, as Act does them for a walk
+                Flags.Add("fs", Flags["fs"] + 1);
+                if (Flags["fs"] >= (Flags.Contains("lantern") ? 5 : Feature == "Mystical" ? 4 : 3)) { Flags.Add("fs", 0); if (AddFear(1, "The dark presses in.")) return; }
+                if (!CaveLit && Math.Abs(h.CenterX - HeroX) > 260)
+                {
+                    float x = h.CenterX > HeroX ? h.CenterX - 200 : h.CenterX + 200; HeroX = x; HeroY = h.Stand[1]; FacingRight = h.CenterX >= x;
+                    Say("You feel your way through the dark."); return;
+                }
+            }
+            HeroX = h.Stand[0]; HeroY = h.Stand[1];
+            foreach (var v in new[] { "Take", "Use", "Talk" }) if (Handle(Scene.Id, h.Id, v)) return;   // a spot with no answer for a verb says nothing
+            DoLook(h);
+        }
+
         public bool FacingRight { get; private set; } = true;
         void HeroFace(HotInfo h) => FacingRight = h.CenterX >= HeroX;
         void DoLook(HotInfo h) { if (!Handle(Scene.Id, h.Id, "Look")) Say("Nothing special."); }

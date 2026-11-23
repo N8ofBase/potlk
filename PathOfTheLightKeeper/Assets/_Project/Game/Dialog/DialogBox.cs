@@ -129,11 +129,8 @@ namespace LightKeeper.Game.Dialog
             var moreLe = more.GetComponent<LayoutElement>(); if (moreLe == null) moreLe = more.gameObject.AddComponent<LayoutElement>(); moreLe.ignoreLayout = true;   // always in the bottom corner
             Ui.Pin(more.rectTransform, new Vector2(1, 0), new Vector2(-22, 10), new Vector2(240, 20)); more.rectTransform.pivot = new Vector2(1, 0);
 
-            // your answers: pills under the bubble
-            // your answers at the bottom, just above the screen's own bar (BottomInset); they grow upward
-            choices = Ui.VBox(back, 8, new RectOffset(0, 0, 0, 0), TextAnchor.LowerLeft, true);
-            choices.anchorMin = choices.anchorMax = choices.pivot = new Vector2(.5f, 0); choices.sizeDelta = new Vector2(Width - Medal - Gap, 0);
-            choices.anchoredPosition = new Vector2((Medal + Gap) / 2, BottomInset); Ui.Fit(choices, false, true);
+            // your answers: pills resting just under the bubble, lined up with it past the medallion (N8, Nov 22)
+            choices = Ui.VBox(box, 8, new RectOffset((int)(Medal + Gap), 0, 12, 0), TextAnchor.UpperLeft, true);
             choicesShown = choices.gameObject.AddComponent<CanvasGroup>();
 
             // Toasts: a parchment note at the top (warmed to you, your Style, a new clue).
@@ -238,7 +235,7 @@ namespace LightKeeper.Game.Dialog
             BuildChoices();
             choicesShown.alpha = 0; choicesShown.blocksRaycasts = false;
             // one size for every line; a line too long for it gets a taller box now, before it types, never while it types
-            box.anchoredPosition = new Vector2(0, -TopInset); choices.anchoredPosition = new Vector2((Medal + Gap) / 2, BottomInset);
+            box.anchoredPosition = new Vector2(0, -TopInset);
             LayoutRebuilder.ForceRebuildLayoutImmediate(box); LayoutRebuilder.ForceRebuildLayoutImmediate(choices);
             if (!Typing) ShowChoices();
         }

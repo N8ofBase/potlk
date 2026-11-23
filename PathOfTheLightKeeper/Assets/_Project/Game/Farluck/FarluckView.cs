@@ -132,8 +132,7 @@ namespace LightKeeper.Game.Farluck
             backdrop.rectTransform.anchorMin = backdrop.rectTransform.anchorMax = backdrop.rectTransform.pivot = new Vector2(.5f, .5f);
             art = Ui.Box(stage, "Art"); art.anchorMin = art.anchorMax = art.pivot = new Vector2(.5f, .5f); art.sizeDelta = new Vector2(W * K, H * K);
             paint = Ui.Raw(art, "Painting", null); Ui.Stretch(paint.rectTransform);
-            var ground = paint.gameObject.AddComponent<Button>(); ground.transition = Selectable.Transition.None;
-            ground.onClick.AddListener(() => ClickGround());
+            OnClicks(paint.gameObject, () => ClickGround(), () => ClickGround());   // either button on the ground walks there
             spots = Ui.Box(art, "Spots"); Ui.Stretch(spots);
             // the caves' dark: a big black sheet with a soft hole that follows your Keeper (unlit chambers)
             dark = Ui.Raw(art, "Dark", DarkTexture()); dark.raycastTarget = false; dark.rectTransform.anchorMin = dark.rectTransform.anchorMax = new Vector2(0, 1);
@@ -217,18 +216,18 @@ namespace LightKeeper.Game.Farluck
             lifeText = Ui.Label(lb, "", 13, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter); Ui.Stretch(lifeText.rectTransform);
             statChips = Ui.HBox(stats, 5, new RectOffset(0, 0, 2, 0));
 
-            // Actions: the verbs
-            var acts = Section("Actions", 0, out _);
-            var verbs = Ui.HBox(acts, 7, new RectOffset(0, 0, 4, 0));
-            foreach (var v in Data.Verbs)
+            // Actions: how the mouse works (N8, Nov 22: left click looks, right click uses; the verbs are gone from the bar)
+            var acts = Section("Actions", 370, out _);
+            var how = Ui.VBox(acts, 3, new RectOffset(0, 0, 4, 0));
+            void How(string key, string does)
             {
-                var vv = v;
-                var (box, content, b) = Ui.Button(verbs, v, Ui.Hex("#2a2118"), Line, () => { Verb = vv; lastInput = Time.unscaledTime; PaintVerbs(); }, new RectOffset(16, 16, 9, 9));
-                Look.Pill(box); Ui.Label(content, v, 17, Ink, FontStyle.Bold); verbButtons.Add((b, v));
-                var tr = box.GetComponent<EventTrigger>(); var ex = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-                ex.callback.AddListener(_ => PaintVerbs()); tr.triggers.Add(ex);   // the chosen verb stays gold after a hover
+                var r = Ui.HBox(how, 10, new RectOffset(0, 0, 0, 0));
+                var k = Ui.Label(r, key, 15, Look.Cream, FontStyle.Bold); Ui.Size(k, 108);
+                Ui.Label(r, does, 15, Soft);
             }
-            PaintVerbs();
+            How("Left click", "look at something");
+            How("Right click", "use it, talk, or take it");
+            How("Click ground", "walk there; arrows lead on");
 
             // Gear and items: what you wear, your two Item slots, the Return Shard (and Cecil's Charm)
             var gearSec = Section("Gear and items", 0, out _);
@@ -332,8 +331,8 @@ namespace LightKeeper.Game.Farluck
             {
                 var hh = h;
                 var spot = Ui.Box(spots, "Spot " + h.Id, new Color(1, 1, 1, 0)); Ui.Pin(spot, new Vector2(0, 1), ToStage(h.Rect[0], h.Rect[1]), new Vector2(h.Rect[2] * K, h.Rect[3] * K));
-                var b = spot.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.onClick.AddListener(() => ClickSpot(hh));
-                var tr = spot.gameObject.AddComponent<EventTrigger>();
+                OnClicks(spot.gameObject, () => LeftClickSpot(hh), () => RightClickSpot(hh));
+                var tr = spot.gameObject.GetComponent<EventTrigger>();
                 var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter }; enter.callback.AddListener(_ => ShowLabel(hh)); tr.triggers.Add(enter);
                 var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit }; exit.callback.AddListener(_ => label.enabled = false); tr.triggers.Add(exit);
                 if (h.Exit != null)
@@ -348,7 +347,7 @@ namespace LightKeeper.Game.Farluck
 
         void ShowLabel(HotInfo h)
         {
-            label.text = (Verb == "Walk" ? "" : Verb + " ") + h.Name; label.enabled = true;
+            label.text = h.Name; label.enabled = true;
             label.rectTransform.anchoredPosition = ToStage(h.CenterX, Math.Max(20, h.Rect[1] - 14)) + new Vector2(-300, 12);
         }
 
@@ -742,6 +741,32 @@ namespace LightKeeper.Game.Farluck
             var b = Adv.Scene.Bounds;   // the art layer's own units are the stage's: story coordinates times K, from its top-left
             float x = Mathf.Clamp((p.x + art.rect.width * art.pivot.x) / K, b[0], b[2]), y = Mathf.Clamp((-p.y + art.rect.height * (1 - art.pivot.y)) / K, b[1], b[3]);
             WalkTo(new Vector2(x, y), () => { Adv.HeroX = x; Adv.HeroY = y; });
+        }
+
+        /// <summary>Left and right clicks on a thing (a Button only hears the left one).</summary>
+        static void OnClicks(GameObject go, Action left, Action right)
+        {
+            var tr = go.GetComponent<EventTrigger>() ?? go.AddComponent<EventTrigger>();
+            var e = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
+            e.callback.AddListener(d => { var pd = d as PointerEventData; if (pd != null && pd.button == PointerEventData.InputButton.Right) right(); else if (pd == null || pd.button == PointerEventData.InputButton.Left) left(); });
+            tr.triggers.Add(e);
+        }
+
+        /// <summary>Left click: look at it. An arrow (an exit) walks you on instead.</summary>
+        public void LeftClickSpot(HotInfo h)
+        {
+            lastInput = Time.unscaledTime;
+            if (walking || Adv.Busy || Adv.Box != null || leaving) return;
+            if (h.Exit != null) { WalkTo(new Vector2(h.Stand[0], h.Stand[1]), () => { Adv.Act("Walk", h.Id); Refresh(); }); return; }
+            faceRight = h.CenterX >= heroPos.x; Adv.Act("Look", h.Id); Refresh();
+        }
+
+        /// <summary>Right click: walk over and do the one thing it's for (use it, talk, take it; an arrow walks on).</summary>
+        public void RightClickSpot(HotInfo h)
+        {
+            lastInput = Time.unscaledTime;
+            if (walking || Adv.Busy || Adv.Box != null || leaving) return;
+            WalkTo(new Vector2(h.Stand[0], h.Stand[1]), () => { Adv.Activate(h.Id); Refresh(); });
         }
 
         public void Answer(int i) { lastInput = Time.unscaledTime; Adv.Answer(i); Refresh(); }
