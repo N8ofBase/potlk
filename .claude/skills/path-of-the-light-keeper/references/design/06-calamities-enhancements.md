@@ -1,5 +1,7 @@
 # Calamities and Enhancements on Talus
 
+> The tables the game plays right now (names and words) are in `docs/calamities.md` at the repo root; edit them there and run `node tools/calamities_doc.mjs import`. This page is the wider design (zones, Die Death, Zone Boons) and an earlier draft of the personal tables.
+
 On Talus, natural 1s and natural 20s both matter. The arena keeps its own D20 tables.
 
 - **Zone Calamity:** at the start of each battle round (or once per Event outside battle), roll a D20 for the zone. On a 1 to 3, the whole party suffers that zone's hazard (roll a D6 on the zone's table). As the Fear meter rises, the range grows to 1 to 5.

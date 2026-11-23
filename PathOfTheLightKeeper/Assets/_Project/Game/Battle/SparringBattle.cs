@@ -187,11 +187,11 @@ namespace LightKeeper.Game.Battle
                 Hud.Build(cam, OnPress, () => Restart(false, false), () => Restart(true, true), CyclePace);
                 Hud.SetPace(pace.ToString());
             }
-            Hud.HideBanner(); Hud.HideCaption(); Hud.HideTip(); Hud.ClearTrays();
+            Hud.HideBanner(); Hud.HideCaption(); Hud.HideTip(); Hud.ClearTrays(); Hud.HideCard(); Hud.HideSpeaker(); Hud.HideScroll();
             Hud.SetTitle(Farluck ? FarluckTitle(FarluckKind) : "Sparring on the Comet");
             if (under == null) { under = Layer("Under Keepers", 50, out underMesh); over = Layer("Over Keepers", 5000, out overMesh); }
             foreach (var f in figures.Values) if (f != null) Kill(f.gameObject);
-            figures.Clear(); drawnAt.Clear(); logShown = 0;
+            figures.Clear(); drawnAt.Clear(); logShown = 0; shownLife.Clear(); cecilShown = false; holdLife = false;
             foreach (var u in bout.Units) Spawn(u);
             Flow.Begin();
             Refresh();
@@ -279,8 +279,34 @@ namespace LightKeeper.Game.Battle
         Vector2 ToScreen(Vector2 px) => cam.WorldToScreenPoint(World(px));
 
         // ================================================================ the loop
+        bool cecilShown;
+
+        /// <summary>A Farluck fight's opening card: what's going on, and how to win. The garden spells out the crops.</summary>
+        string CardText()
+        {
+            var w = Fight.Says;
+            if (Fight.Kind == "garden") return GardenCardText(Fight.Plots.Count);
+            return w.Open + (Fight.Kind == "rotfang" ? "\n\nBring Rotfang to 0 Life to calm it. Cecil is watching from the bank." : "");
+        }
+
+        /// <summary>The garden fight's card: how to protect the crops.</summary>
+        public static string GardenCardText(int plots) =>
+            "Gremlins are after the last beans!\n\n<b>Protect the crops</b>\n" +
+            $"• The {plots} green plots in the middle hold 3 sprouts each.\n" +
+            "• A gremlin that reaches a plot eats a sprout instead of fighting.\n" +
+            "• Stand in their way, slow them down, or knock them out before they get there.\n" +
+            "• Two more gremlins come in round 2.\n" +
+            "• Hold out to the end of round 4 to win. Every sprout left is beans for Cecil.";
+
         IEnumerator Run()
         {
+            if (Fight != null && Application.isPlaying)
+            {   // the opening card waits for "Fight!" (Watch closes it by itself)
+                Hud.ShowCard(Fight.Says.Title, CardText());
+                float shown = 0;
+                while (Hud.CardOpen && !(watch && (shown += Time.deltaTime) > 1.5f)) yield return null;
+                Hud.HideCard();
+            }
             while (true)
             {
                 yield return PlayRolls(); // the round's Speed rolls
@@ -352,6 +378,7 @@ namespace LightKeeper.Game.Battle
         IEnumerator Show(Dictionary<Unit, int> before)
         {
             SpawnNew();
+            holdLife = true;   // the bars wait for the dice
             var actor = Flow.Current ?? Flow.B.Log.LastOrDefault(e => e.Unit != null)?.Unit;
             var lines = NewLines();
             var path = Flow.LastPath;
@@ -364,7 +391,18 @@ namespace LightKeeper.Game.Battle
                 else yield return Glide(u, to, .22f);
             }
             yield return PlayRolls();
+            holdLife = false;   // the dice are down: the bars slide to the new Life
             if (lines.Count > 0) Caption(actor, lines);
+            if (Fight != null && Fight.CecilHelped && !cecilShown && Application.isPlaying)
+            {   // Cecil speaks up from the creek bank when his salve saves you
+                cecilShown = true;
+                var throws = lines.FirstOrDefault(l => l.Contains("Cecil throws"));
+                Hud.ShowSpeaker(Resources.Load<Texture2D>("Farluck/face-cecil"), "Cecil", "\"Hang on, friend! My grandmother's salve. Catch!\"",
+                    throws != null ? throws.Substring(throws.IndexOf("Cecil throws")).Replace("Cecil throws", "He throws").TrimEnd('.') + "." : null);
+                float t = 0;
+                while (Hud.SpeakerOpen && (t += Time.deltaTime) < (watch ? 1.5f : 6f)) yield return null;
+                Hud.HideSpeaker();
+            }
             foreach (var u in Flow.B.Units)
             {
                 int d = before.TryGetValue(u, out var was) ? u.Life - was : 0;
@@ -415,6 +453,12 @@ namespace LightKeeper.Game.Battle
                 else d = faceLeft[who] ? -1 : 1;
                 AddFaces(tray, roll, d);
                 yield return Wait(.8f + .12f);
+                if ((roll.Label == "Calamity" || roll.Label == "Enhancement") && roll.Faces.Count > 0)
+                {   // the D12 has landed: its scroll unrolls over the field (names and words from docs/calamities.md)
+                    bool cal = roll.Label == "Calamity"; int n = roll.Faces[0].Item2;
+                    Hud.ShowScroll(cal, n, cal ? RulesData.CalamityName(n) : RulesData.EnhancementName(n), who.Name, cal ? RulesData.CalamityText(n) : RulesData.EnhancementText(n), 1.7f * PaceK);
+                    yield return Wait(2.4f);
+                }
             }
         }
 
@@ -538,7 +582,25 @@ namespace LightKeeper.Game.Battle
             }
         }
 
-        void LateUpdate() => FitCamera();
+        // Life bars show a Life that waits for the dice: while an action's dice tumble it holds, then it slides to the new
+        // Life as the dice land (with the damage numbers). Outside Play mode (screenshots) the bars show Life as it is.
+        readonly Dictionary<Unit, float> shownLife = new Dictionary<Unit, float>();
+        bool holdLife;
+        public float ShownLife(Unit u) => Application.isPlaying && shownLife.TryGetValue(u, out var v) ? v : u.Life;
+
+        void LateUpdate()
+        {
+            FitCamera();
+            if (Flow == null || holdLife) return;
+            bool moved = false;
+            foreach (var u in Flow.B.Units)
+            {
+                if (!shownLife.TryGetValue(u, out var v)) { shownLife[u] = u.Life; continue; }
+                if (Mathf.Approximately(v, u.Life)) continue;
+                shownLife[u] = Mathf.MoveTowards(v, u.Life, Mathf.Max(6, u.Max * .9f) * Time.deltaTime / Mathf.Max(.35f, PaceK)); moved = true;
+            }
+            if (moved) Refresh();
+        }
 
         /// <summary>Keeps the whole field in view inside the frame, above the action bar.</summary>
         public void FitCamera()
@@ -648,15 +710,16 @@ namespace LightKeeper.Game.Battle
                 // Life bar above the head.
                 float w = 32, top = f.y - 58;
                 O.Rect(f.x - w / 2, top, w, 5, SvgPainter.Hex("#2c2416", .6f));
-                O.Rect(f.x - w / 2, top, w * u.Life / u.Max, 5, team);
+                O.Rect(f.x - w / 2, top, w * Mathf.Clamp01(ShownLife(u) / u.Max), 5, team);
             }
             U.ToMesh(underMesh); O.ToMesh(overMesh);
 
             // HUD: the frame follows whoever's turn it is; the bar shows your Keeper (yours during the rivals' turns).
             Hud.SetRole(cur?.Role ?? mine[0].Role);
+            Hud.RoundNote = Fight != null && Fight.Kind == "garden" ? $" of 4 · {Fight.PlotsLeft} of {Fight.Plots.Count * 3} sprouts left" : "";
             Hud.SetTop(B.Round, over, B.Order, cur, B.Turn);
             var shown = cur != null && cur.Team == "A" && !over ? cur : B.Units.FirstOrDefault(x => x.Team == "A" && x.Alive) ?? B.Units.First(x => x.Team == "A");
-            Hud.SetBar(Flow, shown, Flow.MyTurn && !watch);
+            Hud.SetBar(Flow, shown, Flow.MyTurn && !watch, shown != null ? ShownLife(shown) : (float?)null);
             Hud.SetHint(Flow.Hint(hover));
             FitCamera();
         }

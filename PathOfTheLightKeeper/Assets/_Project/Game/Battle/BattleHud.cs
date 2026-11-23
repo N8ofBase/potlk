@@ -180,7 +180,7 @@ namespace LightKeeper.Game.Battle
 
         public void SetTop(int roundNo, bool over, IList<Unit> order, Unit current, int turn)
         {
-            round.text = over ? "The bout is over." : $"Round {roundNo}";
+            round.text = over ? "The bout is over." : $"Round {roundNo}{RoundNote}";
             Clear(orderBox);
             for (int i = 0; i < order.Count; i++)
             {
@@ -196,7 +196,7 @@ namespace LightKeeper.Game.Battle
         public void SetHint(string text) { hint.text = text ?? ""; hint.transform.parent.parent.gameObject.SetActive(!string.IsNullOrEmpty(text)); }
 
         /// <summary>Fills the bar for unit u, with flow's buttons (on only during your own turn).</summary>
-        public void SetBar(BattleFlow flow, Unit u, bool yourTurn)
+        public void SetBar(BattleFlow flow, Unit u, bool yourTurn, float? shownLife = null)
         {
             bar.gameObject.SetActive(u != null);
             if (u == null) return;
@@ -205,8 +205,9 @@ namespace LightKeeper.Game.Battle
             whoSub.text = $"{u.Lifeform} · {u.Branch}{(yourTurn ? " · your turn" : "")}";
             Clear(tagsBox);
             foreach (var (good, text) in BattleFlow.Tags(u)) Tag(tagsBox, text, good);
-            ((RectTransform)lifeFill.transform).anchorMax = new Vector2(Mathf.Clamp01(u.Life / (float)u.Max), 1);
-            lifeText.text = $"Life {u.Life} / {u.Max}";
+            float life = shownLife ?? u.Life;   // waits for the dice, like the bars over the Keepers
+            ((RectTransform)lifeFill.transform).anchorMax = new Vector2(Mathf.Clamp01(life / u.Max), 1);
+            lifeText.text = $"Life {Mathf.RoundToInt(life)} / {u.Max}";
             Clear(statsBox);
             int def = u.Def + (u.Fx.DefUp?.Value ?? 0) + (u.Fx.Def?.Value ?? 0);
             Stat(statsBox, def.ToString(), "Def", false);
@@ -259,6 +260,125 @@ namespace LightKeeper.Game.Battle
             banner.SetAsLastSibling(); tip.SetAsLastSibling();
         }
         public void HideBanner() => banner.gameObject.SetActive(false);
+
+        /// <summary>Added after "Round 2" on the top plate (the garden: " of 4 · 9 of 12 sprouts left").</summary>
+        public string RoundNote = "";
+
+        // ---------------------------------------------------------------- a fight's opening card, and someone speaking up
+        RectTransform card, speaker; Text cardTitle, cardText, speakerWho, speakerLine, speakerNote; RawImage speakerFace;
+        public bool CardOpen => card != null && card.gameObject.activeSelf;
+        public bool SpeakerOpen => speaker != null && speaker.gameObject.activeSelf;
+
+        /// <summary>The fight's opening card over the field: its title, what's going on, and how to win; "Fight!" closes it.</summary>
+        public void ShowCard(string titleText, string text, string button = "Fight!")
+        {
+            if (card == null)
+            {
+                card = Box(root, "Fight card", new Color(0, 0, 0, .5f)); Stretch(card, 0, BarH, 0, 0);
+                var paper = Panel(card, "Paper", Paper, RoleLook.Hex("#8a6a3a"));
+                paper.anchorMin = paper.anchorMax = paper.pivot = new Vector2(.5f, .5f);
+                var v = VBox(paper, 10, new RectOffset(28, 28, 20, 20)); v.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter; Fit(paper);
+                cardTitle = Label(v, "", 24, Ink, FontStyle.Bold); cardTitle.alignment = TextAnchor.MiddleCenter;
+                cardText = Label(v, "", 16, Ink); cardText.supportRichText = true; Wrap(cardText, 460);
+                var row = HBox(v, 10, new RectOffset(0, 0, 6, 0)); row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+                BigButton(row, button, () => card.gameObject.SetActive(false));
+            }
+            cardTitle.text = titleText; cardText.text = text;
+            card.gameObject.SetActive(true); card.SetAsLastSibling(); tip.SetAsLastSibling();
+        }
+        public void HideCard() { if (card != null) card.gameObject.SetActive(false); }
+
+        /// <summary>Someone speaks up mid-fight (Cecil from the creek bank): their face, name and words, and what it did. A click closes it.</summary>
+        public void ShowSpeaker(Texture face, string who, string line, string note)
+        {
+            if (speaker == null)
+            {
+                speaker = Panel(root, "Speaker", Paper, RoleLook.Hex("#8a6a3a"));
+                speaker.anchorMin = speaker.anchorMax = speaker.pivot = new Vector2(.5f, 1); speaker.anchoredPosition = new Vector2(0, -96);
+                var h = HBox(speaker, 16, new RectOffset(16, 22, 14, 14)); Fit(speaker);
+                h.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
+                speakerFace = new GameObject("Face", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>(); speakerFace.transform.SetParent(h, false);
+                var le = speakerFace.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = le.preferredHeight = 96; le.minWidth = le.minHeight = 96;
+                var col = VBox(h, 4, new RectOffset(0, 0, 0, 0));
+                speakerWho = Label(col, "", 18, RoleLook.Hex("#7a2a1a"), FontStyle.Bold);
+                speakerLine = Label(col, "", 17, Ink); speakerLine.supportRichText = true; Wrap(speakerLine, 440);
+                speakerNote = Label(col, "", 14, RoleLook.Hex("#2b5f82"), FontStyle.Bold); Wrap(speakerNote, 440);
+                var more = Label(col, "▼ click to go on", 12, RoleLook.Hex("#6b5634"), FontStyle.Italic);
+                var btn = speaker.gameObject.AddComponent<Button>(); btn.transition = Selectable.Transition.None; btn.onClick.AddListener(() => speaker.gameObject.SetActive(false));
+            }
+            speakerFace.texture = face; speakerFace.enabled = face != null;
+            speakerWho.text = who; speakerLine.text = line; speakerNote.text = note ?? "";
+            speaker.gameObject.SetActive(true); speaker.SetAsLastSibling(); tip.SetAsLastSibling();
+        }
+        public void HideSpeaker() { if (speaker != null) speaker.gameObject.SetActive(false); }
+
+        // ---------------------------------------------------------------- the Calamity and Enhancement scroll
+        RectTransform scroll, scrollBody; LayoutElement scrollBodySize; Text scrollKind, scrollName, scrollWords; Coroutine scrollRun;
+        public bool ScrollOpen => scroll != null && scroll.gameObject.activeSelf;
+
+        /// <summary>A scroll unrolls over the field with a Calamity (red) or an Enhancement (gold): its D12 number, name, and
+        /// what it does to whom; it rolls back up after holdSecs (0 = stays, for screenshots).</summary>
+        public void ShowScroll(bool calamity, int n, string name, string who, string words, float holdSecs)
+        {
+            if (scroll == null)
+            {
+                scroll = Box(root, "Scroll", null);
+                scroll.anchorMin = scroll.anchorMax = scroll.pivot = new Vector2(.5f, 1); scroll.anchoredPosition = new Vector2(0, -90);
+                var col = scroll.gameObject.AddComponent<VerticalLayoutGroup>(); col.childAlignment = TextAnchor.UpperCenter; col.spacing = -4;
+                col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = false; col.childForceExpandHeight = false;
+                Fit(scroll);
+                RectTransform Rod()
+                {   // a wooden roller with gold knobs at both ends
+                    var rod = Box(scroll, "Rod", null); var le = rod.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = 470; le.preferredHeight = 20;
+                    var wood = Box(rod, "Wood", RoleLook.Hex("#7a5232")); wood.anchorMin = new Vector2(0, .5f); wood.anchorMax = new Vector2(1, .5f); wood.sizeDelta = new Vector2(-24, 16);
+                    var shine = Box(wood, "Shine", RoleLook.Hex("#9c6c42")); shine.anchorMin = new Vector2(0, .55f); shine.anchorMax = new Vector2(1, .85f); shine.offsetMin = shine.offsetMax = Vector2.zero;
+                    foreach (var x in new[] { 0f, 1f })
+                    {
+                        var knob = Box(rod, "Knob", RoleLook.Gold2); knob.anchorMin = knob.anchorMax = new Vector2(x, .5f); knob.sizeDelta = new Vector2(22, 22);
+                        knob.GetComponent<Image>().sprite = LightKeeper.Game.Dialog.DialogBox.Circle();
+                    }
+                    return rod;
+                }
+                Rod();
+                scrollBody = Box(scroll, "Paper", Paper); scrollBody.gameObject.AddComponent<RectMask2D>();
+                scrollBodySize = scrollBody.gameObject.AddComponent<LayoutElement>(); scrollBodySize.preferredWidth = 430;
+                var edgeL = Box(scrollBody, "Edge", RoleLook.Hex("#d9c39a")); edgeL.anchorMin = Vector2.zero; edgeL.anchorMax = new Vector2(0, 1); edgeL.pivot = new Vector2(0, .5f); edgeL.sizeDelta = new Vector2(5, 0);
+                var edgeR = Box(scrollBody, "Edge", RoleLook.Hex("#d9c39a")); edgeR.anchorMin = new Vector2(1, 0); edgeR.anchorMax = Vector2.one; edgeR.pivot = new Vector2(1, .5f); edgeR.sizeDelta = new Vector2(5, 0);
+                var v = VBox(scrollBody, 4, new RectOffset(26, 26, 16, 18)); v.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+                v.anchorMin = new Vector2(0, 1); v.anchorMax = Vector2.one; v.pivot = new Vector2(.5f, 1); v.anchoredPosition = Vector2.zero; v.sizeDelta = Vector2.zero;
+                var vf = v.gameObject.AddComponent<ContentSizeFitter>(); vf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;   // the words set how tall the open paper is
+                scrollKind = Label(v, "", 13, Ink, FontStyle.Bold); scrollKind.alignment = TextAnchor.MiddleCenter;
+                scrollName = Label(v, "", 28, Ink, FontStyle.Bold); scrollName.alignment = TextAnchor.MiddleCenter;
+                scrollWords = Label(v, "", 17, Ink); scrollWords.alignment = TextAnchor.MiddleCenter; scrollWords.supportRichText = true; Wrap(scrollWords, 378);
+                Rod();
+                foreach (var g in scroll.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            }
+            var ink = calamity ? RoleLook.Hex("#8a2e16") : RoleLook.Hex("#7a560f");
+            scrollKind.text = (calamity ? "CALAMITY " : "ENHANCEMENT ") + n; scrollKind.color = ink;
+            scrollName.text = name; scrollName.color = ink;
+            scrollWords.text = $"<b>{who}</b> {words}.";
+            scroll.gameObject.SetActive(true); scroll.SetAsLastSibling(); if (tip != null) tip.SetAsLastSibling();
+            // how tall the paper is once it's open: its words, measured
+            var content = (RectTransform)scrollBody.GetChild(2);
+            Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(content);
+            float full = LayoutUtility.GetPreferredHeight(content);
+            if (scrollRun != null) StopCoroutine(scrollRun);
+            if (!Application.isPlaying || holdSecs <= 0) { scrollBodySize.preferredHeight = full; return; }
+            scrollRun = StartCoroutine(Unroll(full, holdSecs));
+        }
+
+        System.Collections.IEnumerator Unroll(float full, float holdSecs)
+        {
+            float t = 0;
+            while (t < .35f) { t += Time.deltaTime; scrollBodySize.preferredHeight = full * Mathf.SmoothStep(0, 1, t / .35f); yield return null; }
+            scrollBodySize.preferredHeight = full;
+            yield return new WaitForSeconds(holdSecs);
+            t = 0;
+            while (t < .25f) { t += Time.deltaTime; scrollBodySize.preferredHeight = full * (1 - Mathf.SmoothStep(0, 1, t / .25f)); yield return null; }
+            scroll.gameObject.SetActive(false); scrollRun = null;
+        }
+
+        public void HideScroll() { if (scrollRun != null) { StopCoroutine(scrollRun); scrollRun = null; } if (scroll != null) scroll.gameObject.SetActive(false); }
 
         public void ShowTip(string text, Vector2 screen)
         {

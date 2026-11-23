@@ -182,9 +182,9 @@ namespace LightKeeper.Core.Battle
         public int RollD20Base(Unit u, List<string> lines)
         {
             int r = Dice.Roll(20);
-            if (r == 1 && u.Fx.Lucky > 0) { u.Fx.Lucky--; lines.Add($"Lucky Star: {u.Name} rerolls the 1."); r = Dice.Roll(20); }
-            if (u.Fx.Curse) { u.Fx.Curse = false; if (r >= 2 && r <= 9) { lines.Add($"Die Curse turns the {r} into a 1."); r = 1; } }
-            if (u.Fx.Bless) { u.Fx.Bless = false; if (r >= 11 && r <= 19) { lines.Add($"Die Blessing turns the {r} into a 20."); r = 20; } }
+            if (r == 1 && u.Fx.Lucky > 0) { u.Fx.Lucky--; lines.Add($"{RulesData.EnhancementName(9)}: {u.Name} rerolls the 1."); r = Dice.Roll(20); }
+            if (u.Fx.Curse) { u.Fx.Curse = false; if (r >= 2 && r <= 9) { lines.Add($"{RulesData.CalamityName(1)} turns the {r} into a 1."); r = 1; } }
+            if (u.Fx.Bless) { u.Fx.Bless = false; if (r >= 11 && r <= 19) { lines.Add($"{RulesData.EnhancementName(12)} turns the {r} into a 20."); r = 20; } }
             return r;
         }
 
@@ -195,21 +195,21 @@ namespace LightKeeper.Core.Battle
         {
             int n = forced ?? Dice.Roll(12);
             Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (12, n) }, Fumble = true, Label = "Calamity" });
-            string name, text;
+            string name = RulesData.CalamityName(n), text = RulesData.CalamityText(n);   // the words: docs/calamities.md
             switch (n)
             {
-                case 1: name = "Die Curse"; text = "the next D20 counts any 2 to 9 as a 1"; u.Fx.Curse = true; break;
-                case 2: name = "Butterfingers"; text = "-3 on the next attack roll"; u.Fx.Fumble = true; break;
-                case 3: name = "Twisted Ankle"; text = "Move -2 for the rest of the bout"; u.Fx.Ankle = 2; break;
-                case 4: name = "Shaken"; text = "-2 Charm for the rest of the bout"; u.St.C -= 2; break;
-                case 5: name = "Winded"; text = "loses an action on the next turn"; u.Fx.Winded = true; break;
-                case 6: name = "Off Balance"; text = "falls down: the next attack on them is +2"; u.Fx.Exposed = true; break;
-                case 7: name = "Tangled Gear"; text = "both abilities rest 2 more rounds"; for (int i = 0; i < u.Cooldown.Length; i++) u.Cooldown[i] += 2; break;
-                case 8: name = "Wild Swing"; text = "embarrassing, but nothing else"; break;
-                case 9: name = "Rattled"; text = "-1 to hit for 2 rounds"; u.Fx.Hit = TimedFor(u, new Timed(-1, 2)); break;
-                case 10: name = "Dropped Guard"; text = "-1 Defense for 2 rounds"; u.Fx.Def = TimedFor(u, new Timed(-1, 2)); break;
-                case 11: name = "Slow Start"; text = "-3 Speed next round"; u.Fx.Slow = new Timed(3, 1); break;
-                default: name = "Stumble"; text = "the rest of this turn is lost"; if (Current == u) u.Actions = 0; break;
+                case 1: u.Fx.Curse = true; break;
+                case 2: u.Fx.Fumble = true; break;
+                case 3: u.Fx.Ankle = 2; break;
+                case 4: u.St.C -= 2; break;
+                case 5: u.Fx.Winded = true; break;
+                case 6: u.Fx.Exposed = true; break;
+                case 7: for (int i = 0; i < u.Cooldown.Length; i++) u.Cooldown[i] += 2; break;
+                case 8: break;
+                case 9: u.Fx.Hit = TimedFor(u, new Timed(-1, 2)); break;
+                case 10: u.Fx.Def = TimedFor(u, new Timed(-1, 2)); break;
+                case 11: u.Fx.Slow = new Timed(3, 1); break;
+                default: if (Current == u) u.Actions = 0; break;
             }
             return $"Calamity {n}, {name}: {u.Name} {text}.";
         }
@@ -218,21 +218,21 @@ namespace LightKeeper.Core.Battle
         {
             int n = Dice.Roll(12);
             Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (12, n) }, Crit = true, Label = "Enhancement" });
-            string name, text;
+            string name = RulesData.EnhancementName(n), text = RulesData.EnhancementText(n);
             switch (n)
             {
-                case 1: name = "Second Wind"; text = "heals 1d6+E"; HealUnit(u, Dice.Roll(6) + Stat(u, Battle.Stat.E)); break;
-                case 2: name = "Fleet Foot"; text = "Move +2 for the bout"; u.Fx.Fleet = 2; break;
-                case 3: name = "Keen Edge"; text = "+1 damage die for the bout"; u.Fx.Keen = true; break;
-                case 4: name = "Steady Heart"; text = "+2 Charm for the bout"; u.St.C += 2; break;
-                case 5: name = "Stone Skin"; text = "Defense +1 for the bout"; u.Def++; break;
-                case 6: name = "Clear Mind"; text = "both abilities are ready"; for (int i = 0; i < u.Cooldown.Length; i++) u.Cooldown[i] = 0; break;
-                case 7: name = "Rally"; text = "+1 to hit for the bout"; u.Fx.Rally = true; break;
-                case 8: name = "Far Sight"; text = "ranges +2 for the bout"; u.Fx.Far = 2; break;
-                case 9: name = "Lucky Star"; text = "one free reroll of a 1"; u.Fx.Lucky++; break;
-                case 10: name = "Light Step"; text = "rough ground costs 1"; u.Fx.Light = true; break;
-                case 11: name = "Second Breath"; text = "+1 action this turn"; if (Current == u) u.Actions++; break;
-                default: name = "Die Blessing"; text = "the next D20 counts 11 to 19 as a 20"; u.Fx.Bless = true; break;
+                case 1: HealUnit(u, Dice.Roll(6) + Stat(u, Battle.Stat.E)); break;
+                case 2: u.Fx.Fleet = 2; break;
+                case 3: u.Fx.Keen = true; break;
+                case 4: u.St.C += 2; break;
+                case 5: u.Def++; break;
+                case 6: for (int i = 0; i < u.Cooldown.Length; i++) u.Cooldown[i] = 0; break;
+                case 7: u.Fx.Rally = true; break;
+                case 8: u.Fx.Far = 2; break;
+                case 9: u.Fx.Lucky++; break;
+                case 10: u.Fx.Light = true; break;
+                case 11: if (Current == u) u.Actions++; break;
+                default: u.Fx.Bless = true; break;
             }
             return $"Enhancement {n}, {name}: {u.Name} {text}.";
         }
@@ -257,8 +257,8 @@ namespace LightKeeper.Core.Battle
             if (Grid.Terrain(att.Pos).High && !Grid.Terrain(tgt.Pos).High) Add(1, "high ground");
             if (att.Fx.HitUp.HasValue) Add(att.Fx.HitUp.Value.Value, "rallied");
             if (att.Fx.Hit.HasValue) Add(att.Fx.Hit.Value.Value, "shaken");
-            if (att.Fx.Rally) Add(1, "Rally");
-            if (att.Fx.Fumble) Add(-3, "Butterfingers");
+            if (att.Fx.Rally) Add(1, RulesData.EnhancementName(7));
+            if (att.Fx.Fumble) Add(-3, RulesData.CalamityName(2));
             if (Flanked(tgt, att)) Add(2, "flanking");
             if (tgt.Fx.Mark.HasValue && tgt.Team != att.Team) Add(2, "Marked");
             if (o.AllyBonus != 0 && AlliesOf(att).Any(a => a != att && Dist(a, tgt) == 1)) Add(o.AllyBonus, "ally close");
@@ -739,7 +739,7 @@ namespace LightKeeper.Core.Battle
                 else if (u.Spent) { u.Spent = false; skip = "Gave this turn to a Combo."; }
                 if (skip != null) { if (skip != "") pre.Add(skip); Say(u, pre); EndTurnTick(u); continue; }
                 u.Actions = 2; u.FreeMove = true; u.AbilityUsed = false; u.Fx.Guard = false;
-                if (u.Fx.Winded) { u.Actions = 1; u.Fx.Winded = false; pre.Add("Winded: only 1 action this turn."); }
+                if (u.Fx.Winded) { u.Actions = 1; u.Fx.Winded = false; pre.Add($"{RulesData.CalamityName(5)}: only 1 action this turn."); }
                 Say(u, pre);
                 return u;
             }

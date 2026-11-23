@@ -100,6 +100,13 @@ namespace LightKeeper.Core.Battle
         public List<AbilityData> Abilities = new List<AbilityData>();
         public List<ComboData> Combos = new List<ComboData>();
 
+        // Calamities (a natural 1) and Enhancements (a natural 20), D12: their names and words, from rules.json's "ce"
+        // (docs/calamities.md, written into the prototypes by tools/calamities_doc.mjs). What each one does is in Bout.
+        static readonly string[] calName = { null, "Die Curse", "Butterfingers", "Twisted Ankle", "Shaken", "Winded", "Off Balance", "Tangled Gear", "Wild Swing", "Rattled", "Dropped Guard", "Slow Start", "Stumble" }, calText = { null, "the next D20 counts any 2 to 9 as a 1", "-3 on the next attack roll", "Move -2 for the rest of the bout", "-2 Charm for the rest of the bout", "loses an action on the next turn", "falls down: the next attack on them is +2", "both abilities rest 2 more rounds", "embarrassing, but nothing else", "-1 to hit for 2 rounds", "-1 Defense for 2 rounds", "-3 Speed next round", "the rest of this turn is lost" },
+            enhName = { null, "Second Wind", "Fleet Foot", "Keen Edge", "Steady Heart", "Stone Skin", "Clear Mind", "Rally", "Far Sight", "Lucky Star", "Light Step", "Second Breath", "Die Blessing" }, enhText = { null, "heals 1d6+E", "Move +2 for the bout", "+1 damage die for the bout", "+2 Charm for the bout", "Defense +1 for the bout", "both abilities are ready", "+1 to hit for the bout", "ranges +2 for the bout", "one free reroll of a 1", "rough ground costs 1", "+1 action this turn", "the next D20 counts 11 to 19 as a 20" };
+        public static string CalamityName(int n) => calName[n]; public static string CalamityText(int n) => calText[n];
+        public static string EnhancementName(int n) => enhName[n]; public static string EnhancementText(int n) => enhText[n];
+
         public AbilityData Ability(string role, string branch, int tier, int pick) =>
             Abilities.First(a => a.Role == role && a.Branch == branch && a.Tier == tier && a.Pick == pick);
 
@@ -107,6 +114,12 @@ namespace LightKeeper.Core.Battle
         {
             var root = D(Json.Parse(json));
             var R = new RulesData();
+            if (root.TryGetValue("ce", out var ceo))
+            {   // the Calamity and Enhancement words (the same for every bout, so they're shared)
+                var ce = D(ceo);
+                foreach (var (key, names, texts) in new[] { ("calamities", calName, calText), ("enhancements", enhName, enhText) })
+                    foreach (var x in L(ce[key])) { var o = D(x); int n = I(o, "n"); names[n] = S(o, "name"); texts[n] = S(o, "text"); }
+            }
             foreach (var kv in D(root["lifeforms"])) R.Lifeforms[kv.Key] = Stats(D(kv.Value));
             foreach (var kv in D(root["roles"]))
             {

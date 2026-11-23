@@ -1534,5 +1534,131 @@
    },
    "t": "Poisoned knives: up to 3 foes within 3 take 1d8 each and lose 1 Life a turn for 3 turns."
   }
- ]
+ ],
+ "ce": {
+  "calamities": [
+   {
+    "n": 1,
+    "name": "Die Curse",
+    "text": "the next D20 counts any 2 to 9 as a 1"
+   },
+   {
+    "n": 2,
+    "name": "Butterfingers",
+    "text": "-3 on the next attack roll"
+   },
+   {
+    "n": 3,
+    "name": "Twisted Ankle",
+    "text": "Move -2 for the rest of the bout"
+   },
+   {
+    "n": 4,
+    "name": "Shaken",
+    "text": "-2 Charm for the rest of the bout"
+   },
+   {
+    "n": 5,
+    "name": "Winded",
+    "text": "loses an action on the next turn"
+   },
+   {
+    "n": 6,
+    "name": "Off Balance",
+    "text": "falls down: the next attack on them is +2"
+   },
+   {
+    "n": 7,
+    "name": "Tangled Gear",
+    "text": "both abilities rest 2 more rounds"
+   },
+   {
+    "n": 8,
+    "name": "Wild Swing",
+    "text": "embarrassing, but nothing else"
+   },
+   {
+    "n": 9,
+    "name": "Rattled",
+    "text": "-1 to hit for 2 rounds"
+   },
+   {
+    "n": 10,
+    "name": "Dropped Guard",
+    "text": "-1 Defense for 2 rounds"
+   },
+   {
+    "n": 11,
+    "name": "Slow Start",
+    "text": "-3 Speed next round"
+   },
+   {
+    "n": 12,
+    "name": "Stumble",
+    "text": "the rest of this turn is lost"
+   }
+  ],
+  "enhancements": [
+   {
+    "n": 1,
+    "name": "Second Wind",
+    "text": "heals 1d6+E"
+   },
+   {
+    "n": 2,
+    "name": "Fleet Foot",
+    "text": "Move +2 for the bout"
+   },
+   {
+    "n": 3,
+    "name": "Keen Edge",
+    "text": "+1 damage die for the bout"
+   },
+   {
+    "n": 4,
+    "name": "Steady Heart",
+    "text": "+2 Charm for the bout"
+   },
+   {
+    "n": 5,
+    "name": "Stone Skin",
+    "text": "Defense +1 for the bout"
+   },
+   {
+    "n": 6,
+    "name": "Clear Mind",
+    "text": "both abilities are ready"
+   },
+   {
+    "n": 7,
+    "name": "Rally",
+    "text": "+1 to hit for the bout"
+   },
+   {
+    "n": 8,
+    "name": "Far Sight",
+    "text": "ranges +2 for the bout"
+   },
+   {
+    "n": 9,
+    "name": "Lucky Star",
+    "text": "one free reroll of a 1"
+   },
+   {
+    "n": 10,
+    "name": "Light Step",
+    "text": "rough ground costs 1"
+   },
+   {
+    "n": 11,
+    "name": "Second Breath",
+    "text": "+1 action this turn"
+   },
+   {
+    "n": 12,
+    "name": "Die Blessing",
+    "text": "the next D20 counts 11 to 19 as a 20"
+   }
+  ]
+ }
 }

@@ -5,6 +5,7 @@ using LightKeeper.Game.Battle;
 using LightKeeper.Game.Map.Prototype;
 using UnityEditor;
 using UnityEditor.SceneManagement;
+using LightKeeper.Core.Battle;
 using UnityEngine;
 
 namespace LightKeeper.EditorTools
@@ -82,6 +83,16 @@ namespace LightKeeper.EditorTools
             if (tg.Count > 0) { var me = f.Current; f.Click(tg[0].Pos); battle.SnapFigures(); battle.DrawRollsNow(); Debug.Log($"[BattleShot] {me.Name} faces {(battle.FacesLeft(me) ? "left" : "right")} toward {tg[0].Name}"); }
             Shot(cam, battle, Path.Combine(dir, "battle-roll.png"));
             battle.Hud.ClearTrays();
+
+            // the Calamity scroll, the garden fight's card, and Cecil speaking up (shown still, as they look once open)
+            battle.Hud.ShowScroll(true, 2, RulesData.CalamityName(2), f.Current?.Name ?? "Your Brawler", RulesData.CalamityText(2), 0);
+            Shot(cam, battle, Path.Combine(dir, "battle-scroll.png")); battle.Hud.HideScroll();
+            battle.Hud.ShowScroll(false, 7, RulesData.EnhancementName(7), f.Current?.Name ?? "Your Brawler", RulesData.EnhancementText(7), 0);
+            Shot(cam, battle, Path.Combine(dir, "battle-scroll-enhancement.png")); battle.Hud.HideScroll();
+            battle.Hud.ShowCard(LightKeeper.Core.Battle.FarluckFight.Text["garden"].Title, SparringBattle.GardenCardText(4));
+            Shot(cam, battle, Path.Combine(dir, "battle-garden-card.png")); battle.Hud.HideCard();
+            battle.Hud.ShowSpeaker(Resources.Load<Texture2D>("Farluck/face-cecil"), "Cecil", "\"Hang on, friend! My grandmother's salve. Catch!\"", "He throws a jar of Snarp Root Salve from the bank! You heal 15 Life.");
+            Shot(cam, battle, Path.Combine(dir, "battle-cecil.png")); battle.Hud.HideSpeaker();
 
             // play on to the next round's Speed rolls, with the two sides close: no die should cover a Keeper or another die
             {
