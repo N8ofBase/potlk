@@ -312,7 +312,7 @@ namespace LightKeeper.Game.Farluck
         {
             var a = Adv; var id = a.Scene.Id;
             if (id == "clearing") return "farluck-clearing" + (a.Flags.Contains("thread") ? "-taken" : "");
-            if (id == "yard") return "farluck-yard" + (a.Flags.Contains("cleared") ? "-cleared" : "");
+            if (id == "yard") return "farluck-yard" + (a.Flags.Contains("cleared") ? "-cleared" + (a.CecilIndoors ? "-in" : "") : "");   // -in: Cecil is in his kitchen
             // the newer scenes: farluck-<scene> plus each drawn flag that's set (tools/make_farluck_data.mjs bakes every mix)
             return "farluck-" + id + string.Concat(PaintFlags.TryGetValue(id, out var fl) ? fl.Where(a.Flags.Contains).Select(f => "-" + f) : Enumerable.Empty<string>());
         }

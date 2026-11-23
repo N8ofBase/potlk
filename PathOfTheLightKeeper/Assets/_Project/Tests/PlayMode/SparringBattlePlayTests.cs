@@ -45,5 +45,39 @@ namespace LightKeeper.PlayModeTests
             Debug.Log($"[PlayTest] {battle.Flow.Result().title} in {battle.Flow.B.Round} rounds, {Time.realtimeSinceStartup - start:0}s");
             Time.timeScale = 1;
         }
+
+        /// <summary>The garden fight calls two more gremlins in before round 2: they must get figures before they roll Speed
+        /// (N8 hit a KeyNotFoundException on "Plague Gremlin 3"). Watch both sides to the end; any error fails the test.</summary>
+        [UnityTest]
+        public IEnumerator GardenFightWithLateGremlinsPlaysToTheEnd()
+        {
+            LightKeeper.Game.Story.GameSave.PathOverride = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "lightkeeper-garden-test.json");
+            LightKeeper.Game.Story.GameSave.Delete();
+            SparringBattle.Lead = new SparringBattle.TeamPick("Leyf", "Maverick", "", 0);
+            SparringBattle.Farluck = true; SparringBattle.FarluckKind = "garden"; SparringBattle.FarluckLevel = 1; SparringBattle.FarluckFear = 0;
+            SparringBattle.ReturnScene = null;
+            try
+            {
+                SceneManager.LoadScene("Sparring3v3_Prototype");
+                yield return null; yield return null;
+                var battle = Object.FindAnyObjectByType<SparringBattle>();
+                Assert.IsNotNull(battle);
+                Time.timeScale = 6; battle.pace = SparringBattle.Pace.Fast; battle.watch = true;
+                float start = Time.realtimeSinceStartup;
+                while (battle.Flow == null || !battle.Flow.Over)
+                {
+                    if (Time.realtimeSinceStartup - start > 400) Assert.Fail($"the garden fight didn't end (round {battle.Flow?.B.Round})");
+                    yield return null;
+                }
+                Assert.Greater(battle.Flow.B.Units.Count(u => u.Team == "B"), 2, "the late gremlins joined");
+                yield return new WaitForSeconds(1);
+            }
+            finally
+            {
+                Time.timeScale = 1;
+                SparringBattle.Farluck = false; SparringBattle.Lead = null; SparringBattle.FarluckKind = "shed";
+                LightKeeper.Game.Story.GameSave.Delete(); LightKeeper.Game.Story.GameSave.PathOverride = null;
+            }
+        }
     }
 }

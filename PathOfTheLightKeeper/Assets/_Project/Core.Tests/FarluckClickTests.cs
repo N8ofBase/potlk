@@ -56,6 +56,23 @@ namespace LightKeeper.Core.Tests
             Assert.That(f.Said, Does.Contain("landing"));
         }
 
+        /// <summary>Cecil stays in his kitchen after the soup (no Farmer in the yard while you hunt the Snarp Root), and comes
+        /// out again at dusk (N8, Nov 22).</summary>
+        [Test]
+        public void CecilStaysIndoorsAfterTheSoupUntilDusk()
+        {
+            FarluckAdventure At(params string[] flags) => new FarluckAdventure(data, "Serious", 1, true, "Leyf", "Maverick",
+                new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "carried" }.Concat(flags).Select(f => new KeyValuePair<string, int>(f, 1)).ToList(),
+                new List<KeyValuePair<string, int>>(), new Mulberry32Dice(7), null, null);
+            bool CecilOut(FarluckAdventure f) => f.Scene.Id == "yard" && f.Visible.Any(h => h.Id == "cecil");
+            Assert.IsTrue(CecilOut(At()), "before the soup he's in the yard");
+            var inside = At("souped");
+            Assert.AreEqual("yard", inside.Scene.Id);
+            Assert.IsFalse(CecilOut(inside), "after the soup he stays in his kitchen");
+            Assert.IsTrue(inside.CecilIndoors);
+            Assert.IsTrue(CecilOut(At("souped", "salved", "story", "dusk")), "at dusk he's out again");
+        }
+
         [Test]
         public void SheetMatchesTheTables()
         {

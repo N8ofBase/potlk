@@ -24,7 +24,7 @@ namespace LightKeeper.Game.Battle
     public sealed class SparringBattle : MonoBehaviour
     {
         /// <summary>Draws every Keeper where the rules have it, without animation (for screenshots).</summary>
-        public void SnapFigures() { foreach (var u in Flow.B.Units) { drawnAt[u] = Foot(u.Pos); if (!u.Alive) figures[u].enabled = false; } Refresh(); }
+        public void SnapFigures() { SpawnNew(); foreach (var u in Flow.B.Units) { drawnAt[u] = Foot(u.Pos); if (!u.Alive) figures[u].enabled = false; } Refresh(); }
 
         [Serializable]
         public sealed class TeamPick
@@ -188,6 +188,7 @@ namespace LightKeeper.Game.Battle
                 Hud.SetPace(pace.ToString());
             }
             Hud.HideBanner(); Hud.HideCaption(); Hud.HideTip(); Hud.ClearTrays();
+            Hud.SetTitle(Farluck ? FarluckTitle(FarluckKind) : "Sparring on the Comet");
             if (under == null) { under = Layer("Under Keepers", 50, out underMesh); over = Layer("Over Keepers", 5000, out overMesh); }
             foreach (var f in figures.Values) if (f != null) Kill(f.gameObject);
             figures.Clear(); drawnAt.Clear(); logShown = 0;
@@ -195,6 +196,13 @@ namespace LightKeeper.Game.Battle
             Flow.Begin();
             Refresh();
         }
+
+        /// <summary>Where a Farluck fight is, for the top plate (the scene names from farluck.json).</summary>
+        public static string FarluckTitle(string kind) => kind switch
+        {
+            "well" => "Farluck Farm · The spring well", "garden" => "Farluck Farm · The garden", "rotfang" => "Farluck Farm · The creek bed",
+            "nest" => "The Creek Caves · Gremlin Nest", "cloaks" => "The Creek Caves · The Seal Chamber", _ => "Farluck Farm · The seed shed",
+        };
 
         KeeperSpec Spec(TeamPick p)
         {
@@ -333,6 +341,7 @@ namespace LightKeeper.Game.Battle
 
         void Caption(Unit u, List<string> lines)
         {
+            SpawnNew();
             var at = u != null ? drawnAt[u] + new Vector2(0, -62) : new Vector2(384, 60);
             Hud.ShowCaption(u, lines, ToScreen(at));
         }
@@ -380,6 +389,7 @@ namespace LightKeeper.Game.Battle
         /// </summary>
         IEnumerator PlayRolls()
         {
+            SpawnNew();   // a gremlin that joined between rounds rolls Speed before anything else draws it
             while (rolls.Count > 0)
             {
                 if (rolls[0].Speed)
@@ -550,6 +560,7 @@ namespace LightKeeper.Game.Battle
         Hex? Pick(Vector2 screen, out Unit unit)
         {
             unit = null;
+            SpawnNew();
             var w = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -cam.transform.position.z));
             var l = map.transform.InverseTransformPoint(w); var px = new Vector2(l.x * 30, -l.y * 30);
             foreach (var u in Flow.B.Units.Where(u => u.Alive).OrderByDescending(u => drawnAt[u].y))

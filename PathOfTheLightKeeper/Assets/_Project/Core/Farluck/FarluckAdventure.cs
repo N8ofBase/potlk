@@ -11,6 +11,8 @@ namespace LightKeeper.Core.Farluck
     public sealed class HotInfo
     {
         public string Id, Name, Exit, HideIf;
+        /// <summary>Shows the spot again even with HideIf set, once this flag is set (Cecil back in the yard at dusk).</summary>
+        public string Unless;
         /// <summary>Flags the spot needs before it shows (the kitchen door after Cecil's ankle, the garden path at dusk).</summary>
         public List<string> Needs = new List<string>();
         public float[] Rect, Stand, Glint;
@@ -52,7 +54,7 @@ namespace LightKeeper.Core.Farluck
                     Hot = L(s["hot"]).Select(D).Select(h => new HotInfo
                     {
                         Id = (string)h["id"], Name = (string)h["name"], Rect = F(h["rect"]), Stand = F(h["stand"]), Exit = h["exit"] as string,
-                        Clue = h["clue"] is bool c && c, Glint = F(h["glint"]), HideIf = h["hideIf"] as string,
+                        Clue = h["clue"] is bool c && c, Glint = F(h["glint"]), HideIf = h["hideIf"] as string, Unless = h.TryGetValue("unless", out var un) ? un as string : null,
                         Needs = h.TryGetValue("needs", out var n) && n is List<object> nl ? nl.Cast<string>().ToList() : new List<string>(),
                     }).ToList(),
                 });
@@ -247,7 +249,9 @@ namespace LightKeeper.Core.Farluck
         }
 
         /// <summary>The spots you can click right now (the red thread goes once you take it; the kitchen door comes with Cecil's ankle).</summary>
-        public IEnumerable<HotInfo> Visible => Scene.Hot.Where(h => (h.HideIf == null || !Flags.Contains(h.HideIf)) && h.Needs.All(Flags.Contains));
+        public IEnumerable<HotInfo> Visible => Scene.Hot.Where(h => (h.HideIf == null || !Flags.Contains(h.HideIf) || (h.Unless != null && Flags.Contains(h.Unless))) && h.Needs.All(Flags.Contains));
+        /// <summary>Cecil is in his kitchen: after the soup, until he hears the garden at dusk.</summary>
+        public bool CecilIndoors => Flags.Contains("souped") && !Flags.Contains("dusk");
 
         /// <summary>What the bar shows (the prototype's heroStats): Life, Defense (plus the armor you wear), each stat, and the main one.</summary>
         public sealed class HeroSheet { public int Life, Max, Def; public string Main; public readonly Dictionary<string, int> St = new Dictionary<string, int>(); }

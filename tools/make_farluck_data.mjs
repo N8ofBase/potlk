@@ -88,7 +88,9 @@ async function data() {
       hot: s.hot.map(h => { const c = hotCenter(h); return { id: h.id, name: h.name, rect: [c[2], c[3], c[4], c[5]], stand: h.stand, exit: h.exit || null, clue: !!h.clue, glint: h.glint || null,
         // show: () => !flags.x hides the spot once x is set; !!flags.y shows it only after y is set
         hideIf: h.show ? ((h.show.toString().match(/(?:^|[^!])!flags\\\\.(\\\\w+)/) || [])[1] || null) : null,
-        needs: h.show ? [...h.show.toString().matchAll(/!!flags\\\\.(\\\\w+)/g)].map(m => m[1]) : [] }; }) }; });
+        // !flags.x || !!flags.y: hidden once x is set, unless y is set too (Cecil indoors after the soup, out again at dusk)
+        unless: h.show && h.show.toString().includes('||') ? ((h.show.toString().split('!!flags.')[1] || '').match(/^[A-Za-z]+/) || [null])[0] : null,
+        needs: h.show && !h.show.toString().includes('||') ? [...h.show.toString().matchAll(/!!flags\\\\.(\\\\w+)/g)].map(m => m[1]) : [] }; }) }; });
     return { verbs: VERBS, scenes, thoughts: THOUGHTS, placeThoughts: PLACE_THOUGHTS, roleWeapon: ROLE_WEAPON, roleFrame: ROLE_FRAME, roleStats: ROLE_ST, lifeformStats: LF_ST, statNames: STATN }; })()\`);
 }
 <\/script></body></html>`;
@@ -133,7 +135,7 @@ try {
       const r = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
       fs.writeFileSync(path.join(artDir, name + '.png'), Buffer.from(r.data, 'base64')); console.log('baked ' + name);
     };
-    const scenes = [['farluck-clearing', 'clearing', {}], ['farluck-clearing-taken', 'clearing', { thread: 1 }], ['farluck-lane', 'lane', {}], ['farluck-yard', 'yard', {}], ['farluck-yard-cleared', 'yard', { met: 1, cleared: 1 }]];
+    const scenes = [['farluck-clearing', 'clearing', {}], ['farluck-clearing-taken', 'clearing', { thread: 1 }], ['farluck-lane', 'lane', {}], ['farluck-yard', 'yard', {}], ['farluck-yard-cleared', 'yard', { met: 1, cleared: 1 }], ['farluck-yard-cleared-in', 'yard', { met: 1, cleared: 1, souped: 1 }]];   // -in: Cecil is indoors (after the soup, before dusk)
     // steps 4 to 11: every mix of the flags a scene's drawing changes with, named farluck-<scene>-<flag>-<flag>
     // (FarluckView.PaintFlags lists the same flags in the same order)
     const PAINT = { orchard: ['bucketA', 'maple'], spring: ['bucketB', 'rotfang'], kitchen: ['souped', 'dusk'], garden: ['garden'], creek: ['thread2', 'rotfang'], cavemouth: [],

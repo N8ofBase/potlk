@@ -286,6 +286,9 @@ namespace LightKeeper.Game.Battle
             if (Mathf.Abs(Canvas.scaleFactor - s) > .0001f) { scaler.scaleFactor = s; Canvas.scaleFactor = s; }
         }
 
+        /// <summary>The name on the top plate ("Sparring on the Comet", or where a Farluck fight is).</summary>
+        public void SetTitle(string text) { if (title != null) title.text = text; }
+
         /// <summary>The bar height in screen pixels (so the camera can keep the field above it).</summary>
         public float BarPixels => BarH * (Canvas != null ? Canvas.scaleFactor : 1);
         public float FramePixels => FrameW * (Canvas != null ? Canvas.scaleFactor : 1);
