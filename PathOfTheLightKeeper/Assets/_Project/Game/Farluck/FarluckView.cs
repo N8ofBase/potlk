@@ -102,8 +102,11 @@ namespace LightKeeper.Game.Farluck
         {
             if (canvas != null) Ui.Kill(canvas.gameObject);
             canvas = Ui.MakeCanvas("Farluck Farm", Camera.main, 100);
-            root = (RectTransform)canvas.transform;
-            var back = Ui.Box(root, "Back", Dark); Ui.Stretch(back);
+            // the screen is laid out on a 1536 x 864 page; Expand scales it to fit inside any window, centered, so a short wide
+            // window (or a tall narrow one) shows all of it with dark space around instead of cutting off the bar
+            canvas.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            var back = Ui.Box(canvas.transform, "Back", Dark); Ui.Stretch(back);
+            root = Ui.Box(canvas.transform, "Page"); Ui.Pin(root, new Vector2(.5f, .5f), Vector2.zero, new Vector2(1536, 864)); root.pivot = new Vector2(.5f, .5f);
             var frameColor = Ui.Hex(Data.RoleFrame.TryGetValue(save.role ?? "", out var fc) ? fc : "#a8821f");
 
             // the stage, framed in your Role's color

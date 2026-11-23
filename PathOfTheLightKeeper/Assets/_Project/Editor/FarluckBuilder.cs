@@ -73,6 +73,12 @@ namespace LightKeeper.EditorTools
                 void Do(string verb, string spot) { view.SetVerb(verb); view.ClickSpot(a.Scene.HotSpot(spot)); view.Arrive(); }
 
                 Shot("01-landing");
+                void ShotAt(string name, int w, int h)
+                {   // the same screen in an odd window shape: it should fit whole, centered, with dark space around
+                    var keep = rt; rt = new RenderTexture(w, h, 24) { antiAliasing = 8 }; cam.targetTexture = rt;
+                    Shot(name); cam.targetTexture = keep; rt.Release(); rt = keep;
+                }
+                ShotAt("00-short-wide", 1864, 540); ShotAt("00-tall", 1000, 1000);
                 Do("Take", "thread"); Shot("02-red-thread");
                 Do("Walk", "east"); Do("Look", "prints"); Shot("03-lane");
                 Do("Walk", "east"); Shot("04-yard");
@@ -97,8 +103,8 @@ namespace LightKeeper.EditorTools
         static void Save(RenderTexture rt, string path)
         {
             var prev = RenderTexture.active; RenderTexture.active = rt;
-            var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, W, H), 0, 0); tex.Apply();
+            var tex = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0); tex.Apply();
             File.WriteAllBytes(path, tex.EncodeToPNG());
             RenderTexture.active = prev; UnityEngine.Object.DestroyImmediate(tex);
             Debug.Log("[Farluck] wrote " + path);
