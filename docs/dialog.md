@@ -350,7 +350,7 @@ This whole wall fell down on the trip over. Lots of good stuff under it! I'll te
 - Let me dig. → `play:dig`
 - Any tips? I'll share what I find. → `tipOk` · Charm 12, miss → `tipNo`
 - **Serious:** What does the castle need to build a room? → `serious`
-- **Silly:** Three bangs! Can I shout them too? → `silly` · warms shnee
+- **Silly:** Exclamation marks! Can I shout them too? → `silly` · warms shnee
 - **Shy:** (Pick up a shovel and wait to be told where.) → `shy`
 - **Smug:** I'll find the best stuff. I always do. → `smug` · warms shnee
 
