@@ -385,7 +385,7 @@ namespace LightKeeper.Game.Battle
                 if (rolls[0].Speed)
                 {
                     var group = rolls.TakeWhile(r => r.Speed).ToList(); rolls.RemoveRange(0, group.Count);
-                    Hud.ClearTrays(); tray = null;
+                    Hud.ClearTrays(); tray = null; placedTrays.Clear();
                     foreach (var r in group)
                     {
                         if (!figures[r.Attacker].enabled) continue;
@@ -401,7 +401,7 @@ namespace LightKeeper.Game.Battle
                 if (roll.Target != null && roll.Target != who) { Face(who, roll.Target); Refresh(); }
                 bool fresh = tray == null || trayRoller != who || roll.Label == "to hit" || roll.Label == "roll" || roll.Label == "heal" || roll.Label == "payback";
                 float d = 1;
-                if (fresh) { tray = Hud.NewTray(TraySpot(who, roll.Target, out d), true); trayRoller = who; }
+                if (fresh) { placedTrays.Clear(); tray = Hud.NewTray(TraySpot(who, roll.Target, out d), true); trayRoller = who; }
                 else d = faceLeft[who] ? -1 : 1;
                 AddFaces(tray, roll, d);
                 yield return Wait(.8f + .12f);
@@ -424,14 +424,34 @@ namespace LightKeeper.Game.Battle
         /// <summary>Screen pixels per prototype pixel (the prototype sizes dice and trays by its own scale).</summary>
         float PxScale() { var p = new Vector2(384, 200); return Mathf.Abs(ToScreen(p + Vector2.right).x - ToScreen(p).x); }
 
-        /// <summary>Where a roller's tray lands: beside them, toward the target (or the way they face).</summary>
+        readonly List<Vector2> placedTrays = new List<Vector2>();   // the trays showing now (screen points), so new ones don't land on them
+
+        /// <summary>Where a roller's tray lands: beside them, toward the target (or the way they face). When that spot would cover
+        /// another Keeper or a tray already showing (two neighbors facing each other both rolling Speed), it tries the other
+        /// side, then above their head, then below their feet.</summary>
         Vector2 TraySpot(Unit u, Unit target, out float dir)
         {
             var f = drawnAt[u];
             dir = target != null && target != u ? Mathf.Sign(drawnAt[target].x - f.x) : 0;
             if (dir == 0) dir = faceLeft[u] ? -1 : 1;
-            float k = PxScale();
-            return ToScreen(f) + new Vector2(dir * 46 * Mathf.Max(.7f, k), -4 * k);
+            float k = PxScale(), side = 46 * Mathf.Max(.7f, k);
+            var foot = ToScreen(f);
+            var spots = new[] { (foot + new Vector2(dir * side, -4 * k), dir), (foot + new Vector2(-dir * side, -4 * k), -dir), (foot + new Vector2(0, 76 * k), dir), (foot + new Vector2(0, -34 * k), dir) };
+            bool Free(Vector2 p)
+            {
+                foreach (var o in Flow.B.Units)
+                {   // a figure stands from its feet up about 50 prototype pixels
+                    if (o == u || !o.Alive || !figures[o].enabled) continue;
+                    var of = ToScreen(drawnAt[o]);
+                    if (Mathf.Abs(p.x - of.x) < 26 * k && p.y > of.y - 16 * k && p.y < of.y + 56 * k) return false;
+                }
+                foreach (var t in placedTrays) if (Mathf.Abs(p.x - t.x) < 44 * k && Mathf.Abs(p.y - t.y) < 40 * k) return false;
+                return true;
+            }
+            var pick = spots[0];
+            foreach (var sp in spots) if (Free(sp.Item1)) { pick = sp; break; }
+            dir = pick.Item2; placedTrays.Add(pick.Item1);
+            return pick.Item1;
         }
 
         void Face(Unit u, Unit target)

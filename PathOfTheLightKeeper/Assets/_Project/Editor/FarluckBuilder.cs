@@ -90,6 +90,11 @@ namespace LightKeeper.EditorTools
                 view.BackFromFight(true); Shot("08-shed-cleared");
                 Do("Talk", "cecil"); Shot("09-gifts");
                 view.Answer(0); view.TogglePack(); Shot("10-pack");
+                {   // hover the soup in the Pack: its tip says what it is
+                    var slot = UnityEngine.Object.FindObjectsByType<RectTransform>(FindObjectsInactive.Exclude).FirstOrDefault(r => r.name == "Slot Char Bean Soup" && r.GetComponentInParent<Canvas>() != null && r.position.y > -999);
+                    if (slot != null) UnityEngine.EventSystems.ExecuteEvents.Execute(slot.gameObject, new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current), UnityEngine.EventSystems.ExecuteEvents.pointerEnterHandler);
+                    Shot("10b-pack-hover");
+                }
                 view.TogglePack(); Do("Use", "house"); Shot("11-hearth");
                 Debug.Log($"[Farluck] flags {string.Join(",", a.Flags)}; pack {string.Join(", ", a.Pack.Select(kv => kv.Key + " " + kv.Value))}; journal {a.Journal.Count}");
             }

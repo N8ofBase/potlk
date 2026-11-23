@@ -413,7 +413,7 @@ namespace LightKeeper.Game.Farluck
         }
 
         /// <summary>A square item slot (the prototype's gear slots): an icon, a short name under it, a count in the corner.</summary>
-        RectTransform Square(Transform parent, float size, string icon, string name, bool on, Action click = null, int count = 0, string glyph = null)
+        RectTransform Square(Transform parent, float size, string icon, string name, bool on, Action click = null, int count = 0, string glyph = null, string tip = null)
         {
             var (box, content, b) = Ui.Button(parent, "Slot " + name, on ? Ui.Hex("#1d1610") : Ui.Hex("#15100c"), on ? Look.PillEdge : Ui.Hex("#3a2e20"), click ?? (() => { }), new RectOffset(3, 3, 4, 3));
             Ui.Size(box, size, size);
@@ -429,22 +429,71 @@ namespace LightKeeper.Game.Farluck
                 n.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; Ui.Stretch(n.rectTransform, 2, 2, 5, 3);
             }
             if (!b.interactable || click == null) b.transition = Selectable.Transition.None;
+            if (!string.IsNullOrEmpty(tip))
+            {   // hover: what it is, in a tip just above the slot
+                var tr = box.GetComponent<EventTrigger>() ?? box.gameObject.AddComponent<EventTrigger>();
+                var en = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter }; en.callback.AddListener(_ => ShowTip(box, name, tip)); tr.triggers.Add(en);
+                var ex = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit }; ex.callback.AddListener(_ => HideTip()); tr.triggers.Add(ex);
+            }
             return box;
         }
 
+        RectTransform tipPanel; Text tipTitle, tipText;
+
+        /// <summary>The hover tip: the thing's name and what it is, just above the slot, kept on screen.</summary>
+        public void ShowTip(RectTransform over, string title, string text)
+        {
+            if (tipPanel == null)
+            {
+                tipPanel = Ui.VBox(root, 3, new RectOffset(14, 14, 9, 11)); Look.Frame(tipPanel, Look.Night); Ui.Outline(tipPanel, 1, Look.Gold, 3);
+                tipPanel.anchorMin = tipPanel.anchorMax = new Vector2(.5f, .5f); tipPanel.pivot = new Vector2(.5f, 0);
+                var fit = tipPanel.gameObject.AddComponent<ContentSizeFitter>(); fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize; fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+                tipTitle = Ui.Label(tipPanel, "", 16, Comet, FontStyle.Bold); tipText = Ui.Label(tipPanel, "", 14, Ink); Ui.Size(tipText, 280);
+                foreach (var g in tipPanel.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            }
+            tipTitle.text = title; tipText.text = text;
+            tipPanel.gameObject.SetActive(true); tipPanel.SetAsLastSibling();
+            Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(tipPanel);
+            // just above the slot, in the canvas's own units, then kept inside the screen
+            var top = root.InverseTransformPoint(over.TransformPoint(new Vector3((.5f - over.pivot.x) * over.rect.width, (1 - over.pivot.y) * over.rect.height, 0)));
+            var half = root.rect.size / 2; float w = tipPanel.rect.width, h = tipPanel.rect.height;
+            float x = Mathf.Clamp(top.x, -half.x + w / 2 + 8, half.x - w / 2 - 8), y = Mathf.Min(top.y + 6, half.y - h - 8);
+            tipPanel.anchoredPosition = new Vector2(x, y);
+        }
+
+        public void HideTip() { if (tipPanel != null) tipPanel.gameObject.SetActive(false); }
+
+        /// <summary>What a slot's thing is: the Pack thing's own words, or what a dish does.</summary>
+        string ThingTip(string thing)
+        {
+            var t = FarluckAdventure.About(thing);
+            if (t == null) { t = Dishes.Effect(Castle, thing); if (!string.IsNullOrEmpty(t)) t = char.ToUpper(t[0]) + t.Substring(1) + "."; }
+            return string.IsNullOrEmpty(t) ? null : t;
+        }
+
+        string GearTip(string id, bool weapon)
+        {
+            if (id == null) return weapon ? "Nothing in hand. Put on a weapon at your chest in the Barracks." : "No armor on. Put some on at your chest in the Barracks.";
+            int b = CastleRules.BonusOf(save.gearBonus, id);
+            return weapon ? $"+{b} damage when you hit in a fight." : $"+{b} Defense: harder to hit in a fight.";
+        }
+
+        string SlotTip(ReadySlot r) => r != null && !r.Empty ? ThingTip(r.name) ?? "A dish for a fight." : "Empty. Pack a dish here at your chest in the Barracks.";
+
         void DrawSlots()
         {
+            HideTip();
             Ui.Clear(slots);
             var weapon = save.Armed ? save.weapon : null;
-            Square(slots, 64, weapon, weapon != null ? GearName(weapon) : (Data.RoleWeapon.TryGetValue(save.role ?? "", out var w) ? w : "Weapon"), true, null, 0, "⚔");
+            Square(slots, 64, weapon, weapon != null ? GearName(weapon) : (Data.RoleWeapon.TryGetValue(save.role ?? "", out var w) ? w : "Weapon"), true, null, 0, "⚔", GearTip(weapon, true));
             for (int i = 0; i < 2; i++)
             {
                 var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; bool has = r != null && !r.Empty;
-                Square(slots, 64, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, null, has ? r.n : 0);
+                Square(slots, 64, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, null, has ? r.n : 0, null, SlotTip(r));
             }
             int shards = Adv.PackCount(FarluckAdventure.Shard);
-            Square(slots, 64, "shard", "Return Shard", shards > 0, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards);
-            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Square(slots, 64, "charm", "Cecil's Charm", true, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); });
+            Square(slots, 64, "shard", "Return Shard", shards > 0, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards, null, FarluckAdventure.About(FarluckAdventure.Shard));
+            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Square(slots, 64, "charm", "Cecil's Charm", true, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); }, 0, null, FarluckAdventure.About(FarluckAdventure.Charm));
             DrawStats();
         }
 
@@ -498,6 +547,7 @@ namespace LightKeeper.Game.Farluck
         void OpenPack()
         {
             lastInput = Time.unscaledTime;
+            HideTip();
             if (packWin != null) { Ui.Kill(packWin.gameObject); packWin = null; return; }
             packWin = Ui.Box(root, "Pack window"); Look.Frame(packWin, Look.Night); bubble.gameObject.SetActive(false); label.enabled = false;
             packWin.anchorMin = packWin.anchorMax = packWin.pivot = new Vector2(.5f, .5f); packWin.sizeDelta = new Vector2(1120, 560); packWin.anchoredPosition = new Vector2(0, BarH / 2); FitToScreen();
@@ -523,13 +573,13 @@ namespace LightKeeper.Game.Farluck
             Ui.Pin(fig.rectTransform, new Vector2(.5f, 1), new Vector2(0, -44), new Vector2(160, 230));
             RectTransform At(RectTransform r, float x, float y) { Ui.Pin(r, new Vector2(0, 1), new Vector2(x, y), new Vector2(84, 84)); r.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; return r; }
             var weapon = save.Armed ? save.weapon : null;
-            At(Square(left, 84, weapon, weapon != null ? GearName(weapon) : "Weapon", weapon != null, null, 0, "⚔"), 14, -60);
+            At(Square(left, 84, weapon, weapon != null ? GearName(weapon) : "Weapon", weapon != null, null, 0, "⚔", GearTip(weapon, true)), 14, -60);
             var armor = string.IsNullOrEmpty(save.armor) ? null : save.armor;
-            At(Square(left, 84, armor, armor != null ? GearName(armor) : "Armor", armor != null, null, 0, "⛨"), 242, -60);
+            At(Square(left, 84, armor, armor != null ? GearName(armor) : "Armor", armor != null, null, 0, "⛨", GearTip(armor, false)), 242, -60);
             for (int i = 0; i < 2; i++)
             {
                 var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; bool has = r != null && !r.Empty;
-                At(Square(left, 84, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, null, has ? r.n : 0), i == 0 ? 14 : 242, -170);
+                At(Square(left, 84, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, null, has ? r.n : 0, null, SlotTip(r)), i == 0 ? 14 : 242, -170);
             }
             var who = Ui.VBox(left, 3, new RectOffset(0, 0, 0, 0), TextAnchor.UpperCenter); Ui.Pin(who, new Vector2(0, 1), new Vector2(14, -300), new Vector2(312, 160));
             Ui.Label(who, string.IsNullOrEmpty(save.heroName) ? "Your " + save.role : save.heroName, 20, Look.Cream, FontStyle.Bold, TextAnchor.UpperCenter);
@@ -571,7 +621,7 @@ namespace LightKeeper.Game.Farluck
                 for (int c = 0; c < 4; c++)
                 {
                     int i = rr * 4 + c;
-                    if (i < items.Count) Square(line, 96, items[i].Key, items[i].Key, true, null, items[i].Value);
+                    if (i < items.Count) Square(line, 96, items[i].Key, items[i].Key, true, null, items[i].Value, null, ThingTip(items[i].Key));
                     else Square(line, 96, null, "", false);
                 }
             }

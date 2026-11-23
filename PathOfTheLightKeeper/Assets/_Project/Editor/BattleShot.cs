@@ -83,6 +83,20 @@ namespace LightKeeper.EditorTools
             Shot(cam, battle, Path.Combine(dir, "battle-roll.png"));
             battle.Hud.ClearTrays();
 
+            // play on to the next round's Speed rolls, with the two sides close: no die should cover a Keeper or another die
+            {
+                int round = f.B.Round, g2 = 0;
+                while (!f.Over && f.B.Round == round && g2++ < 400)
+                {
+                    if (f.TurnFinished) { f.NextTurn(); continue; }
+                    var u = f.Current; if (u == null) { f.NextTurn(); continue; }
+                    if (u.Team == "A") { f.Cpu.TakeTurn(u); } else while (f.CpuStep()) { }
+                }
+                battle.SnapFigures(); battle.DrawRollsNow();
+                Shot(cam, battle, Path.Combine(dir, "battle-speed-close.png"));
+                battle.Hud.ClearTrays();
+            }
+
             // Play it out (the computer for both sides), then the banner.
             f.CancelMode();
             guard = 0;

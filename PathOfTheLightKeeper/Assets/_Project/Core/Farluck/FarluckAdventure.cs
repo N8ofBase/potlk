@@ -144,6 +144,34 @@ namespace LightKeeper.Core.Farluck
         /// <summary>The farm's story things: they stay with the farm between trips (KEPT).</summary>
         public const string Lantern = "Trey's lantern", TreyNote = "Trey's note";
         public static readonly string[] Kept = { Bucket, Mapleweed, SnarpRoot, Salve, Charm, Lantern, TreyNote };
+
+        /// <summary>What a Pack thing is, for its hover tip (null when there's nothing to say).</summary>
+        public static string About(string thing)
+        {
+            switch (thing)
+            {
+                case Shard: return "Takes you home to Castle Comet with your Pack. Click it in the bar.";
+                case Thread: return "Snagged near the landing stones. The red cloaks came this way.";
+                case Gorgrain: return "A gift from Cecil. Plant them on the Comet's Farm.";
+                case Charbean: return "A gift from Cecil. Plant them on the Comet's Farm.";
+                case JeewaSeeds: return "Cecil's thanks. Plant them on the Comet's Farm.";
+                case Soup: return "Cecil's soup. Restores 2D6 Life. Pack it into an Item slot at your chest.";
+                case Recipe: return "Cecil's grandmother's recipe. Cook it in the Comet's Kitchen.";
+                case Bucket: return "Cecil's bucket, worked free of the brambles. For drawing water at the well.";
+                case Mapleweed: return "Soft leaves that are good on a cut. Half of Cecil's salve.";
+                case SnarpRoot: return "Knobbly, and smells like a wet cellar. Half of Cecil's salve.";
+                case Salve: return "Mapleweed and Snarp Root, mashed together for Cecil's ankle.";
+                case SalveRecipe: return "It cures Plagued. A recipe for the Comet's Mystic.";
+                case Charm: return "Snarp Root and creek water in a knot of twine. In the caves, hold it to ease your Fear, once a trip.";
+                case Lantern: return "Treywind's lantern, still faintly lit.";
+                case TreyNote: return "Treywind's note for Cecil. Bring it to him.";
+                case "Char Bean": return "Fresh from Cecil's garden.";
+                case "Jeewa": return "Fresh from Cecil's garden.";
+                case "Torn red cloak": return "Left behind by the red cloaks at the Legion's seal.";
+                case "Black glass token": return "A token of black glass, carried by the red cloaks.";
+            }
+            return null;
+        }
         /// <summary>The caves' Fear and light last one trip (TRIP_ONLY).</summary>
         static readonly string[] TripOnly = { "fear", "fs", "moss", "lit", "rested", "charmUsed", "brave" };
         static readonly string[] BaseHearth = { "met", "cleared", "gifts", "hearth", "thread" };
