@@ -40,6 +40,10 @@ namespace LightKeeper.Game.UI
             return (RectTransform)go.transform;
         }
 
+        /// <summary>The scale for a full-window screen designed at 1536 x 864 with a bar along the bottom: halfway between the
+        /// window's width and height, but never wider than the window (the bar fits) nor so tall a short window has no room.</summary>
+        public static float FitScale(float w, float h) => Mathf.Min(Mathf.Sqrt(w / 1536f * (h / 864f)), w / 1536f, h / (864f * .62f));
+
         public static void Stretch(RectTransform r, float left = 0, float bottom = 0, float right = 0, float top = 0)
         {
             r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = new Vector2(left, bottom); r.offsetMax = new Vector2(-right, -top);

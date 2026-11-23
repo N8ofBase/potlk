@@ -42,6 +42,7 @@ namespace LightKeeper.EditorTools
             camGo.transform.position = new Vector3(0, 0, -10);
             var view = new GameObject("Farluck Farm").AddComponent<FarluckView>();
             view.farluckJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/Farluck/farluck.json");
+            view.castleJson = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/Castle/castle.json");
             EditorSceneManager.SaveScene(scene, ScenePath);
             var scenes = EditorBuildSettings.scenes.ToList();
             if (!scenes.Any(s => s.path == ScenePath)) scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
@@ -67,6 +68,7 @@ namespace LightKeeper.EditorTools
                 var a = view.Adv;
                 void Shot(string name)
                 {
+                    view.FitToScreen();
                     for (int i = 0; i < 3; i++) { Canvas.ForceUpdateCanvases(); foreach (var c in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude)) LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)c.transform); }
                     cam.Render(); cam.Render(); Save(rt, Path.Combine(dir, "farluck-" + name + ".png"));
                 }

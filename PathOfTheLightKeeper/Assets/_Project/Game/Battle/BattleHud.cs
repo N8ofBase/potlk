@@ -282,7 +282,7 @@ namespace LightKeeper.Game.Battle
         public void FitTo(float w, float h)
         {
             if (Canvas == null || scaler == null || w <= 0 || h <= 0) return;
-            float s = Mathf.Min(Mathf.Sqrt(w / RefW * (h / RefH)), w / RefW, h / (RefH * .62f));
+            float s = Ui.FitScale(w, h);
             if (Mathf.Abs(Canvas.scaleFactor - s) > .0001f) { scaler.scaleFactor = s; Canvas.scaleFactor = s; }
         }
 

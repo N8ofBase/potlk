@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using LightKeeper.Core.Castle;
 using LightKeeper.Core.Dice;
 using LightKeeper.Core.Farluck;
 using LightKeeper.Game.Battle;
@@ -27,6 +28,8 @@ namespace LightKeeper.Game.Farluck
         public const string SceneName = "FarluckFarm";
         [Tooltip("Data/Farluck/farluck.json (read out of the prototype).")]
         public TextAsset farluckJson;
+        [Tooltip("Data/Castle/castle.json (gear names for the bar and the Pack).")]
+        public TextAsset castleJson;
         [Tooltip("0 = new idle thoughts each visit.")]
         public int diceSeed;
 
@@ -47,7 +50,7 @@ namespace LightKeeper.Game.Farluck
         public string Verb { get; private set; } = "Walk";
         GameSave save; IDice dice;
         Canvas canvas; RectTransform root, stage, spots, boxPanel, packWin, toastPanel, bubble;
-        RawImage paint, dark; Image hero; Text chapter, where, fearText, narr, bubbleText, toastTitle, toastText, label;
+        RawImage paint, dark; Image hero; Text chapter, where, fearText, bubbleText, toastTitle, toastText, label;
         static Texture2D darkTex;
 
         /// <summary>The dark's sheet: black, with a clear circle 190 drawing units across the middle (the prototype's mask) and a soft edge.</summary>
@@ -98,31 +101,53 @@ namespace LightKeeper.Game.Farluck
         }
 
         // ================================================================ building the screen
+        // farluck-adventure.html's look: the painted scene fills a frame in your Role's color (gold line, gold corner emblems),
+        // and a stone action bar runs along the bottom: your Keeper, Stats, Actions, Gear and items, and the Pack.
+        const float BarH = 136, FrameW = 10;
+        RectTransform art, frameBox; CanvasScaler scaler; RawImage backdrop;
+        float visHalfW = W / 2, visHalfH = H / 2;   // how much of the drawing shows, in story units from its middle
+        Image lifeFill; Text lifeText, statsHead; RectTransform statChips, gearRow; Text packCount;
+
         void BuildUi()
         {
             if (canvas != null) Ui.Kill(canvas.gameObject);
             canvas = Ui.MakeCanvas("Farluck Farm", Camera.main, 100);
-            // the screen is laid out on a 1536 x 864 page; Expand scales it to fit inside any window, centered, so a short wide
-            // window (or a tall narrow one) shows all of it with dark space around instead of cutting off the bar
-            canvas.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            var back = Ui.Box(canvas.transform, "Back", Dark); Ui.Stretch(back);
-            root = Ui.Box(canvas.transform, "Page"); Ui.Pin(root, new Vector2(.5f, .5f), Vector2.zero, new Vector2(1536, 864)); root.pivot = new Vector2(.5f, .5f);
-            var frameColor = Ui.Hex(Data.RoleFrame.TryGetValue(save.role ?? "", out var fc) ? fc : "#a8821f");
+            scaler = canvas.GetComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;   // FitToScreen sizes it
+            root = (RectTransform)canvas.transform;
+            var back = Ui.Box(root, "Back", Dark); Ui.Stretch(back);
+            var role = save.role ?? "Maverick";
+            var frameColor = Ui.Hex(Data.RoleFrame.TryGetValue(role, out var fc) ? fc : "#a8821f");
 
-            // the stage, framed in your Role's color
-            float sw = W * K, sh = H * K, left = (1536 - sw) / 2, top = 18;
-            var frame = Ui.Box(root, "Frame", frameColor); Ui.Pin(frame, new Vector2(0, 1), new Vector2(left - 6, -(top - 6)), new Vector2(sw + 12, sh + 12));
-            stage = Ui.Box(root, "Stage", Color.black); Ui.Pin(stage, new Vector2(0, 1), new Vector2(left, -top), new Vector2(sw, sh));
+            // the frame: Role color, a black line each side, a gold line just inside the outer edge
+            frameBox = Ui.Box(root, "Frame"); Ui.Stretch(frameBox, 0, BarH, 0, 0);
+            stage = Ui.Box(frameBox, "Stage", Color.black); Ui.Stretch(stage, FrameW, FrameW, FrameW, FrameW);
             stage.gameObject.AddComponent<RectMask2D>();
-            paint = Ui.Raw(stage, "Painting", null); Ui.Stretch(paint.rectTransform);
+            Ui.Outline(frameBox, FrameW, frameColor); Ui.Outline(frameBox, 2, Color.black); Ui.Outline(frameBox, 2, Color.black, FrameW);
+            Ui.Outline(frameBox, 2, new Color(Look.Gold.r, Look.Gold.g, Look.Gold.b, .85f), 4);
+
+            // the drawing: the prototype's 960 x 540 scene at 1.25 (story coordinates times K), scaled to fill the frame and
+            // cropped at the edges like the prototype's "slice" (FitToScreen)
+            // behind the drawing: the same painting, dimmed, filling the frame when the window is too wide or tall to crop
+            backdrop = Ui.Raw(stage, "Backdrop", null); backdrop.raycastTarget = false; backdrop.color = new Color(.32f, .3f, .28f, 1);
+            backdrop.rectTransform.anchorMin = backdrop.rectTransform.anchorMax = backdrop.rectTransform.pivot = new Vector2(.5f, .5f);
+            art = Ui.Box(stage, "Art"); art.anchorMin = art.anchorMax = art.pivot = new Vector2(.5f, .5f); art.sizeDelta = new Vector2(W * K, H * K);
+            paint = Ui.Raw(art, "Painting", null); Ui.Stretch(paint.rectTransform);
             var ground = paint.gameObject.AddComponent<Button>(); ground.transition = Selectable.Transition.None;
             ground.onClick.AddListener(() => ClickGround());
-            spots = Ui.Box(stage, "Spots"); Ui.Stretch(spots);
+            spots = Ui.Box(art, "Spots"); Ui.Stretch(spots);
             // the caves' dark: a big black sheet with a soft hole that follows your Keeper (unlit chambers)
-            dark = Ui.Raw(stage, "Dark", DarkTexture()); dark.raycastTarget = false; dark.rectTransform.anchorMin = dark.rectTransform.anchorMax = new Vector2(0, 1);
+            dark = Ui.Raw(art, "Dark", DarkTexture()); dark.raycastTarget = false; dark.rectTransform.anchorMin = dark.rectTransform.anchorMax = new Vector2(0, 1);
             dark.rectTransform.pivot = new Vector2(.5f, .5f); dark.rectTransform.sizeDelta = new Vector2(2 * W * K, 2 * W * K); dark.gameObject.SetActive(false);
-            hero = new GameObject("Hero", typeof(RectTransform), typeof(Image)).GetComponent<Image>(); hero.transform.SetParent(stage, false); hero.raycastTarget = false;
+            hero = new GameObject("Hero", typeof(RectTransform), typeof(Image)).GetComponent<Image>(); hero.transform.SetParent(art, false); hero.raycastTarget = false;
             hero.sprite = KeeperArt.Get(save.lifeform, save.role, save.skin); hero.preserveAspect = true;
+
+            label = Ui.Label(art, "", 16, Ink, FontStyle.Bold, TextAnchor.MiddleCenter); label.raycastTarget = false;
+            var lo = label.gameObject.AddComponent<Outline>(); lo.effectColor = Color.black; lo.effectDistance = new Vector2(1.5f, -1.5f);
+            Ui.Pin(label.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(600, 24)); label.enabled = false;
+
+            bubble = Ui.VBox(art, 0, new RectOffset(16, 16, 10, 11), TextAnchor.MiddleCenter); Look.Parch(bubble); bubble.pivot = new Vector2(.5f, 0); bubble.anchorMin = bubble.anchorMax = new Vector2(0, 1);
+            bubbleText = Ui.Label(bubble, "", 16, ParchInk, FontStyle.Normal, TextAnchor.MiddleCenter); Ui.Size(bubbleText, 380);
+            Ui.Fit(bubble); bubble.gameObject.SetActive(false);
 
             var plate = Ui.VBox(stage, 0, new RectOffset(12, 14, 6, 8)); plate.gameObject.AddComponent<Image>().color = new Color(.09f, .07f, .05f, .78f);
             Ui.Pin(plate, new Vector2(0, 1), new Vector2(14, -14), new Vector2(330, 54)); Ui.Fit(plate, true, false);
@@ -130,40 +155,122 @@ namespace LightKeeper.Game.Farluck
             where = Ui.Label(plate, "", 14, Ink);
             fearText = Ui.Label(plate, "", 14, Ui.Hex("#ffb08a")); fearText.gameObject.SetActive(false);
 
-            label = Ui.Label(stage, "", 16, Ink, FontStyle.Bold, TextAnchor.MiddleCenter); label.raycastTarget = false;
-            var lo = label.gameObject.AddComponent<Outline>(); lo.effectColor = Color.black; lo.effectDistance = new Vector2(1.5f, -1.5f);
-            Ui.Pin(label.rectTransform, new Vector2(0, 1), Vector2.zero, new Vector2(600, 24)); label.enabled = false;
-
-            bubble = Ui.VBox(stage, 0, new RectOffset(16, 16, 10, 11), TextAnchor.MiddleCenter); Look.Parch(bubble); bubble.pivot = new Vector2(.5f, 0); bubble.anchorMin = bubble.anchorMax = new Vector2(0, 1);
-            bubbleText = Ui.Label(bubble, "", 16, ParchInk, FontStyle.Normal, TextAnchor.MiddleCenter); Ui.Size(bubbleText, 380);
-            Ui.Fit(bubble); bubble.gameObject.SetActive(false);
-
-            // under the stage: the narration line, the verbs, the slots, the Pack
-            float y = top + sh + 12;
-            narr = Ui.Label(root, "", 16, Ink); Ui.Pin(narr.rectTransform, new Vector2(0, 1), new Vector2(left, -y), new Vector2(sw, 46));
-            var bar = Ui.HBox(root, 8, new RectOffset(0, 0, 0, 0)); Ui.Pin(bar, new Vector2(0, 1), new Vector2(left, -(y + 50)), new Vector2(sw, 56));
-            foreach (var v in Data.Verbs)
-            {
-                var vv = v;
-                var (box, content, b) = Ui.Button(bar, v, Ui.Hex("#2a2118"), Line, () => { Verb = vv; lastInput = Time.unscaledTime; PaintVerbs(); }, new RectOffset(18, 18, 10, 10));
-                Look.Pill(box); Ui.Label(content, v, 18, Ink, FontStyle.Bold); verbButtons.Add((b, v));
-                var tr = box.GetComponent<UnityEngine.EventSystems.EventTrigger>(); var ex = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
-                ex.callback.AddListener(_ => PaintVerbs()); tr.triggers.Add(ex);   // the chosen verb stays gold after a hover
-            }
-            slots = Ui.HBox(bar, 6, new RectOffset(18, 0, 0, 0));
-            var (pbox, pcontent, _) = Ui.Button(bar, "Pack", Ui.Hex("#5a3e26"), Comet, OpenPack, new RectOffset(18, 18, 10, 10));
-            Look.Pill(pbox, true); Ui.Label(pcontent, "Pack and Journal", 16, Look.PillInk(true), FontStyle.Bold);
-            PaintVerbs();
-
-            // the dialog box sits low in the stage
+            // the dialog box sits low in the scene
             boxPanel = Ui.HBox(stage, 14, new RectOffset(20, 20, 16, 16), TextAnchor.UpperLeft); Look.Parch(boxPanel); boxPanel.anchorMin = new Vector2(0, 0); boxPanel.anchorMax = new Vector2(1, 0); boxPanel.pivot = new Vector2(.5f, 0);
             boxPanel.offsetMin = new Vector2(30, 18); boxPanel.offsetMax = new Vector2(-30, 18 + 160);
             var fit = boxPanel.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;   // as tall as its words
             boxPanel.gameObject.SetActive(false);
 
-            toastPanel = Ui.VBox(root, 2, new RectOffset(16, 16, 11, 13)); Look.Frame(toastPanel, null, .95f); Ui.Pin(toastPanel, new Vector2(1, 1), new Vector2(-24, -30), new Vector2(380, 80)); toastPanel.pivot = new Vector2(1, 1);
+            // the corner emblems, over the frame's corners
+            var emblem = RoleLook.Emblem(role);
+            for (int i = 0; i < 4; i++)
+            {
+                var ri = Ui.Raw(frameBox, "Corner " + i, emblem); ri.raycastTarget = false;
+                bool right = i == 1 || i == 3, bottom = i >= 2; var rt = ri.rectTransform;
+                rt.anchorMin = rt.anchorMax = new Vector2(right ? 1 : 0, bottom ? 0 : 1); rt.pivot = new Vector2(.5f, .5f);
+                rt.sizeDelta = new Vector2(46, 46); rt.anchoredPosition = new Vector2(right ? -23 : 23, bottom ? 23 : -23);
+                ri.uvRect = new Rect(right ? 1 : 0, bottom ? 1 : 0, right ? -1 : 1, bottom ? -1 : 1);
+            }
+
+            BuildBar(frameColor);
+
+            toastPanel = Ui.VBox(root, 2, new RectOffset(16, 16, 11, 13)); Look.Frame(toastPanel, null, .95f); Ui.Pin(toastPanel, new Vector2(1, 1), new Vector2(-30, -30), new Vector2(380, 80)); toastPanel.pivot = new Vector2(1, 1);
             toastTitle = Ui.Label(toastPanel, "", 17, Comet, FontStyle.Bold); toastText = Ui.Label(toastPanel, "", 14, Ink); Ui.Fit(toastPanel, false, true);
             toastPanel.gameObject.SetActive(false);
+            FitToScreen();
+        }
+
+        /// <summary>The stone action bar: Light Keeper, Stats, Actions, Gear and items, Pack (the prototype's bar).</summary>
+        void BuildBar(Color roleColor)
+        {
+            var bar = Ui.Box(root, "Bar", Look.Night);
+            bar.anchorMin = new Vector2(0, 0); bar.anchorMax = new Vector2(1, 0); bar.pivot = new Vector2(.5f, 0); bar.sizeDelta = new Vector2(0, BarH); bar.anchoredPosition = Vector2.zero;
+            var top = Ui.Box(bar, "Stone", Look.Stone); Ui.Stretch(top, 0, BarH * .45f, 0, 0); top.GetComponent<Image>().raycastTarget = false;
+            var edge = Ui.Box(bar, "Role edge", roleColor); edge.anchorMin = new Vector2(0, 1); edge.anchorMax = Vector2.one; edge.pivot = new Vector2(.5f, 1); edge.sizeDelta = new Vector2(0, 3);
+            var gold = Ui.Box(bar, "Gold edge", Look.Gold); gold.anchorMin = new Vector2(0, 1); gold.anchorMax = Vector2.one; gold.pivot = new Vector2(.5f, 1); gold.sizeDelta = new Vector2(0, 2); gold.anchoredPosition = new Vector2(0, -3);
+            var row = Ui.HBox(bar, 0, new RectOffset(0, 0, 8, 6), TextAnchor.MiddleCenter); Ui.Stretch(row, 0, 0, 0, 5);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandHeight = true;
+
+            RectTransform Section(string head, float width, out Text headText)
+            {
+                var s = Ui.VBox(row, 5, new RectOffset(18, 18, 4, 4), TextAnchor.UpperLeft); if (width > 0) Ui.Size(s, width);
+                var line = Ui.Box(s, "Divider", Color.black); line.anchorMin = new Vector2(1, 0); line.anchorMax = Vector2.one; line.pivot = new Vector2(1, .5f); line.sizeDelta = new Vector2(2, 0);
+                line.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                headText = Ui.Label(s, head.ToUpperInvariant(), 12, Look.Gold, FontStyle.Bold);
+                return s;
+            }
+
+            // your Keeper: a small figure, the name, Lifeform and Role, Style
+            var who = Section("Light Keeper", 290, out _);
+            var whoRow = Ui.HBox(who, 10, new RectOffset(0, 0, 0, 0));
+            DialogPortraits.Head(Medal(whoRow, 70), KeeperArt.Get(save.lifeform, save.role, save.skin), save.lifeform, "#4a3c2b", 65);
+            var names = Ui.VBox(whoRow, 2, new RectOffset(0, 0, 0, 0));
+            Ui.Label(names, string.IsNullOrEmpty(save.heroName) ? "Your " + (save.role ?? "Keeper") : save.heroName, 18, Look.Cream, FontStyle.Bold);
+            Ui.Label(names, $"{save.lifeform} {save.role}", 14, Soft);
+            Ui.Label(names, "Style · " + (string.IsNullOrEmpty(save.style) ? "Serious" : save.style), 14, Soft);
+
+            // Stats: Life, then Defense and the four stats (your main stat edged in gold)
+            var stats = Section("Stats", 262, out statsHead);
+            var lb = Ui.Box(stats, "Life", Ui.Hex("#3a1410")); Ui.Size(lb, 226, 20); Ui.Outline(lb, 1, Ui.Hex("#7a6040"));
+            lifeFill = Ui.Box(lb, "Fill", Ui.Hex("#c0392b")).GetComponent<Image>();
+            var lf = lifeFill.rectTransform; lf.anchorMin = Vector2.zero; lf.anchorMax = Vector2.one; lf.pivot = new Vector2(0, .5f); lf.offsetMin = new Vector2(1, 1); lf.offsetMax = new Vector2(-1, -1);
+            lifeText = Ui.Label(lb, "", 13, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter); Ui.Stretch(lifeText.rectTransform);
+            statChips = Ui.HBox(stats, 5, new RectOffset(0, 0, 2, 0));
+
+            // Actions: the verbs
+            var acts = Section("Actions", 0, out _);
+            var verbs = Ui.HBox(acts, 7, new RectOffset(0, 0, 4, 0));
+            foreach (var v in Data.Verbs)
+            {
+                var vv = v;
+                var (box, content, b) = Ui.Button(verbs, v, Ui.Hex("#2a2118"), Line, () => { Verb = vv; lastInput = Time.unscaledTime; PaintVerbs(); }, new RectOffset(16, 16, 9, 9));
+                Look.Pill(box); Ui.Label(content, v, 17, Ink, FontStyle.Bold); verbButtons.Add((b, v));
+                var tr = box.GetComponent<EventTrigger>(); var ex = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+                ex.callback.AddListener(_ => PaintVerbs()); tr.triggers.Add(ex);   // the chosen verb stays gold after a hover
+            }
+            PaintVerbs();
+
+            // Gear and items: what you wear, your two Item slots, the Return Shard (and Cecil's Charm)
+            var gearSec = Section("Gear and items", 0, out _);
+            gearRow = Ui.HBox(gearSec, 7, new RectOffset(0, 0, 0, 0));
+            slots = gearRow;
+
+            // the Pack: a bag that opens your things, your gear and the Journal (I)
+            var packSec = Section("Pack", 112, out _);
+            var (pbox, pcontent, _) = Ui.Button(packSec, "Pack", Ui.Hex("#2a2016"), Look.Gold, OpenPack, new RectOffset(4, 4, 2, 2));
+            Ui.Size(pbox, 76, 76);
+            var bag = Ui.Raw(pcontent, "Bag", BagTexture()); bag.raycastTarget = false; Ui.Size(bag, 58, 58);
+            packCount = Ui.Label(pbox, "", 12, Look.Cream, FontStyle.Bold, TextAnchor.LowerRight); packCount.raycastTarget = false;
+            packCount.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; Ui.Stretch(packCount.rectTransform, 4, 2, 6, 2);
+            var po = packCount.gameObject.AddComponent<Outline>(); po.effectColor = Color.black;
+        }
+
+        /// <summary>Sizes the screen for the window: the 1536 x 864 design scaled halfway between the window's width and height,
+        /// never wider than the window (so the bar fits) nor so tall a short window has no scene; then the drawing fills the frame.</summary>
+        public void FitToScreen()
+        {
+            if (canvas == null || scaler == null) return;
+            var cam = canvas.worldCamera;
+            float w = cam != null ? cam.pixelWidth : Screen.width, h = cam != null ? cam.pixelHeight : Screen.height;
+            if (w <= 0 || h <= 0) return;
+            float s = Ui.FitScale(w, h);
+            if (Mathf.Abs(canvas.scaleFactor - s) > .0001f) { scaler.scaleFactor = s; canvas.scaleFactor = s; }
+            float sw = w / s - 2 * FrameW, sh = h / s - BarH - 2 * FrameW;
+            // fill the frame like the prototype's "slice", but crop at most a fifth of the height (sky and grass) and a tenth of the
+            // width (the exits sit at the edges): past that (a very wide or tall window) the dimmed painting fills the rest
+            float fw = sw / (W * K), fh = sh / (H * K), cover = Mathf.Max(fw, fh);
+            float f = Mathf.Min(cover, fw * 1.1f, fh * 1.25f);
+            if (art != null && f > 0)
+            {
+                art.localScale = new Vector3(f, f, 1);
+                visHalfW = Mathf.Min(W / 2, sw / 2 / f / K); visHalfH = Mathf.Min(H / 2, sh / 2 / f / K);
+                backdrop.rectTransform.sizeDelta = new Vector2(W * K, H * K) * cover * 1.04f;
+            }
+            if (packWin != null)
+            {   // the Pack window shrinks to fit a small scene
+                float ps = Mathf.Min(1, (sw - 20) / packWin.sizeDelta.x, (sh - 20) / packWin.sizeDelta.y);
+                packWin.localScale = new Vector3(ps, ps, 1);
+            }
         }
 
         void PaintVerbs()
@@ -216,7 +323,7 @@ namespace LightKeeper.Game.Farluck
             var a = Adv;
             if (drawnScene == null || !drawnScene.StartsWith(a.Scene.Id + "|")) heroPos = new Vector2(a.HeroX, a.HeroY);
             drawnScene = a.Scene.Id + "|" + string.Join(",", a.Flags.OrderBy(f => f));
-            paint.texture = Resources.Load<Texture2D>("Farluck/" + PaintingName());
+            paint.texture = Resources.Load<Texture2D>("Farluck/" + PaintingName()); backdrop.texture = paint.texture;
             if (paint.texture == null) Debug.LogWarning("No Farluck painting " + PaintingName() + ". Rebake with tools/make_farluck_data.mjs.");
             where.text = a.Scene.Name;
             chapter.text = a.CaveId != null || a.Scene.Id == "cavemouth" ? "Mission 2 · The Creek Caves" : "Chapter 1 · Farluck Farm";
@@ -263,15 +370,22 @@ namespace LightKeeper.Game.Farluck
             fearText.gameObject.SetActive(inCave);
             if (inCave) fearText.text = $"Fear {Adv.Fear} · {FarluckAdventure.FearState(Adv.Fear)}{(Adv.FearPen > 0 ? $" (-{Adv.FearPen} to your rolls)" : "")}";
             float bright = inCave ? 1 - .05f * Adv.Fear : 1; paint.color = new Color(bright, bright, bright, 1);
+            backdrop.color = dark.gameObject.activeSelf ? Color.black : new Color(.32f * bright, .3f * bright, .28f * bright, 1);   // an unlit chamber stays dark at the sides too
             hero.rectTransform.localScale = new Vector3(faceRight ? 1 : -1, 1, 1);
             if (bubble.gameObject.activeSelf)
-                bubble.anchoredPosition = ToStage(Mathf.Clamp(heroPos.x, 200, 760), Mathf.Max(150, heroPos.y - 118 * sc)) + new Vector2(0, 8);
+            {   // over your Keeper, kept inside the part of the drawing that shows
+                float half = Mathf.Max(bubble.rect.width, 412) / 2 / K + 6;
+                float lo = Mathf.Max(200, W / 2 - visHalfW + half), hi = Mathf.Min(760, W / 2 + visHalfW - half);
+                float bx = lo <= hi ? Mathf.Clamp(heroPos.x, lo, hi) : W / 2;
+                float by = Mathf.Max(Mathf.Max(150, H / 2 - visHalfH + 40 + bubble.rect.height / K), heroPos.y - 118 * sc);
+                bubble.anchoredPosition = ToStage(bx, by) + new Vector2(0, 8);
+            }
         }
 
         void Speak(string html)
         {
             var rich = DialogBox.ToRich(html ?? "");
-            narr.text = rich; bubbleText.text = rich;
+            bubbleText.text = rich;
             bubble.gameObject.SetActive(true);
             bubbleUntil = Time.unscaledTime + Mathf.Max(3.5f, System.Text.RegularExpressions.Regex.Replace(html ?? "", "<[^>]*>", "").Length * .055f);
             PlaceHero();
@@ -298,48 +412,232 @@ namespace LightKeeper.Game.Farluck
             }
         }
 
+        /// <summary>A square item slot (the prototype's gear slots): an icon, a short name under it, a count in the corner.</summary>
+        RectTransform Square(Transform parent, float size, string icon, string name, bool on, Action click = null, int count = 0, string glyph = null)
+        {
+            var (box, content, b) = Ui.Button(parent, "Slot " + name, on ? Ui.Hex("#1d1610") : Ui.Hex("#15100c"), on ? Look.PillEdge : Ui.Hex("#3a2e20"), click ?? (() => { }), new RectOffset(3, 3, 4, 3));
+            Ui.Size(box, size, size);
+            var col = content.GetComponent<HorizontalLayoutGroup>(); if (col != null) col.childAlignment = TextAnchor.MiddleCenter;
+            var stack = Ui.VBox(content, 1, new RectOffset(0, 0, 0, 0), TextAnchor.MiddleCenter);
+            var img = icon != null && on ? ItemArt.Icon(stack, icon, size * .46f) : null;
+            if (img == null) { var g = Ui.Label(stack, glyph ?? "·", Mathf.RoundToInt(size * .3f), on ? Look.Cream : Ui.Hex("#5a4a36"), FontStyle.Bold, TextAnchor.MiddleCenter); g.raycastTarget = false; }
+            var t = Ui.Label(stack, name, size >= 80 ? 12 : 11, on ? Ink : Ui.Hex("#6a5a44"), FontStyle.Normal, TextAnchor.MiddleCenter); t.raycastTarget = false;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap; Ui.Size(t, size - 6);
+            if (count > 1)
+            {
+                var n = Ui.Label(box, "x" + count, 12, Comet, FontStyle.Bold, TextAnchor.UpperRight); n.raycastTarget = false;
+                n.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; Ui.Stretch(n.rectTransform, 2, 2, 5, 3);
+            }
+            if (!b.interactable || click == null) b.transition = Selectable.Transition.None;
+            return box;
+        }
+
         void DrawSlots()
         {
             Ui.Clear(slots);
-            void Slot(string text, Action click, bool on = true, string icon = null)
+            var weapon = save.Armed ? save.weapon : null;
+            Square(slots, 64, weapon, weapon != null ? GearName(weapon) : (Data.RoleWeapon.TryGetValue(save.role ?? "", out var w) ? w : "Weapon"), true, null, 0, "⚔");
+            for (int i = 0; i < 2; i++)
             {
-                var (box, content, b) = Ui.Button(slots, text, on ? Ui.Hex("#241b14") : Ui.Hex("#1a1410"), Line, click ?? (() => { }), new RectOffset(12, 12, 6, 6));
-                Look.Pill(box); if (!on) box.GetComponent<Image>().color = Ui.Hex("#1a1410", .7f);
-                if (icon != null) ItemArt.Icon(content, icon, 22);
-                Ui.Label(content, text, 14, on ? Ink : Soft).horizontalOverflow = HorizontalWrapMode.Overflow;
+                var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; bool has = r != null && !r.Empty;
+                Square(slots, 64, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, null, has ? r.n : 0);
             }
-            Slot((save.Armed ? "" : "⚔ ") + (save.Armed ? WeaponName(save.weapon) : (Data.RoleWeapon.TryGetValue(save.role ?? "", out var w) ? w : "Weapon")), null, true, save.weapon);
-            for (int i = 0; i < 2; i++) { var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; Slot(r != null && !r.Empty ? $"{r.name} x{r.n}" : "Item " + (i + 1), null, r != null && !r.Empty, r != null && !r.Empty ? r.name : null); }
             int shards = Adv.PackCount(FarluckAdventure.Shard);
-            Slot(shards > 0 ? $"Return Shard x{shards}" : "Return Shard", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards > 0, "shard");
-            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Slot("Cecil's Charm", () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); }, true, "charm");
+            Square(slots, 64, "shard", "Return Shard", shards > 0, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards);
+            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Square(slots, 64, "charm", "Cecil's Charm", true, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); });
+            DrawStats();
         }
 
-        static string WeaponName(string id) => id.Length > 0 ? char.ToUpper(id[0]) + id.Substring(1) : id;
+        /// <summary>The bar's Stats: level, Life, Defense (with your armor) and the four stats.</summary>
+        void DrawStats()
+        {
+            var s = Adv.Sheet(ArmorDef());
+            statsHead.text = $"STATS · LEVEL {Adv.FightLevel}";
+            lifeFill.rectTransform.anchorMax = new Vector2(s.Max > 0 ? Mathf.Clamp01(s.Life / (float)s.Max) : 1, 1);
+            lifeText.text = $"Life {s.Life} / {s.Max}";
+            Ui.Clear(statChips);
+            void Chip(string big, string small, bool main)
+            {
+                var c = Ui.VBox(statChips, 0, new RectOffset(0, 0, 3, 3), TextAnchor.MiddleCenter); var ci = c.gameObject.AddComponent<Image>(); ci.color = Ui.Hex("#15100c"); ci.sprite = Ui.Rounded; ci.type = Image.Type.Sliced;
+                Look.Edge(c, main ? Look.GoldHot : Look.PillEdge); Ui.Size(c, 40, 42);
+                Ui.Label(c, big, 15, Look.Cream, FontStyle.Bold, TextAnchor.MiddleCenter); Ui.Label(c, small, 10, Soft, FontStyle.Normal, TextAnchor.MiddleCenter);
+            }
+            Chip(s.Def.ToString(), "Def", false);
+            foreach (var k in new[] { "P", "E", "S", "C" })
+                Chip((s.St[k] >= 0 ? "+" : "") + s.St[k], StatName(k).Substring(0, 3), k == s.Main);
+            int n = Adv.Pack.Where(kv => kv.Key != FarluckAdventure.Shard).Sum(kv => 1);
+            packCount.text = $"{n}/8";
+        }
 
+        string StatName(string k) => Data.StatNames.TryGetValue(k, out var n) && n.Length >= 3 ? n : k switch { "P" => "Power", "E" => "Energy", "S" => "Speed", _ => "Charm" };
+
+        /// <summary>The Defense your armor adds: what the castle worked out when you put it on, else the armor's own bonus.</summary>
+        int ArmorDef() => save.fightGear != null && !string.IsNullOrEmpty(save.fightGear.weapon) ? save.fightGear.def : string.IsNullOrEmpty(save.armor) ? 0 : CastleRules.BonusOf(save.gearBonus, save.armor);
+
+        string GearName(string id)
+        {
+            var g = Castle?.Gear(id);
+            var name = g != null ? g.Name : (id.Length > 0 ? char.ToUpper(id[0]) + id.Substring(1) : id);
+            return $"{name} +{CastleRules.BonusOf(save.gearBonus, id)}";
+        }
+
+        CastleData castleData;
+        CastleData Castle
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (castleJson == null) castleJson = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/Castle/castle.json");
+#endif
+                if (castleData == null && castleJson != null) castleData = CastleData.FromJson(castleJson.text);
+                return castleData;
+            }
+        }
+
+        /// <summary>The Pack (Diablo-style): what you wear and carry beside your Keeper, the bag's 8 spaces, your stats, the Journal.</summary>
         void OpenPack()
         {
             lastInput = Time.unscaledTime;
             if (packWin != null) { Ui.Kill(packWin.gameObject); packWin = null; return; }
-            packWin = Ui.VBox(root, 8, new RectOffset(24, 24, 18, 20)); Look.Frame(packWin); Ui.Pin(packWin, new Vector2(.5f, .5f), Vector2.zero, new Vector2(760, 420)); packWin.pivot = new Vector2(.5f, .5f);
-            Ui.Label(packWin, "Pack", 22, Comet, FontStyle.Bold);
-            var grid = Ui.HBox(packWin, 8, new RectOffset(0, 0, 0, 0));
-            var items = Adv.Pack.Where(kv => kv.Key != FarluckAdventure.Shard).ToList();
-            for (int i = 0; i < 8; i++)
+            packWin = Ui.Box(root, "Pack window"); Look.Frame(packWin, Look.Night); bubble.gameObject.SetActive(false); label.enabled = false;
+            packWin.anchorMin = packWin.anchorMax = packWin.pivot = new Vector2(.5f, .5f); packWin.sizeDelta = new Vector2(1120, 560); packWin.anchoredPosition = new Vector2(0, BarH / 2); FitToScreen();
+            Ui.Outline(packWin, 2, Look.Gold, 6);
+            var title = Ui.Label(packWin, "Pack", 24, Comet, FontStyle.Bold); Ui.Pin(title.rectTransform, new Vector2(0, 1), new Vector2(28, -16), new Vector2(300, 32));
+            var (cb, cc, _) = Ui.Button(packWin, "Close", Ui.Hex("#5a3e26"), Comet, OpenPack, new RectOffset(14, 14, 6, 7)); Look.Pill(cb); Ui.Label(cc, "Close  ✕", 15, Ink, FontStyle.Bold);
+            Ui.Pin(cb, new Vector2(1, 1), new Vector2(-22, -16), new Vector2(110, 34)); cb.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+
+            RectTransform Panel(string name, string head, float x, float w)
             {
-                var cell = Ui.VBox(grid, 2, new RectOffset(6, 6, 6, 6), TextAnchor.MiddleCenter); var ci = cell.gameObject.AddComponent<Image>(); ci.color = Look.Stone; ci.sprite = Ui.Rounded; ci.type = Image.Type.Sliced; Look.Edge(cell, Look.PillEdge); Ui.Size(cell, 82, 82);
-                if (i < items.Count) { ItemArt.Icon(cell, items[i].Key, 36); Ui.Label(cell, items[i].Key, 11, Ink, FontStyle.Normal, TextAnchor.MiddleCenter); if (items[i].Value > 1) Ui.Label(cell, "x" + items[i].Value, 13, Comet, FontStyle.Bold, TextAnchor.MiddleCenter); }
+                var pnl = Ui.Box(packWin, name, Ui.Hex("#15100c")); Ui.Pin(pnl, new Vector2(0, 1), new Vector2(x, -60), new Vector2(w, 476));
+                var pim = pnl.GetComponent<Image>(); pim.sprite = Ui.Rounded; pim.type = Image.Type.Sliced; Look.Edge(pnl, Look.PillEdge);
+                var ph = Ui.Label(pnl, head, 12, Look.Gold, FontStyle.Bold); Ui.Pin(ph.rectTransform, new Vector2(0, 1), new Vector2(16, -10), new Vector2(w - 32, 18));
+                return pnl;
             }
+
+            // left: your Keeper with what you wear and the Item slots around them
+            var left = Panel("Equipped", "EQUIPPED", 24, 340);
+            var glow = Ui.Raw(left, "Glow", Ui.SoftGlow(Ui.Hex("#e8c260"))); glow.color = new Color(1, 1, 1, .18f); glow.raycastTarget = false;
+            Ui.Pin(glow.rectTransform, new Vector2(.5f, 1), new Vector2(0, -40), new Vector2(260, 260));
+            var fig = new GameObject("Keeper", typeof(RectTransform), typeof(Image)).GetComponent<Image>(); fig.transform.SetParent(left, false);
+            fig.sprite = KeeperArt.Get(save.lifeform, save.role, save.skin); fig.preserveAspect = true; fig.raycastTarget = false;
+            Ui.Pin(fig.rectTransform, new Vector2(.5f, 1), new Vector2(0, -44), new Vector2(160, 230));
+            RectTransform At(RectTransform r, float x, float y) { Ui.Pin(r, new Vector2(0, 1), new Vector2(x, y), new Vector2(84, 84)); r.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; return r; }
+            var weapon = save.Armed ? save.weapon : null;
+            At(Square(left, 84, weapon, weapon != null ? GearName(weapon) : "Weapon", weapon != null, null, 0, "⚔"), 14, -60);
+            var armor = string.IsNullOrEmpty(save.armor) ? null : save.armor;
+            At(Square(left, 84, armor, armor != null ? GearName(armor) : "Armor", armor != null, null, 0, "⛨"), 242, -60);
+            for (int i = 0; i < 2; i++)
+            {
+                var r = save.castle.ready.Count > i ? save.castle.ready[i] : null; bool has = r != null && !r.Empty;
+                At(Square(left, 84, has ? r.name : null, has ? r.name : "Item " + (i + 1), has, null, has ? r.n : 0), i == 0 ? 14 : 242, -170);
+            }
+            var who = Ui.VBox(left, 3, new RectOffset(0, 0, 0, 0), TextAnchor.UpperCenter); Ui.Pin(who, new Vector2(0, 1), new Vector2(14, -300), new Vector2(312, 160));
+            Ui.Label(who, string.IsNullOrEmpty(save.heroName) ? "Your " + save.role : save.heroName, 20, Look.Cream, FontStyle.Bold, TextAnchor.UpperCenter);
+            Ui.Label(who, $"{save.lifeform} {save.role}", 15, Soft, FontStyle.Normal, TextAnchor.UpperCenter);
+            Ui.Label(who, "<i>Change what you wear at your chest in the Barracks.</i>", 13, Ui.Hex("#8a7a62"), FontStyle.Normal, TextAnchor.UpperCenter);
+
+            // middle: your stats, one to a row
+            var s = Adv.Sheet(ArmorDef());
+            var mid = Panel("Stats", "STATS", 380, 284);
+            var table = Ui.VBox(mid, 0, new RectOffset(0, 0, 0, 0)); Ui.Pin(table, new Vector2(0, 1), new Vector2(12, -38), new Vector2(260, 430));
+            int rowN = 0;
+            void Row(string name, string value, string note = null, bool gold = false)
+            {
+                var row = Ui.HBox(table, 8, new RectOffset(10, 10, 0, 0), TextAnchor.MiddleLeft); Ui.Size(row, 260, 34);
+                row.gameObject.AddComponent<Image>().color = rowN++ % 2 == 0 ? new Color(1, 1, 1, .045f) : new Color(0, 0, 0, 0);
+                var n = Ui.Label(row, name, 16, gold ? Comet : Ink, gold ? FontStyle.Bold : FontStyle.Normal); Ui.Size(n, 96);
+                var v = Ui.Label(row, value, 17, gold ? Comet : Look.Cream, FontStyle.Bold, TextAnchor.MiddleRight); Ui.Size(v, 56);
+                if (note != null) { var t = Ui.Label(row, note, 12, Soft); Ui.Size(t, 80); }
+            }
+            void Gap() { var g = Ui.Box(table, "Gap"); Ui.Size(g, 260, 10); var ln = Ui.Box(g, "Line", Ui.Hex("#3a2e20")); ln.anchorMin = new Vector2(0, .5f); ln.anchorMax = new Vector2(1, .5f); ln.sizeDelta = new Vector2(-20, 1); rowN = 0; }
+            Row("Level", Adv.FightLevel.ToString());
+            Row("Life", $"{s.Life} / {s.Max}");
+            Row("Defense", s.Def.ToString(), ArmorDef() > 0 ? $"+{ArmorDef()} armor" : null);
+            Gap();
+            foreach (var k in new[] { "P", "E", "S", "C" }) Row(StatName(k), (s.St[k] >= 0 ? "+" : "") + s.St[k], k == s.Main ? "main stat" : null, k == s.Main);
+            Gap();
+            if (!string.IsNullOrEmpty(save.feature)) Row("Feature", "", save.feature);
+            Row("Style", "", string.IsNullOrEmpty(save.style) ? "Serious" : save.style);
+
+            // right: the bag's 8 spaces, then the Journal and cave map
+            var right = Ui.VBox(packWin, 8, new RectOffset(0, 0, 0, 0)); Ui.Pin(right, new Vector2(0, 1), new Vector2(686, -60), new Vector2(410, 476));
+            int used = Adv.Pack.Count(kv => kv.Key != FarluckAdventure.Shard);
+            Ui.Label(right, $"CARRYING · {used}/8", 12, Look.Gold, FontStyle.Bold);
+            var items = Adv.Pack.Where(kv => kv.Key != FarluckAdventure.Shard).ToList();
+            int shards = Adv.PackCount(FarluckAdventure.Shard);
+            for (int rr = 0; rr < 2; rr++)
+            {
+                var line = Ui.HBox(right, 8, new RectOffset(0, 0, 0, 0));
+                for (int c = 0; c < 4; c++)
+                {
+                    int i = rr * 4 + c;
+                    if (i < items.Count) Square(line, 96, items[i].Key, items[i].Key, true, null, items[i].Value);
+                    else Square(line, 96, null, "", false);
+                }
+            }
+            if (shards > 0) Ui.Label(right, $"Return Shard x{shards} · on your belt, in the bar", 13, Soft);
             var seen = FarluckAdventure.Cave.Where(kv => Adv.Flags.Contains("c_" + kv.Key)).ToList();
             if (seen.Count > 0)
             {   // the cave map: chambers you've seen, and the ways you haven't tried yet
                 var unseen = seen.SelectMany(kv => kv.Value.Exits.Values).Where(x => x != "out" && !Adv.Flags.Contains("c_" + x)).Distinct().Count();
-                Ui.Label(packWin, "Cave map: " + string.Join(", ", seen.Select(kv => kv.Value.Name).Distinct()) + (unseen > 0 ? $" (and {unseen} way{(unseen > 1 ? "s" : "")} you haven't tried)" : ""), 14, Ink);
+                Ui.Label(right, "Cave map: " + string.Join(", ", seen.Select(kv => kv.Value.Name).Distinct()) + (unseen > 0 ? $" (and {unseen} way{(unseen > 1 ? "s" : "")} you haven't tried)" : ""), 13, Ink);
             }
-            Ui.Label(packWin, "Journal", 20, Comet, FontStyle.Bold);
-            if (Adv.Journal.Count == 0) Ui.Label(packWin, "Nothing yet.", 15, Soft);
-            foreach (var j in Adv.Journal) Ui.Label(packWin, "• " + j, 15, Ink);
-            var (cb, cc, _) = Ui.Button(packWin, "Close", Ui.Hex("#5a3e26"), Comet, OpenPack, new RectOffset(16, 16, 7, 8)); Look.Pill(cb); Ui.Label(cc, "Close", 15, Ink, FontStyle.Bold);
+            Ui.Label(right, "JOURNAL", 12, Look.Gold, FontStyle.Bold);
+            if (Adv.Journal.Count == 0) Ui.Label(right, "Nothing yet.", 14, Soft);
+            foreach (var j in Adv.Journal.Skip(Math.Max(0, Adv.Journal.Count - 6))) Ui.Label(right, "• " + j, 14, Ink);
+        }
+
+        /// <summary>A round portrait with a gold rim, like the talk box's medallion; draw the face into the returned box.</summary>
+        static RectTransform Medal(Transform parent, float size)
+        {
+            var disc = Ui.Box(parent, "Medal", Look.DeepGold); Ui.Size(disc, size, size);
+            var img = disc.GetComponent<Image>(); img.sprite = DialogBox.Circle(); img.raycastTarget = false;
+            var inner = Ui.Box(disc, "Face", Ui.Hex("#201810")); Ui.Stretch(inner, 2.5f, 2.5f, 2.5f, 2.5f);
+            var ii = inner.GetComponent<Image>(); ii.sprite = DialogBox.Circle();
+            inner.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            var face = Ui.Box(inner, "Head"); Ui.Stretch(face);
+            var rim = Ui.Raw(disc, "Rim", DialogBox.CircleRing().texture); Ui.Stretch(rim.rectTransform);
+            rim.color = new Color(Look.GoldHot.r, Look.GoldHot.g, Look.GoldHot.b, .7f); rim.raycastTarget = false;
+            return face;
+        }
+
+        static Texture2D bagTex;
+
+        /// <summary>The Pack's leather bag, drawn once (a sack with a gold tie and buckle, outlined dark).</summary>
+        static Texture2D BagTexture()
+        {
+            if (bagTex != null) return bagTex;
+            const int N = 128, S = 3;
+            bagTex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            bool Ell(float u, float v, float cx, float cy, float rx, float ry) => (u - cx) * (u - cx) / (rx * rx) + (v - cy) * (v - cy) / (ry * ry) <= 1;
+            bool Body(float u, float v, float g) => (Ell(u, v, .5f, .40f, .37f + g, .32f + g) && v >= .08f - g)
+                || (v >= .58f - g && v <= .80f + g && Mathf.Abs(u - .5f) <= Mathf.Lerp(.24f, .15f, (v - .58f) / .22f) + g)
+                || Ell(u, v, .5f, .83f, .25f + g, .08f + g) || Ell(u, v, .36f, .88f, .07f + g, .06f + g) || Ell(u, v, .64f, .88f, .07f + g, .06f + g);
+            Color leather = Ui.Hex("#8a5a32"), light = Ui.Hex("#b07a48"), line = Ui.Hex("#2a1a0e"), goldC = Ui.Hex("#d8a945");
+            var px = new Color[N * N];
+            for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    Color acc = Color.clear; float hits = 0;
+                    for (int sy = 0; sy < S; sy++)
+                        for (int sx = 0; sx < S; sx++)
+                        {
+                            float u = (x + (sx + .5f) / S) / N, v = (y + (sy + .5f) / S) / N;
+                            Color c;
+                            if (Body(u, v, 0))
+                            {
+                                bool tie = v >= .66f && v <= .72f, buckle = Ell(u, v, .5f, .43f, .065f, .065f) && !Ell(u, v, .5f, .43f, .035f, .035f);
+                                bool seam = Mathf.Abs(v - (.40f - .32f * .55f)) < .008f && Mathf.Abs(u - .5f) < .3f;
+                                c = tie || buckle ? goldC : seam ? line : Color.Lerp(leather, light, Mathf.Clamp01((v - .1f) * .9f - (u - .3f) * .6f));
+                            }
+                            else if (Body(u, v, .035f)) c = line;
+                            else continue;
+                            acc += c; hits++;
+                        }
+                    px[y * N + x] = hits > 0 ? new Color(acc.r / hits, acc.g / hits, acc.b / hits, hits / (S * S)) : Color.clear;
+                }
+            bagTex.SetPixels(px); bagTex.Apply();
+            return bagTex;
         }
 
         // ================================================================ input
@@ -357,9 +655,9 @@ namespace LightKeeper.Game.Farluck
             lastInput = Time.unscaledTime;
             if (Adv.Busy || Adv.Box != null || leaving) return;
             var cam = canvas.worldCamera;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(stage, Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero, cam, out var p)) return;
-            var b = Adv.Scene.Bounds;
-            float x = Mathf.Clamp((p.x + stage.rect.width * stage.pivot.x) / K, b[0], b[2]), y = Mathf.Clamp((-p.y + stage.rect.height * (1 - stage.pivot.y)) / K, b[1], b[3]);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(art, Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero, cam, out var p)) return;
+            var b = Adv.Scene.Bounds;   // the art layer's own units are the stage's: story coordinates times K, from its top-left
+            float x = Mathf.Clamp((p.x + art.rect.width * art.pivot.x) / K, b[0], b[2]), y = Mathf.Clamp((-p.y + art.rect.height * (1 - art.pivot.y)) / K, b[1], b[3]);
             WalkTo(new Vector2(x, y), () => { Adv.HeroX = x; Adv.HeroY = y; });
         }
 
@@ -383,6 +681,9 @@ namespace LightKeeper.Game.Farluck
         void Update()
         {
             if (Adv == null) return;
+            FitToScreen();
+            var kb0 = Keyboard.current;   // I opens and closes the Pack, Esc closes it
+            if (kb0 != null && (kb0.iKey.wasPressedThisFrame || (packWin != null && kb0.escapeKey.wasPressedThisFrame))) OpenPack();
             if (walking)
             {
                 var d = walkTarget - heroPos; float step = 260 * Time.deltaTime;

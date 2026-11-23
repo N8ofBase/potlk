@@ -29,6 +29,8 @@ namespace LightKeeper.Core.Farluck
         public Dictionary<string, string> RoleWeapon = new Dictionary<string, string>(), RoleFrame = new Dictionary<string, string>(), StatNames = new Dictionary<string, string>();
         /// <summary>The adventure's own stat tables (ROLE_ST, LF_ST): a check is D20 + the Role's and Lifeform's stat.</summary>
         public Dictionary<string, Dictionary<string, int>> RoleStats = new Dictionary<string, Dictionary<string, int>>(), LifeformStats = new Dictionary<string, Dictionary<string, int>>();
+        /// <summary>Each Role's main stat (ROLE_ST main: P, E, S or C).</summary>
+        public Dictionary<string, string> RoleMain = new Dictionary<string, string>();
         public SceneInfo Scene(string id) => Scenes.FirstOrDefault(s => s.Id == id);
 
         static Dictionary<string, object> D(object o) => (Dictionary<string, object>)o;
@@ -60,7 +62,8 @@ namespace LightKeeper.Core.Farluck
             foreach (var kv in D(root["roleWeapon"])) d.RoleWeapon[kv.Key] = (string)kv.Value;
             foreach (var kv in D(root["roleFrame"])) d.RoleFrame[kv.Key] = (string)kv.Value;
             if (root.TryGetValue("statNames", out var sn)) foreach (var kv in D(sn)) d.StatNames[kv.Key] = (string)kv.Value;
-            d.RoleStats = Stats(root, "roleStats"); d.LifeformStats = Stats(root, "lifeformStats");
+            d.RoleStats = Stats(root, "roleStats");
+            if (root.TryGetValue("roleStats", out var rso)) foreach (var kv in D(rso)) if (D(kv.Value).TryGetValue("main", out var mo) && mo is string ms) d.RoleMain[kv.Key] = ms; d.LifeformStats = Stats(root, "lifeformStats");
             return d;
         }
     }
@@ -213,6 +216,23 @@ namespace LightKeeper.Core.Farluck
 
         /// <summary>The spots you can click right now (the red thread goes once you take it; the kitchen door comes with Cecil's ankle).</summary>
         public IEnumerable<HotInfo> Visible => Scene.Hot.Where(h => (h.HideIf == null || !Flags.Contains(h.HideIf)) && h.Needs.All(Flags.Contains));
+
+        /// <summary>What the bar shows (the prototype's heroStats): Life, Defense (plus the armor you wear), each stat, and the main one.</summary>
+        public sealed class HeroSheet { public int Life, Max, Def; public string Main; public readonly Dictionary<string, int> St = new Dictionary<string, int>(); }
+
+        /// <summary>heroStats(): the adventure's own Role and Lifeform tables; armorDef is the Defense your armor adds.</summary>
+        public HeroSheet Sheet(int armorDef = 0)
+        {
+            if (!Data.RoleStats.TryGetValue(Role ?? "", out var R)) Data.RoleStats.TryGetValue("Maverick", out R);
+            R = R ?? new Dictionary<string, int>();
+            if (!Data.LifeformStats.TryGetValue(Lifeform ?? "", out var F)) F = new Dictionary<string, int>();
+            int Get(Dictionary<string, int> d, string k) => d.TryGetValue(k, out var v) ? v : 0;
+            var s = new HeroSheet { Max = Get(R, "life"), Def = 10 + Get(R, "def") + Get(F, "def") + armorDef };
+            s.Life = s.Max;
+            foreach (var k in new[] { "P", "E", "S", "C" }) s.St[k] = Get(R, k) + Get(F, k);
+            s.Main = Data.RoleMain.TryGetValue(Role ?? "", out var m) ? m : s.St.OrderByDescending(kv => kv.Value).First().Key;
+            return s;
+        }
 
         /// <summary>check(k, dc): D20 + your stat against a number.</summary>
         (bool pass, string text) Check(string k, int dc)
