@@ -52,6 +52,15 @@ namespace LightKeeper.EditorTools
             ToMyTurn();
             f.Press("move"); battle.SnapFigures(); battle.DrawRollsNow(); battle.Hud.ClearTrays();
             Shot(cam, battle, Path.Combine(dir, "battle-move.png"));
+            // the same screen in odd window shapes: the field, frame and bar should all fit
+            foreach (var (name, w, h) in new[] { ("battle-short-wide", 1864, 540), ("battle-tall", 1000, 1000) })
+            {
+                var keep = rt; rt = new RenderTexture(w, h, 24) { antiAliasing = 8 }; cam.targetTexture = rt;
+                battle.FitCamera(); battle.SnapFigures(); battle.Hud.ClearTrays();
+                Shot(cam, battle, Path.Combine(dir, name + ".png"));
+                cam.targetTexture = keep; rt.Release(); UnityEngine.Object.DestroyImmediate(rt); rt = keep;
+                battle.FitCamera(); battle.SnapFigures();
+            }
 
             // Walk toward the rivals, then pick something that has a target.
             var hexes = f.Targets().Hexes;
@@ -96,7 +105,7 @@ namespace LightKeeper.EditorTools
 
         static void Shot(Camera cam, SparringBattle battle, string path)
         {
-            int w = W, h = H;
+            int w = rt.width, h = rt.height;
             battle.Refresh();
             Canvas.ForceUpdateCanvases();
             battle.Refresh();

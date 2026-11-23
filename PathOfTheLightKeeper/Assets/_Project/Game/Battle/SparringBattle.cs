@@ -514,6 +514,7 @@ namespace LightKeeper.Game.Battle
         public void FitCamera()
         {
             if (cam == null || Hud == null) return;
+            Hud.FitTo(cam.pixelWidth, cam.pixelHeight);
             float W = cam.pixelWidth, H = cam.pixelHeight, bar = Hud.BarPixels, fr = Hud.FramePixels;
             float regionW = W - 2 * fr, regionH = H - bar - 2 * fr;
             if (regionW <= 0 || regionH <= 0) return;

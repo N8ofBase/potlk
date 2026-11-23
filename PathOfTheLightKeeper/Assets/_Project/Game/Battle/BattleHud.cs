@@ -40,8 +40,8 @@ namespace LightKeeper.Game.Battle
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Canvas = gameObject.AddComponent<Canvas>();
             Canvas.renderMode = RenderMode.ScreenSpaceCamera; Canvas.worldCamera = cam; Canvas.planeDistance = 1; Canvas.sortingOrder = 30000;
-            var scaler = gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(RefW, RefH); scaler.matchWidthOrHeight = .5f;
+            scaler = gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;   // FitTo sizes it from the window every frame
             gameObject.AddComponent<GraphicRaycaster>();
             if (FindAnyObjectByType<EventSystem>() == null)
             {
@@ -273,6 +273,18 @@ namespace LightKeeper.Game.Battle
             tip.anchoredPosition = p;
         }
         public void HideTip() { if (tip != null) tip.gameObject.SetActive(false); }
+
+        CanvasScaler scaler;
+
+        /// <summary>Sizes the screen for a window w x h pixels: the 1536 x 864 design scaled halfway between the window's
+        /// width and height (as before), but never wider than the window, so the bar's buttons stay on screen in a tall or
+        /// narrow window, and never so tall that a short window has no room left for the field.</summary>
+        public void FitTo(float w, float h)
+        {
+            if (Canvas == null || scaler == null || w <= 0 || h <= 0) return;
+            float s = Mathf.Min(Mathf.Sqrt(w / RefW * (h / RefH)), w / RefW, h / (RefH * .62f));
+            if (Mathf.Abs(Canvas.scaleFactor - s) > .0001f) { scaler.scaleFactor = s; Canvas.scaleFactor = s; }
+        }
 
         /// <summary>The bar height in screen pixels (so the camera can keep the field above it).</summary>
         public float BarPixels => BarH * (Canvas != null ? Canvas.scaleFactor : 1);
