@@ -328,10 +328,9 @@ namespace LightKeeper.Core.Battle
                 string line = $"{sp.Label} → {tgt.Name}: rolled {r}{(m.Parts.Count > 0 ? " " + string.Join(" ", m.Parts) : "")} = {total} vs Defense {m.Def}{(m.DefParts.Count > 0 ? " (" + string.Join(", ", m.DefParts) + ")" : "")}";
                 tgt.Fx.Exposed = false;
                 if (r == 1 && !sp.Sure)
-                {   // a natural 1: the Calamity, and the roller's turn is over (N8, Nov 24, from I Crit You Not; rivals too)
-                    res.Lines.Add(line + " · natural 1, miss"); if (!att.Boss) res.Lines.Add(Calamity(att));   // bosses roll no Calamities or Enhancements
-                    if (Current == att && att.Alive) { att.Actions = 0; att.FreeMove = false; res.Lines.Add($"{att.Name}'s turn is over."); }
-                    break;
+                {   // a natural 1: a miss and the Calamity (bosses roll no Calamities or Enhancements)
+                    res.Lines.Add(line + " · natural 1, miss"); if (!att.Boss) res.Lines.Add(Calamity(att));
+                    continue;
                 }
                 if (!hit) { res.Lines.Add(line + " · miss"); continue; }
                 res.Hit = true;

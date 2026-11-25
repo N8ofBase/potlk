@@ -696,8 +696,7 @@ async function strike(att, tgt, sp) {
     G.beams = [{ a: pos(att), b: pos(tgt), team: att.team }];
     let line = `${sp.label} → ${tgt.name}: rolled <b>${r}</b>${m.parts.length ? ' ' + m.parts.join(' ') : ''} = ${total} vs Defense ${m.def}${m.dp.length ? ' (' + m.dp.join(', ') + ')' : ''}`;
     if (tgt.fx.exposed) tgt.fx.exposed = 0;
-    if (r === 1 && !sp.sure) { res.lines.push(line + ' · <b>natural 1, miss</b>'); floatOn(tgt, 'miss', 'miss'); if (!att.boss) res.lines.push(calamity(att));   /* bosses roll no Calamities or Enhancements (N8, Nov 24) */
-      if (cur() === att && att.alive) { att.actions = 0; att.freeMove = false; res.lines.push(`${att.name}'s turn is over.`); } break; }
+    if (r === 1 && !sp.sure) { res.lines.push(line + ' · <b>natural 1, miss</b>'); floatOn(tgt, 'miss', 'miss'); if (!att.boss) res.lines.push(calamity(att));   /* bosses roll no Calamities or Enhancements (N8, Nov 24) */ continue; }
     if (!hit) { res.lines.push(line + ' · <b>miss</b>'); floatOn(tgt, 'miss', 'miss'); continue; }
     res.hit = true;
     if (!sp.dice) { res.lines.push(line + ` · <b>${crit ? 'CRIT' : 'it works'}</b>`); if (crit && !att.boss) res.lines.push(enhancement(att)); continue; }

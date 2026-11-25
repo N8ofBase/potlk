@@ -2,7 +2,7 @@
 
 Every battle on Talus uses these. A **natural 1** on an attack or ability roll brings a **Calamity**, and a **natural 20** brings an **Enhancement**. Either way you roll a D12 and read the line below.
 
-A natural 1 also ends that Keeper's turn, and a natural 20 also deals maximum damage, for your Keepers and rivals alike. Bosses (Rotfang) roll no Calamities or Enhancements.
+A natural 20 also deals maximum damage, for your Keepers and rivals alike. Bosses (Rotfang) roll no Calamities or Enhancements.
 
 ## How to edit
 

@@ -28,7 +28,7 @@ const readTables = page => Object.fromEntries(KINDS.map(([fn]) => [fn, table(pag
 function exportDoc(t) {
   const out = ['# Calamities and Enhancements', '',
     'Every battle on Talus uses these. A **natural 1** on an attack or ability roll brings a **Calamity**, and a **natural 20** brings an **Enhancement**. Either way you roll a D12 and read the line below.', '',
-    'A natural 1 also ends that Keeper\'s turn, and a natural 20 also deals maximum damage, for your Keepers and rivals alike. Bosses (Rotfang) roll no Calamities or Enhancements.', '',
+    'A natural 20 also deals maximum damage, for your Keepers and rivals alike. Bosses (Rotfang) roll no Calamities or Enhancements.', '',
     '## How to edit', '',
     '- Change a name (after the number in a `###` line) or its words (the line under it). Keep the number.',
     '- The words follow the Keeper\'s name in the Chronicle, so start them in lowercase: "Mira **loses an action on the next turn**." They also go on the scroll that opens on screen.',

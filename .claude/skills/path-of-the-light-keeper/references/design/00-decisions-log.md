@@ -48,5 +48,5 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 
 ## Nov 24, 2026: Calamities and Enhancements from I Crit You Not
 - The D12 tables blend in the app's effects (Weapon Broken, a random ability cooldown, stat changes, Life loss and Max Life), scaled to Talus Life. The words live in `docs/calamities.md`.
-- A natural 1 also ends the roller's turn, and a natural 20 also deals maximum damage, for your Keepers and rivals alike. Bosses (Rotfang) roll no Calamities or Enhancements.
+- A natural 20 also deals maximum damage, for your Keepers and rivals alike. (A natural 1 ending the turn was tried the same day and dropped: a natural 1 is a miss and its Calamity.) Bosses (Rotfang) roll no Calamities or Enhancements.
 - The roll happens on a scroll like the app's: the whole table, the D12 at the foot (click it for your own Keeper), the rolled row lit in your Role color.

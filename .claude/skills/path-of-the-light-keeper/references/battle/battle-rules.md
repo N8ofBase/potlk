@@ -76,9 +76,9 @@ Farluck's "Battle at the seed shed" reuses this map: 1 Keeper vs Plague gremlins
 - The level 1 and 3 Combos are in the `COMBOS` list in hex-3v3.html. All 45 Combos: design/05-combos.md.
 
 ## Natural 1 and natural 20 (N8, Nov 24, from the I Crit You Not app; your Keepers and rivals alike)
-- A natural 1 on an attack or ability roll misses, brings a Calamity, and ends that Keeper's turn (no actions or free Move left).
+- A natural 1 on an attack or ability roll misses and brings a Calamity; the turn goes on (ending the turn was tried and dropped, N8, Nov 24).
 - A natural 20 brings an Enhancement and maximum damage: the crit's first set of dice show their highest faces, and the crit's extra dice still roll. Abilities that crit on 18 or 19 double their dice as before.
-- Bosses (Rotfang, `u.boss`) roll no Calamities or Enhancements; the natural 1 and natural 20 rules still apply to them.
+- Bosses (Rotfang, `u.boss`) roll no Calamities or Enhancements; the natural 20 rule still applies to them.
 
 ## Calamities (d12 on a natural 1)
 The tables blend the I Crit You Not app's effects into the D12 (Weapon Broken, a random cooldown, stats, Life), at about a third of its 100-Life numbers. The names and words to edit are in `docs/calamities.md` at the repo root.
