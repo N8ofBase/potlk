@@ -75,11 +75,17 @@ Farluck's "Battle at the seed shed" reuses this map: 1 Keeper vs Plague gremlins
 - Combo dice add no stat. The hit roll uses the leader's main stat +2 for teamwork.
 - The level 1 and 3 Combos are in the `COMBOS` list in hex-3v3.html. All 45 Combos: design/05-combos.md.
 
+## Natural 1 and natural 20 (N8, Nov 24, from the I Crit You Not app; your Keepers and rivals alike)
+- A natural 1 on an attack or ability roll misses, brings a Calamity, and ends that Keeper's turn (no actions or free Move left).
+- A natural 20 brings an Enhancement and maximum damage: the crit's first set of dice show their highest faces, and the crit's extra dice still roll. Abilities that crit on 18 or 19 double their dice as before.
+- Bosses (Rotfang, `u.boss`) roll no Calamities or Enhancements; the natural 1 and natural 20 rules still apply to them.
+
 ## Calamities (d12 on a natural 1)
-1 Die Curse: next d20 counts any 2 to 9 as a 1 · 2 Butterfingers: -3 on next attack · 3 Twisted Ankle: Move -2 for the bout · 4 Shaken: -2 Charm for the bout · 5 Winded: lose an action next turn · 6 Off Balance: knocked down, next attack on them +2 · 7 Tangled Gear: abilities rest 2 more rounds · 8 Wild Swing: nothing else · 9 Rattled: -1 to hit for 2 rounds · 10 Dropped Guard: -1 Defense for 2 rounds · 11 Slow Start: -3 Speed next round · 12 Stumble: rest of this turn lost.
+The tables blend the I Crit You Not app's effects into the D12 (Weapon Broken, a random cooldown, stats, Life), at about a third of its 100-Life numbers. The names and words to edit are in `docs/calamities.md` at the repo root.
+1 Die Curse: the next D20 counts any 2 to 9 as a 1 · 2 Weapon Broken: weapon damage -2 for the rest of the bout · 3 Twisted Ankle: Move -2 for the rest of the bout · 4 Tangled Gear: one ability, picked at random, rests 2 more rounds · 5 Winded: loses an action on the next turn · 6 Off Balance: falls down: the next attack on them is +2 · 7 Shaken: main stat -1 for the bout, and -1 Life · 8 Butterfingers: -3 on the next attack roll · 9 Deep Cut: loses 3 Life · 10 Dropped Guard: Defense -1 for the rest of the bout · 11 Heavy Legs: Speed -1 for the rest of the bout · 12 Rock Bottom: loses 3 Life, and every stat -1 for the bout
 
 ## Enhancements (d12 on a crit)
-1 Second Wind: heal 1d6+E · 2 Fleet Foot: Move +2 for the bout · 3 Keen Edge: +1 damage die for the bout · 4 Steady Heart: +2 Charm · 5 Stone Skin: Defense +1 · 6 Clear Mind: abilities ready · 7 Rally: +1 to hit for the bout · 8 Far Sight: ranges +2 · 9 Lucky Star: one free reroll of a 1 · 10 Light Step: rough ground costs 1 · 11 Second Breath: +1 action this turn · 12 Die Blessing: next d20 counts 11 to 19 as a 20.
+1 Second Wind: heals 1d6+E · 2 Fleet Foot: Move +2 for the bout · 3 Keen Edge: +1 damage die for the bout · 4 Hardy: +2 Max Life, and heals 2 · 5 Stone Skin: Defense +1 for the bout · 6 Clear Mind: both abilities are ready · 7 Rally: +1 to hit for the bout · 8 Far Sight: ranges +2 for the bout · 9 Surge: main stat +1 for the bout, and heals 3 · 10 Inspired: every stat +1 for the bout · 11 Second Breath: +1 action this turn · 12 Die Blessing: the next D20 counts 11 to 19 as a 20
 
 ## How the Computer takes its turn (`aiTurn` in hex-3v3.html)
 The CPU picks one step at a time, up to 8 steps per turn.

@@ -104,7 +104,7 @@ namespace LightKeeper.Core.Battle
                 var u = B.BuildUnit(Gremlin(), "B", i, starts[i]); MakeGremlin(u);
                 if (Kind == "rotfang" && i == 0)
                 {   // tuned Nov 18: +2 to hit; Nov 19: 22 Life, now that starting gear is +1 (tools/sim_farluck_fights.mjs)
-                    Boss = u; u.Life = u.Max = 22; u.Def = 12; u.St = new StatBlock { P = 2, E = 0, S = 0, C = 0 };
+                    Boss = u; u.Boss = true; u.Life = u.Max = 22; u.Def = 12; u.St = new StatBlock { P = 2, E = 0, S = 0, C = 0 };
                     u.Weapon = "Rotting Bite"; u.WeaponDice = new List<DiceSpec> { new DiceSpec(2, 6) }; u.RoleDamage = -2; u.Name = "Rotfang";
                 }
                 else if (Kind == "cloaks")

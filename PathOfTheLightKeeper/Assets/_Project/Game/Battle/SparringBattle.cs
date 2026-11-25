@@ -451,13 +451,15 @@ namespace LightKeeper.Game.Battle
                 float d = 1;
                 if (fresh) { placedTrays.Clear(); tray = Hud.NewTray(TraySpot(who, roll.Target, out d), true); trayRoller = who; }
                 else d = faceLeft[who] ? -1 : 1;
-                AddFaces(tray, roll, d);
-                yield return Wait(.8f + .12f);
+                bool onScroll = roll.Label == "Calamity" || roll.Label == "Enhancement";
+                if (!onScroll) { AddFaces(tray, roll, d); yield return Wait(.8f + .12f); }
                 if ((roll.Label == "Calamity" || roll.Label == "Enhancement") && roll.Faces.Count > 0)
-                {   // the D12 has landed: its scroll unrolls over the field (names and words from docs/calamities.md)
+                {   // the D12 rolls on the scroll, like the I Crit You Not app: the whole table, the rows flicker, the rolled one lights up
                     bool cal = roll.Label == "Calamity"; int n = roll.Faces[0].Item2;
-                    Hud.ShowScroll(cal, n, cal ? RulesData.CalamityName(n) : RulesData.EnhancementName(n), who.Name, cal ? RulesData.CalamityText(n) : RulesData.EnhancementText(n), 1.7f * PaceK);
-                    yield return Wait(2.4f);
+                    var rows = Enumerable.Range(1, 12).Select(k => cal ? (RulesData.CalamityName(k), RulesData.CalamityText(k)) : (RulesData.EnhancementName(k), RulesData.EnhancementText(k))).ToList();
+                    bool teamA = who.Team == "A", mine = teamA && !watch;
+                    if (Application.isPlaying) yield return Hud.ScrollRoll(cal, n, who.Name, rows, teamA, mine, RoleLook.Frame(who.Role), PaceK);
+                    else Hud.ShowScrollStill(cal, n, who.Name, rows, teamA, RoleLook.Frame(who.Role), true);
                 }
             }
         }

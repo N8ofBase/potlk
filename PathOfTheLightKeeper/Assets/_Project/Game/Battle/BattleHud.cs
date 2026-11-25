@@ -313,72 +313,155 @@ namespace LightKeeper.Game.Battle
         public void HideSpeaker() { if (speaker != null) speaker.gameObject.SetActive(false); }
 
         // ---------------------------------------------------------------- the Calamity and Enhancement scroll
-        RectTransform scroll, scrollBody; LayoutElement scrollBodySize; Text scrollKind, scrollName, scrollWords; Coroutine scrollRun;
+        // Like the I Crit You Not app's scroll (scrollPick): the whole table on parchment between two rods, a D12 at the foot
+        // (your Keeper clicks it to roll; the computer rolls by itself), the rows flicker while it tumbles, the rolled row
+        // lights up in the roller's Role color, then a reveal says what happened, and it rolls back up.
+        RectTransform scroll, scrollBody, scrollRows, scrollReveal; LayoutElement scrollBodySize;
+        Text scrollKind, scrollTitle, scrollHint, scrollDieNum, revealKind, revealName, revealWords; RawImage scrollDie; Button scrollDieBtn;
+        readonly List<Image> scrollRowFills = new List<Image>(); readonly List<Text> scrollRowTexts = new List<Text>();
+        bool scrollClicked;
         public bool ScrollOpen => scroll != null && scroll.gameObject.activeSelf;
+        static readonly Color RowA = new Color(.59f, .39f, .16f, .11f), RowB = new Color(0, 0, 0, 0);
 
-        /// <summary>A scroll unrolls over the field with a Calamity (red) or an Enhancement (gold): its D12 number, name, and
-        /// what it does to whom; it rolls back up after holdSecs (0 = stays, for screenshots).</summary>
-        public void ShowScroll(bool calamity, int n, string name, string who, string words, float holdSecs)
+        void BuildScroll()
         {
-            if (scroll == null)
-            {
-                scroll = Box(root, "Scroll", null);
-                scroll.anchorMin = scroll.anchorMax = scroll.pivot = new Vector2(.5f, 1); scroll.anchoredPosition = new Vector2(0, -90);
-                var col = scroll.gameObject.AddComponent<VerticalLayoutGroup>(); col.childAlignment = TextAnchor.UpperCenter; col.spacing = -4;
-                col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = false; col.childForceExpandHeight = false;
-                Fit(scroll);
-                RectTransform Rod()
-                {   // a wooden roller with gold knobs at both ends
-                    var rod = Box(scroll, "Rod", null); var le = rod.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = 470; le.preferredHeight = 20;
-                    var wood = Box(rod, "Wood", RoleLook.Hex("#7a5232")); wood.anchorMin = new Vector2(0, .5f); wood.anchorMax = new Vector2(1, .5f); wood.sizeDelta = new Vector2(-24, 16);
-                    var shine = Box(wood, "Shine", RoleLook.Hex("#9c6c42")); shine.anchorMin = new Vector2(0, .55f); shine.anchorMax = new Vector2(1, .85f); shine.offsetMin = shine.offsetMax = Vector2.zero;
-                    foreach (var x in new[] { 0f, 1f })
-                    {
-                        var knob = Box(rod, "Knob", RoleLook.Gold2); knob.anchorMin = knob.anchorMax = new Vector2(x, .5f); knob.sizeDelta = new Vector2(22, 22);
-                        knob.GetComponent<Image>().sprite = LightKeeper.Game.Dialog.DialogBox.Circle();
-                    }
-                    return rod;
+            scroll = Box(root, "Scroll", null);
+            scroll.anchorMin = scroll.anchorMax = scroll.pivot = new Vector2(.5f, 1); scroll.anchoredPosition = new Vector2(0, -70);
+            var col = scroll.gameObject.AddComponent<VerticalLayoutGroup>(); col.childAlignment = TextAnchor.UpperCenter; col.spacing = -4;
+            col.childControlWidth = col.childControlHeight = true; col.childForceExpandWidth = false; col.childForceExpandHeight = false;
+            Fit(scroll);
+            void Rod()
+            {   // a wooden roller with gold knobs at both ends
+                var rod = Box(scroll, "Rod", null); var le = rod.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = 700; le.preferredHeight = 22;
+                var wood = Box(rod, "Wood", RoleLook.Hex("#7a5232")); wood.anchorMin = new Vector2(0, .5f); wood.anchorMax = new Vector2(1, .5f); wood.sizeDelta = new Vector2(-26, 18);
+                var shine = Box(wood, "Shine", RoleLook.Hex("#9c6c42")); shine.anchorMin = new Vector2(0, .55f); shine.anchorMax = new Vector2(1, .85f); shine.offsetMin = shine.offsetMax = Vector2.zero;
+                foreach (var x in new[] { 0f, 1f })
+                {
+                    var knob = Box(rod, "Knob", RoleLook.Gold2); knob.anchorMin = knob.anchorMax = new Vector2(x, .5f); knob.sizeDelta = new Vector2(24, 24);
+                    knob.GetComponent<Image>().sprite = LightKeeper.Game.Dialog.DialogBox.Circle();
                 }
-                Rod();
-                scrollBody = Box(scroll, "Paper", Paper); scrollBody.gameObject.AddComponent<RectMask2D>();
-                scrollBodySize = scrollBody.gameObject.AddComponent<LayoutElement>(); scrollBodySize.preferredWidth = 430;
-                var edgeL = Box(scrollBody, "Edge", RoleLook.Hex("#d9c39a")); edgeL.anchorMin = Vector2.zero; edgeL.anchorMax = new Vector2(0, 1); edgeL.pivot = new Vector2(0, .5f); edgeL.sizeDelta = new Vector2(5, 0);
-                var edgeR = Box(scrollBody, "Edge", RoleLook.Hex("#d9c39a")); edgeR.anchorMin = new Vector2(1, 0); edgeR.anchorMax = Vector2.one; edgeR.pivot = new Vector2(1, .5f); edgeR.sizeDelta = new Vector2(5, 0);
-                var v = VBox(scrollBody, 4, new RectOffset(26, 26, 16, 18)); v.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
-                v.anchorMin = new Vector2(0, 1); v.anchorMax = Vector2.one; v.pivot = new Vector2(.5f, 1); v.anchoredPosition = Vector2.zero; v.sizeDelta = Vector2.zero;
-                var vf = v.gameObject.AddComponent<ContentSizeFitter>(); vf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;   // the words set how tall the open paper is
-                scrollKind = Label(v, "", 13, Ink, FontStyle.Bold); scrollKind.alignment = TextAnchor.MiddleCenter;
-                scrollName = Label(v, "", 28, Ink, FontStyle.Bold); scrollName.alignment = TextAnchor.MiddleCenter;
-                scrollWords = Label(v, "", 17, Ink); scrollWords.alignment = TextAnchor.MiddleCenter; scrollWords.supportRichText = true; Wrap(scrollWords, 378);
-                Rod();
-                foreach (var g in scroll.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
             }
-            var ink = calamity ? RoleLook.Hex("#8a2e16") : RoleLook.Hex("#7a560f");
-            scrollKind.text = (calamity ? "CALAMITY " : "ENHANCEMENT ") + n; scrollKind.color = ink;
-            scrollName.text = name; scrollName.color = ink;
-            scrollWords.text = $"<b>{who}</b> {words}.";
+            Rod();
+            scrollBody = Box(scroll, "Paper", Paper); scrollBody.gameObject.AddComponent<RectMask2D>();
+            scrollBodySize = scrollBody.gameObject.AddComponent<LayoutElement>(); scrollBodySize.preferredWidth = 660;
+            foreach (var x in new[] { 0f, 1f })
+            {   // the paper's darker edges
+                var e = Box(scrollBody, "Edge", RoleLook.Hex("#d9c39a")); e.anchorMin = new Vector2(x, 0); e.anchorMax = new Vector2(x, 1); e.pivot = new Vector2(x, .5f); e.sizeDelta = new Vector2(6, 0);
+            }
+            var v = VBox(scrollBody, 6, new RectOffset(24, 24, 12, 12)); v.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+            v.anchorMin = new Vector2(0, 1); v.anchorMax = Vector2.one; v.pivot = new Vector2(.5f, 1); v.anchoredPosition = Vector2.zero; v.sizeDelta = Vector2.zero;
+            var vf = v.gameObject.AddComponent<ContentSizeFitter>(); vf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;   // the table sets how tall the open paper is
+            scrollKind = Label(v, "", 13, Ink, FontStyle.Bold); scrollKind.alignment = TextAnchor.MiddleCenter;
+            scrollTitle = Label(v, "", 26, Ink, FontStyle.Bold); scrollTitle.alignment = TextAnchor.MiddleCenter;
+            // the table: 12 rows in two columns (1 to 6, then 7 to 12)
+            scrollRows = HBox(v, 10, new RectOffset(0, 0, 0, 0));
+            for (int c = 0; c < 2; c++)
+            {
+                var column = VBox(scrollRows, 2, new RectOffset(0, 0, 0, 0));
+                for (int r = 0; r < 6; r++)
+                {
+                    var row = HBox(column, 8, new RectOffset(8, 8, 4, 4)); row.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
+                    var fill = row.gameObject.AddComponent<Image>(); fill.sprite = Ui.Rounded; fill.type = Image.Type.Sliced; scrollRowFills.Add(fill);
+                    var num = Label(row, (c * 6 + r + 1).ToString(), 15, RoleLook.Hex("#7a2a14"), FontStyle.Bold); num.alignment = TextAnchor.UpperRight; Ui.Size(num, 22);
+                    var t = Label(row, "", 14, Ink); t.supportRichText = true; Wrap(t, 252); scrollRowTexts.Add(t);
+                }
+            }
+            // the foot: the D12 and what to do
+            var foot = HBox(v, 12, new RectOffset(0, 0, 2, 0)); foot.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.MiddleCenter;
+            var dieBox = Box(foot, "D12", null); var dle = dieBox.gameObject.AddComponent<LayoutElement>(); dle.preferredWidth = dle.preferredHeight = 58;
+            scrollDie = new GameObject("Die", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>(); scrollDie.transform.SetParent(dieBox, false); Stretch(scrollDie.rectTransform, 0, 0, 0, 0);
+            scrollDieNum = Label(dieBox, "", 22, Color.white, FontStyle.Bold); scrollDieNum.alignment = TextAnchor.MiddleCenter;
+            Kill(scrollDieNum.GetComponent<LayoutElement>()); Stretch((RectTransform)scrollDieNum.transform, 0, 4, 0, 0); scrollDieNum.raycastTarget = false;
+            scrollDieBtn = dieBox.gameObject.AddComponent<Button>(); scrollDieBtn.targetGraphic = scrollDie; scrollDieBtn.onClick.AddListener(() => scrollClicked = true);
+            scrollHint = Label(foot, "", 15, Ink, FontStyle.Bold);
+            // the reveal over the paper once it's rolled
+            scrollReveal = Panel(scrollBody, "Reveal", RoleLook.Hex("#fbf3df"), RoleLook.Gold2);
+            scrollReveal.anchorMin = scrollReveal.anchorMax = scrollReveal.pivot = new Vector2(.5f, .5f);
+            var rv = VBox(scrollReveal, 4, new RectOffset(26, 26, 14, 16)); rv.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter; Fit(scrollReveal);
+            scrollReveal.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            revealKind = Label(rv, "", 14, Ink, FontStyle.Bold); revealKind.alignment = TextAnchor.MiddleCenter;
+            revealName = Label(rv, "", 30, Ink, FontStyle.Bold); revealName.alignment = TextAnchor.MiddleCenter;
+            revealWords = Label(rv, "", 17, Ink); revealWords.alignment = TextAnchor.MiddleCenter; revealWords.supportRichText = true; Wrap(revealWords, 420);
+            Rod();
+            foreach (var g in scroll.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
+            scrollDie.raycastTarget = true;
+        }
+
+        /// <summary>Sets the scroll up for one roll: the table, who rolls, nothing picked yet.</summary>
+        void FillScroll(bool calamity, string who, IList<(string name, string words)> rows, bool teamA)
+        {
+            if (scroll == null) BuildScroll();
+            var ink = calamity ? RoleLook.Hex("#8e2430") : RoleLook.Hex("#2f6b3a");
+            scrollKind.text = who.ToUpperInvariant(); scrollTitle.text = calamity ? "Calamities" : "Enhancements"; scrollTitle.color = ink;
+            for (int i = 0; i < 12; i++)
+            {
+                scrollRowTexts[i].text = i < rows.Count ? $"<b>{rows[i].name}</b>  {rows[i].words}" : "";
+                scrollRowTexts[i].color = Ink; scrollRowFills[i].color = i % 2 == 0 ? RowA : RowB;
+            }
+            scrollDie.texture = DiceArt.Die(12, 12, teamA); scrollDieNum.color = DiceArt.NumberColor(teamA); scrollDieNum.text = "";
+            scrollReveal.gameObject.SetActive(false);
             scroll.gameObject.SetActive(true); scroll.SetAsLastSibling(); if (tip != null) tip.SetAsLastSibling();
-            // how tall the paper is once it's open: its words, measured
+        }
+
+        void PickRow(int n, Color hero, bool flick)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                bool on = i == n - 1;
+                scrollRowFills[i].color = on ? (flick ? new Color(hero.r, hero.g, hero.b, .34f) : hero) : (i % 2 == 0 ? RowA : RowB);
+                scrollRowTexts[i].color = on && !flick ? Color.white : Ink;
+            }
+            scrollDieNum.text = n.ToString();
+        }
+
+        void Reveal(bool calamity, int n, string name, string who, string words)
+        {
+            revealKind.text = (calamity ? "CALAMITY " : "ENHANCEMENT ") + n; revealKind.color = calamity ? RoleLook.Hex("#8e2430") : RoleLook.Hex("#2f6b3a");
+            revealName.text = name; revealName.color = revealKind.color;
+            revealWords.text = $"<b>{who}</b> {words}.";
+            scrollReveal.gameObject.SetActive(true); scrollReveal.SetAsLastSibling();
+        }
+
+        float OpenHeight()
+        {
             var content = (RectTransform)scrollBody.GetChild(2);
             Canvas.ForceUpdateCanvases(); LayoutRebuilder.ForceRebuildLayoutImmediate(content);
-            float full = LayoutUtility.GetPreferredHeight(content);
-            if (scrollRun != null) StopCoroutine(scrollRun);
-            if (!Application.isPlaying || holdSecs <= 0) { scrollBodySize.preferredHeight = full; return; }
-            scrollRun = StartCoroutine(Unroll(full, holdSecs));
+            return LayoutUtility.GetPreferredHeight(content);
         }
 
-        System.Collections.IEnumerator Unroll(float full, float holdSecs)
+        /// <summary>The whole roll on the scroll: it unrolls, waits for your click (mine) or rolls by itself, flickers through
+        /// the rows, lands on n in the roller's color, reveals it, and rolls back up. pace scales the timing.</summary>
+        public System.Collections.IEnumerator ScrollRoll(bool calamity, int n, string who, IList<(string name, string words)> rows, bool teamA, bool mine, Color hero, float pace)
         {
-            float t = 0;
+            FillScroll(calamity, who, rows, teamA);
+            float full = OpenHeight(), t = 0;
             while (t < .35f) { t += Time.deltaTime; scrollBodySize.preferredHeight = full * Mathf.SmoothStep(0, 1, t / .35f); yield return null; }
             scrollBodySize.preferredHeight = full;
-            yield return new WaitForSeconds(holdSecs);
+            scrollClicked = false; scrollDieBtn.interactable = mine;
+            scrollHint.text = mine ? "Click the D12 to roll" : who + " rolls…";
+            if (mine) { while (!scrollClicked) yield return null; }
+            else yield return new WaitForSeconds(.7f * pace);
+            scrollDieBtn.interactable = false; scrollHint.text = "Rolling…";
+            var rng = new System.Random(n * 31 + rows.Count);
+            for (float s = 0; s < 1.1f * pace; s += .085f) { PickRow(rng.Next(1, 13), hero, true); yield return new WaitForSeconds(.085f); }
+            PickRow(n, hero, false); scrollHint.text = $"Rolled {n}";
+            yield return new WaitForSeconds(.75f * pace);
+            var (name, words) = rows[n - 1]; Reveal(calamity, n, name, who, words);
+            yield return new WaitForSeconds(2f * pace);
             t = 0;
             while (t < .25f) { t += Time.deltaTime; scrollBodySize.preferredHeight = full * (1 - Mathf.SmoothStep(0, 1, t / .25f)); yield return null; }
-            scroll.gameObject.SetActive(false); scrollRun = null;
+            scroll.gameObject.SetActive(false);
         }
 
-        public void HideScroll() { if (scrollRun != null) { StopCoroutine(scrollRun); scrollRun = null; } if (scroll != null) scroll.gameObject.SetActive(false); }
+        /// <summary>The scroll as it looks once rolled, still (screenshots); revealed adds the result card over it.</summary>
+        public void ShowScrollStill(bool calamity, int n, string who, IList<(string name, string words)> rows, bool teamA, Color hero, bool revealed)
+        {
+            FillScroll(calamity, who, rows, teamA); scrollBodySize.preferredHeight = OpenHeight();
+            PickRow(n, hero, false); scrollHint.text = $"Rolled {n}";
+            if (revealed) { var (name, words) = rows[n - 1]; Reveal(calamity, n, name, who, words); }
+        }
+
+        public void HideScroll() { if (scroll != null) scroll.gameObject.SetActive(false); }
 
         public void ShowTip(string text, Vector2 screen)
         {

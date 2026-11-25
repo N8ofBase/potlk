@@ -2,6 +2,8 @@
 
 Every battle on Talus uses these. A **natural 1** on an attack or ability roll brings a **Calamity**, and a **natural 20** brings an **Enhancement**. Either way you roll a D12 and read the line below.
 
+A natural 1 also ends that Keeper's turn, and a natural 20 also deals maximum damage, for your Keepers and rivals alike. Bosses (Rotfang) roll no Calamities or Enhancements.
+
 ## How to edit
 
 - Change a name (after the number in a `###` line) or its words (the line under it). Keep the number.
@@ -15,17 +17,17 @@ Every battle on Talus uses these. A **natural 1** on an attack or ability roll b
 
 the next D20 counts any 2 to 9 as a 1
 
-### 2 · Butterfingers
+### 2 · Weapon Broken
 
--3 on the next attack roll
+weapon damage -2 for the rest of the bout
 
 ### 3 · Twisted Ankle
 
 Move -2 for the rest of the bout
 
-### 4 · Shaken
+### 4 · Tangled Gear
 
--2 Charm for the rest of the bout
+one ability, picked at random, rests 2 more rounds
 
 ### 5 · Winded
 
@@ -35,29 +37,29 @@ loses an action on the next turn
 
 falls down: the next attack on them is +2
 
-### 7 · Tangled Gear
+### 7 · Shaken
 
-both abilities rest 2 more rounds
+main stat -1 for the bout, and -1 Life
 
-### 8 · Wild Swing
+### 8 · Butterfingers
 
-embarrassing, but nothing else
+-3 on the next attack roll
 
-### 9 · Rattled
+### 9 · Deep Cut
 
--1 to hit for 2 rounds
+loses 3 Life
 
 ### 10 · Dropped Guard
 
--1 Defense for 2 rounds
+Defense -1 for the rest of the bout
 
-### 11 · Slow Start
+### 11 · Heavy Legs
 
--3 Speed next round
+Speed -1 for the rest of the bout
 
-### 12 · Stumble
+### 12 · Rock Bottom
 
-the rest of this turn is lost
+loses 3 Life, and every stat -1 for the bout
 
 ## Enhancements · a natural 20
 
@@ -73,9 +75,9 @@ Move +2 for the bout
 
 +1 damage die for the bout
 
-### 4 · Steady Heart
+### 4 · Hardy
 
-+2 Charm for the bout
++2 Max Life, and heals 2
 
 ### 5 · Stone Skin
 
@@ -93,13 +95,13 @@ both abilities are ready
 
 ranges +2 for the bout
 
-### 9 · Lucky Star
+### 9 · Surge
 
-one free reroll of a 1
+main stat +1 for the bout, and heals 3
 
-### 10 · Light Step
+### 10 · Inspired
 
-rough ground costs 1
+every stat +1 for the bout
 
 ### 11 · Second Breath
 

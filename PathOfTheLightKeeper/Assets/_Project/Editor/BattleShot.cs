@@ -85,9 +85,14 @@ namespace LightKeeper.EditorTools
             battle.Hud.ClearTrays();
 
             // the Calamity scroll, the garden fight's card, and Cecil speaking up (shown still, as they look once open)
-            battle.Hud.ShowScroll(true, 2, RulesData.CalamityName(2), f.Current?.Name ?? "Your Brawler", RulesData.CalamityText(2), 0);
-            Shot(cam, battle, Path.Combine(dir, "battle-scroll.png")); battle.Hud.HideScroll();
-            battle.Hud.ShowScroll(false, 7, RulesData.EnhancementName(7), f.Current?.Name ?? "Your Brawler", RulesData.EnhancementText(7), 0);
+            var who = f.Current ?? f.B.Units.First(u => u.Team == "A");
+            var calRows = Enumerable.Range(1, 12).Select(x => (RulesData.CalamityName(x), RulesData.CalamityText(x))).ToList();
+            var enhRows = Enumerable.Range(1, 12).Select(x => (RulesData.EnhancementName(x), RulesData.EnhancementText(x))).ToList();
+            battle.Hud.ShowScrollStill(true, 2, who.Name, calRows, true, RoleLook.Frame(who.Role), false);
+            Shot(cam, battle, Path.Combine(dir, "battle-scroll.png"));
+            battle.Hud.ShowScrollStill(true, 2, who.Name, calRows, true, RoleLook.Frame(who.Role), true);
+            Shot(cam, battle, Path.Combine(dir, "battle-scroll-reveal.png"));
+            battle.Hud.ShowScrollStill(false, 7, who.Name, enhRows, true, RoleLook.Frame(who.Role), false);
             Shot(cam, battle, Path.Combine(dir, "battle-scroll-enhancement.png")); battle.Hud.HideScroll();
             battle.Hud.ShowCard(LightKeeper.Core.Battle.FarluckFight.Text["garden"].Title, SparringBattle.GardenCardText(4));
             Shot(cam, battle, Path.Combine(dir, "battle-garden-card.png")); battle.Hud.HideCard();

@@ -55,6 +55,8 @@ namespace LightKeeper.Core.Battle
         public Effects Fx = new Effects();
         public int Actions;
         public bool FreeMove, AbilityUsed, Spent;
+        /// <summary>A boss (Rotfang): rolls no Calamities or Enhancements (N8, Nov 24).</summary>
+        public bool Boss;
         public Unit LastHitBy;
 
         public override string ToString() => Name;

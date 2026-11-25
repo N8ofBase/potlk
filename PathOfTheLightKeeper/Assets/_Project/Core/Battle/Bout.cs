@@ -182,7 +182,7 @@ namespace LightKeeper.Core.Battle
         public int RollD20Base(Unit u, List<string> lines)
         {
             int r = Dice.Roll(20);
-            if (r == 1 && u.Fx.Lucky > 0) { u.Fx.Lucky--; lines.Add($"{RulesData.EnhancementName(9)}: {u.Name} rerolls the 1."); r = Dice.Roll(20); }
+            if (r == 1 && u.Fx.Lucky > 0) { u.Fx.Lucky--; lines.Add($"Lucky Star: {u.Name} rerolls the 1."); r = Dice.Roll(20); }
             if (u.Fx.Curse) { u.Fx.Curse = false; if (r >= 2 && r <= 9) { lines.Add($"{RulesData.CalamityName(1)} turns the {r} into a 1."); r = 1; } }
             if (u.Fx.Bless) { u.Fx.Bless = false; if (r >= 11 && r <= 19) { lines.Add($"{RulesData.EnhancementName(12)} turns the {r} into a 20."); r = 20; } }
             return r;
@@ -196,22 +196,24 @@ namespace LightKeeper.Core.Battle
             int n = forced ?? Dice.Roll(12);
             Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (12, n) }, Fumble = true, Label = "Calamity" });
             string name = RulesData.CalamityName(n), text = RulesData.CalamityText(n);   // the words: docs/calamities.md
+            // the D12 blended with I Crit You Not's tables (N8, Nov 24): Weapon Broken, a random cooldown, stats, Life
+            var notes = new List<string>();
             switch (n)
             {
                 case 1: u.Fx.Curse = true; break;
-                case 2: u.Fx.Fumble = true; break;
+                case 2: u.RoleDamage -= 2; break;
                 case 3: u.Fx.Ankle = 2; break;
-                case 4: u.St.C -= 2; break;
+                case 4: { int i = Dice.Roll(u.Cooldown.Length) - 1; if (i < u.Cooldown.Length) u.Cooldown[i] += 2; break; }   // gremlins have no abilities: the roll still happens
                 case 5: u.Fx.Winded = true; break;
                 case 6: u.Fx.Exposed = true; break;
-                case 7: for (int i = 0; i < u.Cooldown.Length; i++) u.Cooldown[i] += 2; break;
-                case 8: break;
-                case 9: u.Fx.Hit = TimedFor(u, new Timed(-1, 2)); break;
-                case 10: u.Fx.Def = TimedFor(u, new Timed(-1, 2)); break;
-                case 11: u.Fx.Slow = new Timed(3, 1); break;
-                default: if (Current == u) u.Actions = 0; break;
+                case 7: u.St[u.Main] -= 1; notes.AddRange(Hurt(u, 1, null)); break;
+                case 8: u.Fx.Fumble = true; break;
+                case 9: notes.AddRange(Hurt(u, 3, null)); break;
+                case 10: u.Def -= 1; break;
+                case 11: u.St.S -= 1; break;
+                default: u.St.P -= 1; u.St.E -= 1; u.St.S -= 1; u.St.C -= 1; notes.AddRange(Hurt(u, 3, null)); break;
             }
-            return $"Calamity {n}, {name}: {u.Name} {text}.";
+            return $"Calamity {n}, {name}: {u.Name} {text}.{(notes.Count > 0 ? " " + string.Join(" · ", notes) + "." : "")}";
         }
 
         public string Enhancement(Unit u)
@@ -224,13 +226,13 @@ namespace LightKeeper.Core.Battle
                 case 1: HealUnit(u, Dice.Roll(6) + Stat(u, Battle.Stat.E)); break;
                 case 2: u.Fx.Fleet = 2; break;
                 case 3: u.Fx.Keen = true; break;
-                case 4: u.St.C += 2; break;
+                case 4: u.Max += 2; HealUnit(u, 2); break;
                 case 5: u.Def++; break;
                 case 6: for (int i = 0; i < u.Cooldown.Length; i++) u.Cooldown[i] = 0; break;
                 case 7: u.Fx.Rally = true; break;
                 case 8: u.Fx.Far = 2; break;
-                case 9: u.Fx.Lucky++; break;
-                case 10: u.Fx.Light = true; break;
+                case 9: u.St[u.Main] += 1; HealUnit(u, 3); break;
+                case 10: u.St.P += 1; u.St.E += 1; u.St.S += 1; u.St.C += 1; break;
                 case 11: if (Current == u) u.Actions++; break;
                 default: u.Fx.Bless = true; break;
             }
@@ -258,7 +260,7 @@ namespace LightKeeper.Core.Battle
             if (att.Fx.HitUp.HasValue) Add(att.Fx.HitUp.Value.Value, "rallied");
             if (att.Fx.Hit.HasValue) Add(att.Fx.Hit.Value.Value, "shaken");
             if (att.Fx.Rally) Add(1, RulesData.EnhancementName(7));
-            if (att.Fx.Fumble) Add(-3, RulesData.CalamityName(2));
+            if (att.Fx.Fumble) Add(-3, RulesData.CalamityName(8));
             if (Flanked(tgt, att)) Add(2, "flanking");
             if (tgt.Fx.Mark.HasValue && tgt.Team != att.Team) Add(2, "Marked");
             if (o.AllyBonus != 0 && AlliesOf(att).Any(a => a != att && Dist(a, tgt) == 1)) Add(o.AllyBonus, "ally close");
@@ -325,10 +327,15 @@ namespace LightKeeper.Core.Battle
                 Rolled?.Invoke(new RollShown { Attacker = att, Target = tgt, Faces = new List<(int, int)> { (20, r) }, Crit = crit, Fumble = r == 1 && !sp.Sure, Label = sp.Dice == null ? "roll" : "to hit" });
                 string line = $"{sp.Label} → {tgt.Name}: rolled {r}{(m.Parts.Count > 0 ? " " + string.Join(" ", m.Parts) : "")} = {total} vs Defense {m.Def}{(m.DefParts.Count > 0 ? " (" + string.Join(", ", m.DefParts) + ")" : "")}";
                 tgt.Fx.Exposed = false;
-                if (r == 1 && !sp.Sure) { res.Lines.Add(line + " · natural 1, miss"); res.Lines.Add(Calamity(att)); continue; }
+                if (r == 1 && !sp.Sure)
+                {   // a natural 1: the Calamity, and the roller's turn is over (N8, Nov 24, from I Crit You Not; rivals too)
+                    res.Lines.Add(line + " · natural 1, miss"); if (!att.Boss) res.Lines.Add(Calamity(att));   // bosses roll no Calamities or Enhancements
+                    if (Current == att && att.Alive) { att.Actions = 0; att.FreeMove = false; res.Lines.Add($"{att.Name}'s turn is over."); }
+                    break;
+                }
                 if (!hit) { res.Lines.Add(line + " · miss"); continue; }
                 res.Hit = true;
-                if (sp.Dice == null) { res.Lines.Add(line + " · " + (crit ? "CRIT" : "it works")); if (crit) res.Lines.Add(Enhancement(att)); continue; }
+                if (sp.Dice == null) { res.Lines.Add(line + " · " + (crit ? "CRIT" : "it works")); if (crit && !att.Boss) res.Lines.Add(Enhancement(att)); continue; }
                 var dice = sp.Dice.ToList();
                 if (att.Fx.Keen) dice[0] = dice[0].Plus(1);
                 if (sp.ExtraDie != 0) dice[0] = dice[0].Plus(sp.ExtraDie);
@@ -336,13 +343,18 @@ namespace LightKeeper.Core.Battle
                 int add = (sp.DmgStat.HasValue ? Stat(att, sp.DmgStat.Value) : 0) + sp.Bonus
                     + (att.Fx.DmgUp?.Value ?? 0) - (att.Fx.Weak?.Value ?? 0);
                 var faces = DiceMath.Faces(Dice, dice);
+                if (r == 20)
+                {   // a natural 20: the crit's first set of dice show their highest faces (maximum damage); the extra crit dice still roll
+                    int k = 0;
+                    foreach (var d in dice) for (int j = 0; j < d.Count; j++, k++) if (j < d.Count / 2) faces[k] = (faces[k].sides, faces[k].sides);
+                }
                 Rolled?.Invoke(new RollShown { Attacker = att, Target = tgt, Faces = faces, Damage = true, Crit = crit, Label = "damage" });
                 int dmg = Math.Max(1, faces.Sum(f => f.value) + add);
                 string gnote = "";
                 if (tgt.Fx.Guard && dmg > 1) { dmg -= 1; tgt.Fx.Guard = false; gnote = " (Defend took 1 off)"; }
                 var notes = Hurt(tgt, dmg, att);
-                res.Lines.Add(line + $" · {(crit ? "CRIT! " : "Hit, ")}{dmg} damage{gnote}{(notes.Count > 0 ? " · " + string.Join(" · ", notes) : "")}");
-                if (crit) res.Lines.Add(Enhancement(att));
+                res.Lines.Add(line + $" · {(crit ? (r == 20 ? "NATURAL 20, max damage! " : "CRIT! ") : "Hit, ")}{dmg} damage{gnote}{(notes.Count > 0 ? " · " + string.Join(" · ", notes) : "")}");
+                if (crit && !att.Boss) res.Lines.Add(Enhancement(att));
             }
             return res;
         }

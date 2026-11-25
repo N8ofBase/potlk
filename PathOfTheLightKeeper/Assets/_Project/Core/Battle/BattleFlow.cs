@@ -349,7 +349,7 @@ namespace LightKeeper.Core.Battle
             if (f.HeldDice != null) Bad($"held {f.HeldRounds}"); else if (f.Root > 0) Bad($"can’t move {f.Root}");
             if (f.Dot is Timed dot) Bad($"poison {dot.Value}/turn"); if (f.Weak is Timed wk) Bad($"deals {wk.Value} less"); if (f.Hit is Timed h) Bad($"{h.Value} to hit");
             if (f.Def is Timed d) Bad($"{d.Value} Defense"); if (f.Exposed) Bad("knocked down"); if (f.Charm is Timed ch) Bad($"{ch.Value} Charm"); if (f.Slow is Timed sl) Bad($"Speed -{sl.Value}");
-            if (f.Move is Timed mv && mv.Value < 0) Bad($"Move {mv.Value}"); if (f.BarbsDice != null) Bad("thorned"); if (f.Curse) Bad(RulesData.CalamityName(1)); if (f.Fumble) Bad(RulesData.CalamityName(2)); if (f.Ankle > 0) Bad(RulesData.CalamityName(3));
+            if (f.Move is Timed mv && mv.Value < 0) Bad($"Move {mv.Value}"); if (f.BarbsDice != null) Bad("thorned"); if (f.Curse) Bad(RulesData.CalamityName(1)); if (f.Fumble) Bad(RulesData.CalamityName(8)); if (f.Ankle > 0) Bad(RulesData.CalamityName(3));
             if (f.Mark.HasValue) Bad("Marked"); if (u.Spent) Bad("gave next turn to a Combo");
             if (f.Guard) Good("Defending"); if (f.DefUp is Timed du) Good($"+{du.Value} Defense"); if (f.HitUp is Timed hu) Good($"+{hu.Value} to hit"); if (f.DmgUp is Timed dm) Good($"+{dm.Value} damage");
             if (f.MoveUp is Timed mu) Good($"+{mu.Value} Move"); if (f.Thorns > 0) Good("thorns"); if (f.Keen) Good(RulesData.EnhancementName(3)); if (f.Bless) Good(RulesData.EnhancementName(12)); if (f.Fleet > 0) Good(RulesData.EnhancementName(2)); if (f.Far > 0) Good(RulesData.EnhancementName(8));

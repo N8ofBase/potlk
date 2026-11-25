@@ -593,33 +593,35 @@ function d20(u, lines) {
   if (u.fx.bless) { u.fx.bless = false; if (r >= 11 && r <= 19) { lines.push(`Die Blessing turns the ${r} into a 20.`); r = 20; } }
   return r;
 }
+// D12 Calamities and Enhancements, blended with the I Crit You Not app's tables (N8, Nov 24): its Weapon Broken, random
+// ability cooldown, stat changes, Life loss and Max Life, at about a third of its 100-Life numbers. Words: docs/calamities.md
 function calamity(u) {
-  const n = rng(12);
+  const n = rng(12), notes = [];
   const T = {
     1: ['Die Curse', 'the next D20 counts any 2 to 9 as a 1', () => u.fx.curse = true],
-    2: ['Butterfingers', '-3 on the next attack roll', () => u.fx.fumble = 1],
+    2: ['Weapon Broken', 'weapon damage -2 for the rest of the bout', () => u.roleDmg = (u.roleDmg || 0) - 2],
     3: ['Twisted Ankle', 'Move -2 for the rest of the bout', () => u.fx.ankle = 2],
-    4: ['Shaken', '-2 Charm for the rest of the bout', () => u.st.C -= 2],
+    4: ['Tangled Gear', 'one ability, picked at random, rests 2 more rounds', () => { const i = rng(u.cd.length) - 1; if (i < u.cd.length) u.cd[i] += 2; }],
     5: ['Winded', 'loses an action on the next turn', () => u.fx.winded = 1],
     6: ['Off Balance', 'falls down: the next attack on them is +2', () => u.fx.exposed = 1],
-    7: ['Tangled Gear', 'both abilities rest 2 more rounds', () => u.cd = u.cd.map(x => x + 2)],
-    8: ['Wild Swing', 'embarrassing, but nothing else', () => {}],
-    9: ['Rattled', '-1 to hit for 2 rounds', () => u.fx.hit = timed(u, [-1, 2])],
-    10: ['Dropped Guard', '-1 Defense for 2 rounds', () => u.fx.def = timed(u, [-1, 2])],
-    11: ['Slow Start', '-3 Speed next round', () => u.fx.slow = [3, 1]],
-    12: ['Stumble', 'the rest of this turn is lost', () => { if (cur() === u) u.actions = 0; }],
+    7: ['Shaken', 'main stat -1 for the bout, and -1 Life', () => { u.st[u.main] -= 1; notes.push(...hurt(u, 1, null)); }],
+    8: ['Butterfingers', '-3 on the next attack roll', () => u.fx.fumble = 1],
+    9: ['Deep Cut', 'loses 3 Life', () => notes.push(...hurt(u, 3, null))],
+    10: ['Dropped Guard', 'Defense -1 for the rest of the bout', () => u.def -= 1],
+    11: ['Heavy Legs', 'Speed -1 for the rest of the bout', () => u.st.S -= 1],
+    12: ['Rock Bottom', 'loses 3 Life, and every stat -1 for the bout', () => { for (const k of 'PESC') u.st[k] -= 1; notes.push(...hurt(u, 3, null)); }],
   }[n];
   T[2]();
-  return `<span style="color:#8a2e16">Calamity ${n}, ${T[0]}: ${u.name} ${T[1]}.</span>`;
+  return `<span style="color:#8a2e16">Calamity ${n}, ${T[0]}: ${u.name} ${T[1]}.${notes.length ? ' ' + notes.join(' · ') + '.' : ''}</span>`;
 }
 function enhancement(u) {
   const n = rng(12);
   const T = {
     1: ['Second Wind', 'heals 1d6+E', () => healUnit(u, rng(6) + stat(u, 'E'))], 2: ['Fleet Foot', 'Move +2 for the bout', () => u.fx.fleet = 2],
-    3: ['Keen Edge', '+1 damage die for the bout', () => u.fx.keen = 1], 4: ['Steady Heart', '+2 Charm for the bout', () => u.st.C += 2],
+    3: ['Keen Edge', '+1 damage die for the bout', () => u.fx.keen = 1], 4: ['Hardy', '+2 Max Life, and heals 2', () => { u.max += 2; healUnit(u, 2); }],
     5: ['Stone Skin', 'Defense +1 for the bout', () => u.def++], 6: ['Clear Mind', 'both abilities are ready', () => u.cd = [0, 0]],
     7: ['Rally', '+1 to hit for the bout', () => u.fx.rally = 1], 8: ['Far Sight', 'ranges +2 for the bout', () => u.fx.far = 2],
-    9: ['Lucky Star', 'one free reroll of a 1', () => u.fx.lucky = (u.fx.lucky || 0) + 1], 10: ['Light Step', 'rough ground costs 1', () => u.fx.light = true],
+    9: ['Surge', 'main stat +1 for the bout, and heals 3', () => { u.st[u.main] += 1; healUnit(u, 3); }], 10: ['Inspired', 'every stat +1 for the bout', () => { for (const k of 'PESC') u.st[k] += 1; }],
     11: ['Second Breath', '+1 action this turn', () => { if (cur() === u) u.actions++; }], 12: ['Die Blessing', 'the next D20 counts 11 to 19 as a 20', () => u.fx.bless = true],
   }[n];
   T[2]();
@@ -694,22 +696,24 @@ async function strike(att, tgt, sp) {
     G.beams = [{ a: pos(att), b: pos(tgt), team: att.team }];
     let line = `${sp.label} → ${tgt.name}: rolled <b>${r}</b>${m.parts.length ? ' ' + m.parts.join(' ') : ''} = ${total} vs Defense ${m.def}${m.dp.length ? ' (' + m.dp.join(', ') + ')' : ''}`;
     if (tgt.fx.exposed) tgt.fx.exposed = 0;
-    if (r === 1 && !sp.sure) { res.lines.push(line + ' · <b>natural 1, miss</b>'); floatOn(tgt, 'miss', 'miss'); res.lines.push(calamity(att)); continue; }
+    if (r === 1 && !sp.sure) { res.lines.push(line + ' · <b>natural 1, miss</b>'); floatOn(tgt, 'miss', 'miss'); if (!att.boss) res.lines.push(calamity(att));   /* bosses roll no Calamities or Enhancements (N8, Nov 24) */
+      if (cur() === att && att.alive) { att.actions = 0; att.freeMove = false; res.lines.push(`${att.name}'s turn is over.`); } break; }
     if (!hit) { res.lines.push(line + ' · <b>miss</b>'); floatOn(tgt, 'miss', 'miss'); continue; }
     res.hit = true;
-    if (!sp.dice) { res.lines.push(line + ` · <b>${crit ? 'CRIT' : 'it works'}</b>`); if (crit) res.lines.push(enhancement(att)); continue; }
+    if (!sp.dice) { res.lines.push(line + ` · <b>${crit ? 'CRIT' : 'it works'}</b>`); if (crit && !att.boss) res.lines.push(enhancement(att)); continue; }
     let dice = sp.dice.map(d => [...d]);
     if (att.fx.keen) dice[0][0] += 1;
     if (sp.extraDie) dice[0][0] += sp.extraDie;
     if (crit) dice = dice.map(([n, s]) => [n * 2, s]);
     const add = (sp.dmgStat ? stat(att, sp.dmgStat) : 0) + (sp.bonus || 0) + (att.fx.dmgUp ? att.fx.dmgUp[0] : 0) - (att.fx.weak ? att.fx.weak[0] : 0);
-    const dl = rollList(dice); if (dl.length) dl[0].lbl = 'damage'; await showRoll(att, tgt, dl, true);
+    const dl = rollList(dice); if (dl.length) dl[0].lbl = 'damage';
+    if (r === 20) { let k = 0; for (const [n, sides] of dice) for (let i = 0; i < n; i++, k++) if (i < n / 2) dl[k].v = sides; } await showRoll(att, tgt, dl, true);
     let dmg = Math.max(1, dl.reduce((t, d) => t + d.v, 0) + add);
     let gnote = '';
     if (tgt.fx.guard && dmg > 1) { dmg -= 1; delete tgt.fx.guard; gnote = ' (Defend took 1 off)'; }
     const notes = hurt(tgt, dmg, att);
-    res.lines.push(line + ` · <b>${crit ? 'CRIT! ' : 'Hit, '}${dmg} damage</b>${gnote}${notes.length ? ' · ' + notes.join(' · ') : ''}`);
-    if (crit) res.lines.push(enhancement(att));
+    res.lines.push(line + ` · <b>${crit ? (r === 20 ? 'NATURAL 20, max damage! ' : 'CRIT! ') : 'Hit, '}${dmg} damage</b>${gnote}${notes.length ? ' · ' + notes.join(' · ') : ''}`);
+    if (crit && !att.boss) res.lines.push(enhancement(att));
     await sleep(reduce ? 0 : 120);
   }
   return res;
