@@ -50,3 +50,4 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 - The D12 tables blend in the app's effects (Weapon Broken, a random ability cooldown, stat changes, Life loss and Max Life), scaled to Talus Life. The words live in `docs/calamities.md`.
 - A natural 20 also deals maximum damage, for your Keepers and rivals alike. (A natural 1 ending the turn was tried the same day and dropped: a natural 1 is a miss and its Calamity.) Bosses (Rotfang) roll no Calamities or Enhancements.
 - The roll happens on a scroll like the app's: the whole table, the D12 at the foot (click it for your own Keeper), the rolled row lit in your Role color.
+- Rotfang: Defense 10 and +1 to hit (N8, Nov 24: plague gremlins aren't that thick). Sims at about 65% solo wins at level 1, where the natural 20 rule had brought him to about 51%.

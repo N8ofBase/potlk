@@ -1667,7 +1667,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
 //   "well": three gremlins pour out from under the spring well's oak.
 //   "garden": defend 4 bean and Jeewa plots. Two gremlins start, two more arrive in round 2; gremlins go for the plots and
 //     nibble one (1 off its harvest) when they reach it. You win if the plots last 4 rounds, or when every gremlin is inspired.
-//   "rotfang": Rotfang (22 Life, Rotting Bite 2d6 with +2 to hit that leaves you Plagued, a Screech every third round:
+//   "rotfang": Rotfang (22 Life, Defense 10, Rotting Bite 2d6 with +1 to hit that leaves you Plagued, a Screech every third round:
 //     -1 to hit for a round). Below half Life it calls 2 gremlins, once. At 0 Life it is inspired and limps away.
 //     Cecil helps once: the first time you drop below 10% Life he throws Snarp Root Salve, back up to half your Life.
 // The Creek Caves (mission 2, N8 2026-11-18): your Keeper is level 2 (cfg.level: one ability, the level 2 stat, Life +grow),
@@ -1728,8 +1728,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
       if (FEAT === 'Hardy') u.life = u.max = u.max + 4;
       if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.dmg) u.roleDmg += sp.dmg; if (sp.color) u.color = sp.color; }
     else if (FIGHT === 'rotfang' && i === 0) { // the boss
-      // tuned Nov 18: +2 to hit; Nov 19: 22 Life, now that starting gear is +1 (tools/sim_farluck_fights.mjs)
-      gremlin(u); u.boss = true; u.life = u.max = T.life ?? 22; u.def = T.def ?? 12; const hit = T.hit ?? 2; u.st = { P: hit, E: 0, S: T.speed ?? 0, C: 0 };
+      // tuned Nov 18: +2 to hit; Nov 19: 22 Life; Nov 24 (N8): Defense 10 and +1 to hit (tools/sim_farluck_fights.mjs)
+      gremlin(u); u.boss = true; u.life = u.max = T.life ?? 22; u.def = T.def ?? 10; const hit = T.hit ?? 1;   /* Defense 10 and +1 to hit (N8, Nov 24: plague gremlins are not that thick) */ u.st = { P: hit, E: 0, S: T.speed ?? 0, C: 0 };
       u.weapon = 'Rotting Bite'; u.wDice = T.dice || [[2, 6]]; u.roleDmg = -hit + (T.dmg ?? 0); // +hit to hit from Power, but the bite does only its dice (2d6)
     }
     else if (FIGHT === 'cloaks') { // a Red Cloak: a creature of fire and lava, about a level 2 Keeper

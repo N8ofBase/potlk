@@ -13,7 +13,7 @@ namespace LightKeeper.Core.Battle
     /// <item>shed and well: three plague gremlins (6 Life, Defense 9, claws, Speed 1, no abilities).</item>
     /// <item>garden: defend 4 plots of 3 sprouts. Two gremlins start and two more arrive in round 2; a gremlin goes for
     /// the nearest plot and nibbles it (1 sprout) when it gets there. You win once the plots last 4 rounds.</item>
-    /// <item>rotfang: Rotfang (22 Life, Defense 12, a 2d6 Rotting Bite at +2 to hit that leaves you Plagued, 1 Life a
+    /// <item>rotfang: Rotfang (22 Life, Defense 10, a 2d6 Rotting Bite at +1 to hit that leaves you Plagued, 1 Life a
     /// turn for 3 turns; a Screech every third round from round 2, -1 to hit for a round). Below half Life it calls two
     /// gremlins, once. The first time you drop below 10% Life, Cecil throws his salve: back to half your Life. A Hardy Keeper rolls
     /// D20 + 2 vs 12 to shake off the Plagued.</item>
@@ -103,9 +103,9 @@ namespace LightKeeper.Core.Battle
             {
                 var u = B.BuildUnit(Gremlin(), "B", i, starts[i]); MakeGremlin(u);
                 if (Kind == "rotfang" && i == 0)
-                {   // tuned Nov 18: +2 to hit; Nov 19: 22 Life, now that starting gear is +1 (tools/sim_farluck_fights.mjs)
-                    Boss = u; u.Boss = true; u.Life = u.Max = 22; u.Def = 12; u.St = new StatBlock { P = 2, E = 0, S = 0, C = 0 };
-                    u.Weapon = "Rotting Bite"; u.WeaponDice = new List<DiceSpec> { new DiceSpec(2, 6) }; u.RoleDamage = -2; u.Name = "Rotfang";
+                {   // tuned Nov 18: +2 to hit; Nov 19: 22 Life; Nov 24 (N8): Defense 10 and +1 to hit (tools/sim_farluck_fights.mjs)
+                    Boss = u; u.Boss = true; u.Life = u.Max = 22; u.Def = 10; u.St = new StatBlock { P = 1, E = 0, S = 0, C = 0 };
+                    u.Weapon = "Rotting Bite"; u.WeaponDice = new List<DiceSpec> { new DiceSpec(2, 6) }; u.RoleDamage = -u.St.P; u.Name = "Rotfang";   // +P to hit, but the bite does only its dice
                 }
                 else if (Kind == "cloaks")
                 {   // a Red Cloak: a creature of fire and lava, about a level 2 Keeper
