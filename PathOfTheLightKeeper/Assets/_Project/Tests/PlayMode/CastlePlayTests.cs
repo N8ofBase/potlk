@@ -61,7 +61,9 @@ namespace LightKeeper.PlayModeTests
                 var hub = Object.FindAnyObjectByType<CastleHub>();
                 Assert.IsNotNull(hub, "the castle scene");
                 Assert.AreEqual("hall", hub.Screen, "you arrive in the hall");
-                Assert.IsTrue(hub.S.started && hub.S.built.Contains("scrap"), "a new castle");
+                Assert.IsTrue(hub.S.started && !hub.S.built.Contains("scrap"), "a new castle: the Scrap Yard waits for Farluck");
+                hub.S.farluckDone = true; hub.S.Tidy();   // home from Farluck: the Scrap Yard opens
+                Assert.IsTrue(hub.S.built.Contains("scrap"), "the Scrap Yard opens after Farluck");
 
                 // walk right from the Barracks until the Scrap Yard door is near, then go in
                 hub.StandAt("barracks");
