@@ -44,7 +44,7 @@ namespace LightKeeper.Core.Tests
             Assert.AreEqual(5, data.Sections.Count);
             Assert.AreEqual(5, data.Recipes.Count);
             Assert.AreEqual(12, data.PlotCount, "4 stream plots, 8 in the field"); Assert.AreEqual(4, data.FarmCellLevels.Count(l => l == 1), "4 plots at Farm level 1");
-            CollectionAssert.AreEquivalent(new[] { "barracks", "scrap" }, data.StartBuilt);
+            CollectionAssert.AreEquivalent(new[] { "barracks" }, data.StartBuilt);   // the Scrap Yard opens after Farluck (N8, Nov 25)
             Assert.AreEqual(4, data.RoomInfo("farm").Cost.First(c => c.Key == "stone").Value);
             Assert.AreEqual("farm", data.RoomInfo("kitchen").Needs);
             Assert.IsTrue(data.Forge.Any(g => g.Id == "clotharmor" && g.Roles.Count == 5));
@@ -202,7 +202,9 @@ namespace LightKeeper.Core.Tests
         public void BuildingFollowsTheOrder()
         {
             var s = CastleState.New(data); var r = new CastleRules(data, s);
-            Assert.AreEqual(CastleRules.Built, r.PlotState("scrap"));
+            Assert.AreEqual(CastleRules.Open, r.PlotState("scrap"), "the Scrap Yard is fallen stone until Farluck");
+            s.farluckDone = true; s.Tidy();
+            Assert.AreEqual(CastleRules.Built, r.PlotState("scrap"), "home from Farluck, it opens");
             Assert.AreEqual(CastleRules.Buildable, r.PlotState("farm"), "the Farm has a cost and needs nothing");
             Assert.AreEqual(CastleRules.Open, r.PlotState("kitchen"), "the Kitchen needs the Farm");
             Assert.AreEqual(CastleRules.Open, r.PlotState("open2"), "open plots wait for the Kitchen");

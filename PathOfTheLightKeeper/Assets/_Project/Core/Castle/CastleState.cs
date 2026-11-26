@@ -55,7 +55,8 @@ namespace LightKeeper.Core.Castle
         public int level = 1;
 
         /// <summary>An old save keeps the Training Ground only after the Creek Caves (N8, Nov 18).</summary>
-        public void Tidy() { if (!caveDone) built.Remove("training"); }
+        /// <summary>Puts an older save right: the Training Ground waits for the Creek Caves, and the Scrap Yard for Farluck (N8, Nov 25).</summary>
+        public void Tidy() { if (!caveDone) built.Remove("training"); if (!farluckDone) built.Remove("scrap"); else if (!built.Contains("scrap")) built.Add("scrap"); }
 
         static int Get(List<Count> l, string k) { foreach (var c in l) if (c.k == k) return c.n; return 0; }
         static void Set(List<Count> l, string k, int n) { foreach (var c in l) if (c.k == k) { c.n = n; return; } l.Add(new Count { k = k, n = n }); }

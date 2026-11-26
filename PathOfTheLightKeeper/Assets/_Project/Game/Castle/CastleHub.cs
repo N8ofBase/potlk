@@ -1075,7 +1075,7 @@ namespace LightKeeper.Game.Castle
         /// <summary>farluckGifts: Cecil's seeds, his soup and his recipe card, the first time you help him.</summary>
         string FarluckGifts(FarluckResult r)
         {
-            S.farluckDone = true; S.tier = Math.Max(S.tier, 1);
+            S.farluckDone = true; if (!S.built.Contains("scrap")) S.built.Add("scrap"); S.tier = Math.Max(S.tier, 1);   // the Scrap Yard opens after Farluck (N8, Nov 25)
             S.SetSeeds("gorgrain", S.Seeds("gorgrain") + r.Gorgrain); S.SetSeeds("charbean", S.Seeds("charbean") + r.Charbean);
             if (r.Jeewa > 0) S.SetSeeds("jeewa", S.Seeds("jeewa") + r.Jeewa);
             for (int i = 0; i < r.Soups; i++) S.dishes.Add("Cecil's Char Bean Soup");

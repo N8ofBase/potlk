@@ -51,3 +51,7 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 - A natural 20 also deals maximum damage, for your Keepers and rivals alike. (A natural 1 ending the turn was tried the same day and dropped: a natural 1 is a miss and its Calamity.) Bosses (Rotfang) roll no Calamities or Enhancements.
 - The roll happens on a scroll like the app's: the whole table, the D12 at the foot (click it for your own Keeper), the rolled row lit in your Role color.
 - Rotfang: Defense 10 and +1 to hit (N8, Nov 24: plague gremlins aren't that thick). Sims at about 65% solo wins at level 1, where the natural 20 rule had brought him to about 51%.
+
+## Nov 25, 2026: the Scrap Yard opens after Farluck
+- The castle starts with only the Barracks. The Scrap Yard is fallen stone ("Shnee will dig it out once you're back from Farluck Farm") until the first trip to Farluck ends; then Bruxanna sends you there to salvage for the Farm.
+

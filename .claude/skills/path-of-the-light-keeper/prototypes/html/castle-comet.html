@@ -441,7 +441,7 @@ const itemName = k => MATS[k] || (CROP[k] && CROP[k].name) || k;
 const iconOf = k => ICON[itemName(k)] || "";
 const START = { day: 1, tier: 0, shards: 0, mats: {},
   seeds: {}, crops: {}, dishes: [],
-  built: { barracks: true, scrap: true }, plots: [], buckets: 3, met: {}, style: null, warm: {}, clues: [],
+  built: { barracks: true }, plots: [], buckets: 3, met: {}, style: null, warm: {}, clues: [],
   phase: "past", hero: {}, coins: 0, dice: { body: "gold", num: "dark", finish: "plain", own: [] }, sections: {}, trained: false, gear: [], salvage: {}, levels: {} };
 let S;
 try { S = Object.assign(structuredClone(START), JSON.parse(localStorage.getItem("cq-comet-v6") || "{}")); } catch (e) { S = structuredClone(START); }
@@ -745,7 +745,7 @@ function portrait(id, size) {
    The castle forms a room when you open its doors; here you gather what it needs first. */
 const ROOMS = [
   { id: "barracks", name: "Barracks", who: "you", text: "The common room with the long wooden table. Your own room opens off it, and it formed itself from your memories the first time you opened the doors.", game: null },
-  { id: "scrap", name: "Scrap Yard", who: "shnee", text: "The crumbling outer wall of the castle. Shnee digs through the fallen stone for anything still useful.", game: "dig" },
+  { id: "scrap", name: "Scrap Yard", who: "shnee", locked: "A tumble of fallen stone along the outer wall. Shnee will dig it out once you're back from Farluck Farm.", text: "The crumbling outer wall of the castle. Shnee digs through the fallen stone for anything still useful.", game: "dig" },
   { id: "farm", name: "Farm", who: "faux", text: "Soil plots open to the sky, with the castle well close by. Grow real food, so nobody has to eat nutrient paste again.", game: "farm", cost: { stone: 4, wood: 2 } },
   { id: "kitchen", name: "Kitchen", who: "bruxanna", talk: "kitchen", text: "A warm hearth and a big pot. Cook what you grow into dishes that heal and help you on Talus.", game: "kitchen", cost: { stone: 3, wood: 3, taroil: 1 }, needs: "farm" },
   { id: "training", name: "Training Ground", who: "treywind", locked: "Fallen stone and old straw dummies. Someone used to train new Keepers here, long ago.", text: "A sandy yard ringed with practice dummies and straw bales. Treywind teaches every new Light Keeper how to battle, and you can come back to practice any time." },
@@ -1958,7 +1958,7 @@ function showFarluck(start) {
 function dropFarluck() { const fr = document.getElementById("fullFrame"); if (fr) fr.remove(); }
 function farluckGifts(g = {}) {
   const seeds = g.seeds || { gorgrain: 3, charbean: 3 }, dishes = g.dishes || ["Cecil's Char Bean Soup", "Cecil's Char Bean Soup"], recipes = [...(g.recipes || []), "soup"];
-  S.farluckDone = true; S.tier = Math.max(S.tier, 1);
+  S.farluckDone = true; S.built.scrap = true; S.tier = Math.max(S.tier, 1);   // the Scrap Yard opens after Farluck (N8, Nov 25)
   Object.entries(seeds).forEach(([k, n]) => S.seeds[k] = SD(k) + n);
   S.dishes.push(...dishes); S.recipes = [...new Set([...(S.recipes || []), ...recipes])];
   addClue("Cecil's recipe card: Char Bean Soup, the way his family makes it.");

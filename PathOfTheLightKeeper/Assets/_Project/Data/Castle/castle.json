@@ -200,8 +200,7 @@
   "crops": {},
   "dishes": [],
   "built": {
-   "barracks": true,
-   "scrap": true
+   "barracks": true
   },
   "plots": [],
   "buckets": 3,
@@ -242,6 +241,7 @@
    "id": "scrap",
    "name": "Scrap Yard",
    "who": "shnee",
+   "locked": "A tumble of fallen stone along the outer wall. Shnee will dig it out once you're back from Farluck Farm.",
    "text": "The crumbling outer wall of the castle. Shnee digs through the fallen stone for anything still useful.",
    "game": "dig"
   },
