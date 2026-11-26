@@ -549,7 +549,10 @@ namespace LightKeeper.Game.Story
             keptFeature ??= first ? "" : Save.feature;   // an older Keeper keeps the Feature they had, until they change Role
             var featList = Story.FeaturesFor(Draft.Role, keptFeature);
             if (!featList.Any(f => f.Name == Draft.Feature)) Draft.Feature = featList[0].Name;
-            Ui.Size(feats, 936, ((featList.Count + 3) / 4) * 74);
+            // every card as tall as the wordiest one (Wise's Foresight runs to four lines): the title, then about 38 letters a line at 11 points
+            float cellH = Mathf.Max(68, featList.Max(f => 32 + 13 * Mathf.Ceil(($"{f.Action}: {f.Text}").Length / 38f)));
+            fl.cellSize = new Vector2(228, cellH);
+            Ui.Size(feats, 936, ((featList.Count + 3) / 4) * (cellH + 6));
             foreach (var f in featList) { string n = f.Name; Chip(feats, n, $"{f.Action}: {f.Text}", Draft.Feature == n, () => { Draft.Feature = n; ShowMirror(first); }, null, null, -1); }
 
             Head(form, "FIRST ABILITY", "pick 1 from your Role's Focuses");
@@ -660,9 +663,12 @@ namespace LightKeeper.Game.Story
         }
 
         // ================================================================ 8. what's next
+        bool leavingForCastle;   // the castle scene is loading: a talk closing in the same moment must not change where it opens
+
         public void ShowEnd(string go)
         {
-            if (Application.isPlaying && Application.CanStreamedLevelBeLoaded(CastleScene)) { Castle.CastleHub.Pending = go; SceneManager.LoadScene(CastleScene); return; }
+            if (leavingForCastle) return;
+            if (Application.isPlaying && Application.CanStreamedLevelBeLoaded(CastleScene)) { leavingForCastle = true; Castle.CastleHub.Pending = go; SceneManager.LoadScene(CastleScene); return; }
             Screen = "end"; Clear();
             var places = new Dictionary<string, string> { ["trip"] = "Farluck Farm", ["room:training"] = "the Training Ground", ["room:scrap"] = "the Scrap Yard", ["openchest"] = "your chest", ["close"] = "the castle" };
             var p = Dark(new Vector2(.5f, .5f), Vector2.zero, new Vector2(620, 300));
