@@ -598,7 +598,7 @@ namespace LightKeeper.Core.Farluck
                 }
                 case "rotfang":
                     Flags.Add("rotfang"); Flags.Add("level", 2); Load("creek"); HeroX = 640; HeroY = 480;
-                    Toast("Level 2!", "A little more Life, and +1 to a stat. Level 3 comes after the Creek Caves.");
+                    Toast("Level 2!", "A little more Life, and +1 to a stat.");
                     Say("Rotfang's fear melts. It isn't a monster after all, only a very old, very sick gremlin. It curls up, then limps away upstream, toward the caves.");
                     return;
             }
@@ -716,9 +716,8 @@ namespace LightKeeper.Core.Farluck
                 () =>
                 {
                     Flags.Add("done"); AddPack(JeewaSeeds, 2);
-                    Note("The creek is still dry. It starts in the caves up the creek bed, where Treywind went and where Rotfang fled.");
+                    Note("The creek is still dry. Something upstream still holds the water back, and Rotfang fled that way.");
                     Toast("Quest done: Farluck Farm", "The spring runs clean, the garden is saved, and Rotfang is inspired.");
-                    LaterToasts.Add(("New quest: The Creek Caves", "Find out what blocks the creek, and what happened to Treywind."));
                     Say("Cecil points up the creek bed. \"Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.\"");
                 });
         }

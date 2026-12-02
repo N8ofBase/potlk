@@ -212,6 +212,7 @@ namespace LightKeeper.Core.Tests
             var next = r.NextStep();
             StringAssert.Contains(CastleRules.NoMission(s.day), next, "a waiting line, not the mission");
             StringAssert.DoesNotContain("Creek Caves", next); StringAssert.DoesNotContain("days", next);
+            Assert.IsFalse(CastleRules.NoMissionLines.Any(l => l.Contains("Creek") || l.Contains("cave")), "no waiting line names the mission");
             Assert.Greater(Enumerable.Range(1, 30).Select(CastleRules.NoMission).Distinct().Count(), 4, "the line changes from day to day");
             r.Rest(); Assert.IsFalse(r.DugToday, "a new day, a new dig"); Assert.AreEqual(2, r.DaysUntilCaves);
             r.Rest(); r.Rest(); Assert.AreEqual(0, r.DaysUntilCaves); Assert.IsTrue(r.CavesOpen, "three nights later the caves open");

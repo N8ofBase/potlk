@@ -588,7 +588,7 @@ window.addEventListener("message",e=>{
     note("The gremlins aren't just hungry. They're sick, and something upstream keeps them that way.");
     load("garden"); return say(`The last gremlin flees into the dark. The plots are scruffy, but alive. You gather <b>${beans} Char Bean</b> and <b>${jeewa} Jeewa</b>.`); }
   if(fightKind==="rotfang"){ flags.rotfang=1; flags.level=2; load("creek"); hero.x=hero.tx=640; hero.y=hero.ty=480; placeHero();
-    toast("Level 2!","A little more Life, and +1 to a stat. Level 3 comes after the Creek Caves.");
+    toast("Level 2!","A little more Life, and +1 to a stat.");
     return say("Rotfang's fear melts. It isn't a monster after all, only a very old, very sick gremlin. It curls up, then limps away upstream, toward the caves."); }
   flags.cleared=1; load("yard"); hero.x=hero.tx=700; hero.y=hero.ty=460; placeHero();
   say("The gremlins scurry off into the fields, squeaking. Cecil waves you over.");
@@ -838,9 +838,8 @@ function finale(){
     ["(Look up the creek bed toward the hills.)","Shy",null,true],
     ["\"Caves, hammering, a missing friend. Finally, a challenge.\"","Smug"]],
     ()=>{ flags.done=1; addPack("Jeewa seeds",2);
-      note("The creek is still dry. It starts in the caves up the creek bed, where Treywind went and where Rotfang fled.");
+      note("The creek is still dry. Something upstream still holds the water back, and Rotfang fled that way.");
       toast("Quest done: Farluck Farm","The spring runs clean, the garden is saved, and Rotfang is inspired.");
-      setTimeout(()=>toast("New quest: The Creek Caves","Find out what blocks the creek, and what happened to Treywind."),3200);
       say("Cecil points up the creek bed. \"Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.\""); });
 }
 

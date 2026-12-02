@@ -237,6 +237,8 @@ namespace LightKeeper.Core.Castle
             "Wexler is polishing his crystals. No mission yet.",
             "The Icosa Crystals hum, but no call has come.",
         };
+        /// <summary>The morning the Creek Caves open, and the first time the castle names them (N8, Dec 2).</summary>
+        public const string CavesOpenNews = "New quest: the Creek Caves! Wexler's crystals picked something up: the creek bed above Farluck Farm is clear. Find out what blocks the creek, and what happened to Treywind.";
         /// <summary>Today's waiting line: picked at random for each day, the same all day.</summary>
         public static string NoMission(int day) => NoMissionLines[new Random(day * 7919 + 17).Next(NoMissionLines.Length)];
 
@@ -268,7 +270,7 @@ namespace LightKeeper.Core.Castle
                 case "Kitchen": return S.IsBuilt("kitchen") ? "Built" : "After the Farm";
                 case "Tavern": return Sec("tavern");
                 case "Forge": return Sec("forge");
-                case "Training Ground": return S.IsBuilt("training") ? "Built" : "After the Creek Caves";
+                case "Training Ground": return S.IsBuilt("training") ? "Built" : "Not yet";
                 case "Mystic": return Sec("mystic");
                 case "Spiritual": return Sec("spiritual");
                 case "Mission Map": return "With missions";

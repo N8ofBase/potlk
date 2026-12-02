@@ -1805,7 +1805,7 @@ const CORRIDORS = [
   ["Tavern", "Tata", "Mix brews in under 20 seconds, or perform a show, for Icosa Coins.", () => secState("tavern")],
   ["Scrap Yard", "Shnee", "Hot-and-cold digging, then a D20 for what you find.", () => "Built"],
   ["Forge", "Georgia", "Craft weapons and armor: Metal Melting, Bone Bender, Stone Shaper, Wood Weaving.", () => secState("forge")],
-  ["Training Ground", "Treywind", "Learn your level 3 ability, and practice battles.", () => S.built.training ? "Built" : "After the Creek Caves"],
+  ["Training Ground", "Treywind", "Learn your level 3 ability, and practice battles.", () => S.built.training ? "Built" : "Not yet"],
   ["Mystic", "Meya", "Enchant weapons and armor, and brew potions.", () => secState("mystic")],
   ["Spiritual", "Sloan", "Meditate and burn incense for bonuses.", () => secState("spiritual")],
   ["Mission Map", "Wexler", "Choose Story, Recon, Forage or Battle missions.", () => "With missions"],
@@ -1985,7 +1985,7 @@ function farluckProgress(d) {
   }
   if (!(d.flags && d.flags.done) || S.farluckQuestDone) return "";
   S.farluckQuestDone = true; S.tier = Math.max(S.tier, 1); S.seeds.jeewa = SD("jeewa") + 2;
-  addClue("The creek is still dry. It starts in the caves up the creek bed, where Treywind went.");
+  addClue("The creek is still dry. Something upstream still holds the water back.");
   return " Farluck Farm is safe: 2 Jeewa seeds and Grandmother's salve recipe come home with you.";
 }
 function battle() {

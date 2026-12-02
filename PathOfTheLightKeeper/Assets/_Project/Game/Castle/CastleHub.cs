@@ -232,8 +232,12 @@ namespace LightKeeper.Game.Castle
         public void DoRest()
         {
             if (!Rules.CanRest) { Box.ShowToast("Not yet. Farluck Farm needs you first: you can rest once Cecil's story is done."); return; }
+            bool wasOpen = Rules.CavesOpen;
             int grown = Rules.Rest(out int wilted); Keep();
-            Box.ShowToast(CastleRules.RestMessage(S.day, grown, wilted));
+            var msg = CastleRules.RestMessage(S.day, grown, wilted);
+            // the next mission is named only on the morning it opens (N8, Dec 2)
+            if (!wasOpen && Rules.CavesOpen && !S.caveDone) msg += " " + CastleRules.CavesOpenNews;
+            Box.ShowToast(msg);
             if (Screen == "farm") ShowFarm(); else RefreshSide();
         }
 
@@ -1109,7 +1113,7 @@ namespace LightKeeper.Game.Castle
             }
             if (!r.Has("done") || S.farluckQuestDone) return "";
             S.farluckQuestDone = true; S.questDoneDay = S.day; S.tier = Math.Max(S.tier, 1); S.SetSeeds("jeewa", S.Seeds("jeewa") + 2);
-            var c = "The creek is still dry. It starts in the caves up the creek bed, where Treywind went."; if (!Save.clues.Contains(c)) Save.clues.Add(c);
+            var c = "The creek is still dry. Something upstream still holds the water back."; if (!Save.clues.Contains(c)) Save.clues.Add(c);
             return " Farluck Farm is safe: 2 Jeewa seeds and Grandmother's salve recipe come home with you.";
         }
 
