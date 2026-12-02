@@ -86,6 +86,8 @@ namespace LightKeeper.Game.Farluck
             dice = new Mulberry32Dice(diceSeed != 0 ? diceSeed : (Environment.TickCount ^ Guid.NewGuid().GetHashCode()) | 1);
             if (Trip == null) Trip = new FarluckAdventure(Data, save.style, Math.Max(0, save.castle.returnShards), StartAtHearth, save.lifeform, save.role,
                 save.castle.farluckFlags.Select(c => new KeyValuePair<string, int>(c.k, c.n)), save.castle.farluckKept.Select(c => new KeyValuePair<string, int>(c.k, c.n)), dice, null, save.feature);
+            // the Creek Caves open 3 days after Cecil's story ends (N8, Nov 25)
+            var c = save.castle; Trip.CavesOpen = c.caveDone || (c.farluckQuestDone && c.day >= c.questDoneDay + LightKeeper.Core.Castle.CastleRules.DaysBetweenMissions);
             Finished = null; leaving = false;
             BuildUi();
             heroPos = new Vector2(Trip.HeroX, Trip.HeroY); drawnScene = null; saidSeen = 0;
@@ -154,9 +156,9 @@ namespace LightKeeper.Game.Farluck
             where = Ui.Label(plate, "", 14, Ink);
             fearText = Ui.Label(plate, "", 14, Ui.Hex("#ffb08a")); fearText.gameObject.SetActive(false);
 
-            // the dialog box sits low in the scene
-            boxPanel = Ui.HBox(stage, 14, new RectOffset(20, 20, 16, 16), TextAnchor.UpperLeft); Look.Parch(boxPanel); boxPanel.anchorMin = new Vector2(0, 0); boxPanel.anchorMax = new Vector2(1, 0); boxPanel.pivot = new Vector2(.5f, 0);
-            boxPanel.offsetMin = new Vector2(30, 18); boxPanel.offsetMax = new Vector2(-30, 18 + 160);
+            // the talk box sits near the top of the scene, like the castle's (DrawBox)
+            boxPanel = Ui.VBox(stage, 8, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft, true);
+            boxPanel.anchorMin = boxPanel.anchorMax = boxPanel.pivot = new Vector2(.5f, 1); boxPanel.anchoredPosition = new Vector2(0, -34); boxPanel.sizeDelta = new Vector2(1000, 0);
             var fit = boxPanel.gameObject.AddComponent<ContentSizeFitter>(); fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;   // as tall as its words
             boxPanel.gameObject.SetActive(false);
 
@@ -390,6 +392,14 @@ namespace LightKeeper.Game.Farluck
             PlaceHero();
         }
 
+        // Cecil or the Narrator in a round gold medallion, their words in a parchment bubble with a double gold edge and a tail
+        // toward them, the name on a ribbon, and your answers as dark pills under the bubble with their Style tags (N8, Dec 1).
+        const float TalkMedal = 130, TalkGap = 22;
+        static readonly Dictionary<string, Color> TalkStyle = new Dictionary<string, Color>
+        {
+            ["Serious"] = Ui.Hex("#9cc0e6"), ["Silly"] = Ui.Hex("#f0c25e"), ["Shy"] = Ui.Hex("#b4cf8e"), ["Smug"] = Ui.Hex("#d6a6e0"),
+        };
+
         void DrawBox()
         {
             var b = Adv.Box;
@@ -397,17 +407,66 @@ namespace LightKeeper.Game.Farluck
             Ui.Clear(boxPanel);
             if (b == null) return;
             bubble.gameObject.SetActive(false);
-            var face = Ui.Raw(boxPanel, "Face", Resources.Load<Texture2D>(b.Who == "Cecil" ? "Farluck/face-cecil" : "Farluck/face-narrator")); Ui.Size(face, 110, 110);
-            Ui.Outline(face.rectTransform, 2, Look.DeepGold);
-            var col = Ui.VBox(boxPanel, 6, new RectOffset(0, 0, 0, 0)); Ui.Size(col, 1000);
-            if (b.Who != "Narrator") Ui.Label(col, b.Who, 18, Ui.Hex("#7a2a1a"), FontStyle.Bold);
-            Ui.Label(col, DialogBox.ToRich(b.Text), 18, ParchInk);
+            bool cecil = b.Who == "Cecil";
+
+            // the speaker's medallion and the bubble, side by side, their bottoms level
+            var row = Ui.Box(boxPanel, "Speaker");
+            var rl = row.gameObject.AddComponent<HorizontalLayoutGroup>(); rl.spacing = TalkGap; rl.childAlignment = TextAnchor.LowerLeft;
+            rl.childControlWidth = rl.childControlHeight = true; rl.childForceExpandWidth = false; rl.childForceExpandHeight = false;
+            var medal = Ui.Box(row, "Medallion"); Ui.Size(medal, TalkMedal, TalkMedal);
+            RectTransform Mid(RectTransform r, float size) { r.anchorMin = r.anchorMax = r.pivot = new Vector2(.5f, .5f); r.sizeDelta = new Vector2(size, size); r.anchoredPosition = Vector2.zero; return r; }
+            var disc = Mid(Ui.Box(medal, "Gold", Look.DeepGold), TalkMedal); var di = disc.GetComponent<Image>(); di.sprite = DialogBox.Circle(); di.raycastTarget = false;
+            var hole = Mid(Ui.Box(medal, "Mask", Color.white), TalkMedal - 14); var hi = hole.GetComponent<Image>(); hi.sprite = DialogBox.Circle(); hi.raycastTarget = false;
+            hole.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+            var face = Ui.Raw(hole, "Portrait", Resources.Load<Texture2D>(cecil ? "Farluck/face-cecil" : "Farluck/face-narrator")); face.raycastTarget = false;
+            Mid(face.rectTransform, TalkMedal - 14);
+            var rim = Mid(Ui.Box(medal, "Rim", Look.Gold), TalkMedal - 8); var ri = rim.GetComponent<Image>(); ri.sprite = DialogBox.CircleRing(); ri.raycastTarget = false;
+            // the tail: a gold-edged diamond half hidden behind the bubble, pointing at the medallion
+            foreach (var (name, size, c) in new[] { ("Tail edge", 34f, Look.DeepGold), ("Tail", 27f, Look.Parchment) })
+            {
+                var t = Ui.Box(row, name, c); t.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; t.GetComponent<Image>().raycastTarget = false;
+                t.anchorMin = t.anchorMax = new Vector2(0, 0); t.pivot = new Vector2(.5f, .5f); t.sizeDelta = new Vector2(size, size);
+                t.anchoredPosition = new Vector2(TalkMedal + TalkGap + 3, 46); t.localRotation = Quaternion.Euler(0, 0, 45);
+            }
+            var bub = Ui.RoundBox(row, "Bubble", Look.Parchment);
+            var ble = Ui.Size(bub); ble.flexibleWidth = 1; ble.minHeight = TalkMedal;
+            var bl = bub.gameObject.AddComponent<VerticalLayoutGroup>(); bl.padding = new RectOffset(28, 28, 30, 26); bl.spacing = 8;
+            bl.childControlWidth = bl.childControlHeight = true; bl.childForceExpandWidth = true; bl.childForceExpandHeight = false;
+            Ui.RoundEdge(bub, Look.DeepGold);
+            var e2 = Ui.RoundEdge(bub, Look.Gold); Ui.Stretch(e2.rectTransform, 5, 5, 5, 5); e2.color = new Color(Look.Gold.r, Look.Gold.g, Look.Gold.b, .75f);
+            if (b.Who != "Narrator")
+            {   // the name ribbon on the bubble's top edge
+                var ribbon = Ui.RoundBox(bub, "Ribbon", cecil ? Ui.Hex("#7a2e1c") : Look.Ribbon); ribbon.GetComponent<Image>().raycastTarget = false;
+                ribbon.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                ribbon.anchorMin = ribbon.anchorMax = new Vector2(0, 1); ribbon.pivot = new Vector2(0, .5f); ribbon.anchoredPosition = new Vector2(26, 0);
+                var rbl = ribbon.gameObject.AddComponent<HorizontalLayoutGroup>(); rbl.padding = new RectOffset(16, 16, 5, 6); rbl.spacing = 10; rbl.childAlignment = TextAnchor.LowerLeft;
+                rbl.childControlWidth = rbl.childControlHeight = true; rbl.childForceExpandWidth = rbl.childForceExpandHeight = false;
+                Ui.Fit(ribbon); Ui.RoundEdge(ribbon, Ui.Hex("#e2bc62", .8f));
+                Ui.Label(ribbon, b.Who, 18, Look.Cream, FontStyle.Bold).horizontalOverflow = HorizontalWrapMode.Overflow;
+                if (cecil) Ui.Label(ribbon, "Farluck Farm", 13, Ui.Hex("#f6ead0", .78f)).horizontalOverflow = HorizontalWrapMode.Overflow;
+            }
+            var words = Ui.Label(bub, DialogBox.ToRich(b.Text), 19, ParchInk); words.lineSpacing = 1.15f;
+
+            // your answers: pills resting just under the bubble, lined up with it past the medallion
+            var answers = Ui.VBox(boxPanel, 8, new RectOffset((int)(TalkMedal + TalkGap), 0, 6, 0), TextAnchor.UpperLeft, true);
             for (int i = 0; i < b.Options.Count; i++)
             {
                 int k = i; var o = b.Options[i];
-                var (box, content, _) = Ui.Button(col, "Answer " + (i + 1), Ui.Hex("#e6d3a8"), Line, () => Answer(k), new RectOffset(14, 14, 7, 8));
-                Look.Pill(box);
-                Ui.Label(content, $"<color=#c99a3c><b>{i + 1}</b></color>  {DialogBox.ToRich(o.Text).Replace("#5a4630", "#d6c3a0")}" + (o.Style != "" ? $"   <color=#f0c25e><i>{o.Style}</i></color>" : ""), 16, Look.Cream).horizontalOverflow = HorizontalWrapMode.Wrap;
+                var pill = Ui.RoundBox(answers, "Answer " + (i + 1), Look.PillFill);
+                var fill = pill.GetComponent<Image>(); var edge = Ui.RoundEdge(pill, Look.PillEdge);
+                var pl = pill.gameObject.AddComponent<HorizontalLayoutGroup>(); pl.padding = new RectOffset(16, 14, 10, 11); pl.spacing = 10; pl.childAlignment = TextAnchor.MiddleLeft;
+                pl.childControlWidth = pl.childControlHeight = true; pl.childForceExpandWidth = false; pl.childForceExpandHeight = false;
+                var btn = pill.gameObject.AddComponent<Button>(); btn.transition = Selectable.Transition.None; btn.targetGraphic = fill; btn.onClick.AddListener(() => Answer(k));
+                Look.Hover(pill.gameObject, fill, edge, Look.PillFill, Look.PillHot, Look.PillEdge, Look.GoldHot);
+                var n = Ui.Label(pill, (i + 1).ToString(), 16, Look.Gold, FontStyle.Bold); Ui.Size(n, 14);
+                var text = Ui.Label(pill, DialogBox.ToRich(o.Text).Replace("<color=#5a4630>", "<color=#d6c3a0>"), 16, Look.Cream); Ui.Size(text).flexibleWidth = 1;
+                if (!string.IsNullOrEmpty(o.Style))
+                {   // the Style tag, in its Style's color
+                    var c = TalkStyle.TryGetValue(o.Style, out var sc) ? sc : Look.Gold;
+                    var tag = Ui.RoundBox(pill, "Style", new Color(0, 0, 0, 0)); var tagEdge = Ui.RoundEdge(tag, c); var tel = tagEdge.gameObject.GetComponent<LayoutElement>() ?? tagEdge.gameObject.AddComponent<LayoutElement>(); tel.ignoreLayout = true;
+                    var tl = tag.gameObject.AddComponent<HorizontalLayoutGroup>(); tl.padding = new RectOffset(9, 9, 2, 3); tl.childControlWidth = tl.childControlHeight = true; tl.childForceExpandWidth = tl.childForceExpandHeight = false; tl.childAlignment = TextAnchor.MiddleCenter; var tagLe = Ui.Size(tag); tagLe.flexibleWidth = 0;
+                    Ui.Label(tag, o.Style, 13, c, FontStyle.Bold);
+                }
             }
         }
 
