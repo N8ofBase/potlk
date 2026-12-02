@@ -49,6 +49,8 @@ namespace LightKeeper.Core.Castle
         public bool farluckDone, trained, trainWon, firstMeal, started;
         /// <summary>Farluck Farm's quest is finished (steps 4 to 11), and the Creek Caves (mission 2) are done: Treywind wakes and the Training Ground opens.</summary>
         public bool farluckQuestDone, caveDone;
+        /// <summary>The day of your last dig and last cook (one of each a day), and the day Farluck's story ended (the Creek Caves open 3 days later). N8, Nov 25.</summary>
+        public int dugDay, cookedDay, questDoneDay;
         /// <summary>Farluck's story flags between trips (S.farluckFlags), and the farm's story things that wait there (buckets, herbs, the salve).</summary>
         public List<Count> farluckFlags = new List<Count>(), farluckKept = new List<Count>();
         /// <summary>Your Keeper's level from the story: 2 after Rotfang, 3 after the Creek Caves.</summary>
@@ -156,6 +158,19 @@ namespace LightKeeper.Core.Castle
             return grown;
         }
 
+        // ---------------------------------------------------------------- days (N8, Nov 25): sleep opens after Farluck's story, one
+        // night at a time; a day allows one dig and one cooking session (and the farm's buckets); missions are 3 days apart
+        public const int DaysBetweenMissions = 3;
+        public bool CanRest => S.farluckQuestDone;
+        public bool DugToday => S.dugDay == S.day;
+        public bool CookedToday => S.cookedDay == S.day;
+        public void MarkDug() => S.dugDay = S.day;
+        public void MarkCooked() => S.cookedDay = S.day;
+        /// <summary>Days of castle work left before the Creek Caves open (0 once they're open).</summary>
+        public int DaysUntilCaves => Math.Max(0, S.questDoneDay + DaysBetweenMissions - S.day);
+        public bool CavesOpen => S.farluckQuestDone && DaysUntilCaves == 0;
+        public string NotToday(string what) => $"You've {what} today. " + (CanRest ? "Rest a night in the Barracks to " + (what == "dug" ? "dig" : "cook") + " again." : "You can rest once Cecil's story at Farluck Farm is done.");
+
         public static string RestMessage(int day, int grown, int wilted = 0) =>
             $"You rest a night and wake on day {day}.{(grown > 0 ? $" {grown} {(grown == 1 ? "plot is" : "plots are")} ready to harvest." : "")}" +
             (wilted > 0 ? $" {wilted} {(wilted == 1 ? "plot has" : "plots have")} wilted." : "");
@@ -212,9 +227,13 @@ namespace LightKeeper.Core.Castle
         public string NextStep(bool onTrip = false, bool learnedLevel3 = false, bool armed = true)
         {
             if (!S.farluckDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : !armed ? "Open your chest in the Barracks and put on your gear." : "Farluck Farm needs help. Talk to Wexler in the Courtyard.";
-            if (!S.IsBuilt("farm")) return CanAfford(Room("farm").Cost) ? "You have enough to build the Farm. Walk to its plot and open the doors." : "Salvage in the Scrap Yard with Shnee, then build the Farm (4 Stone, 2 Wood).";
-            if (!S.IsBuilt("kitchen")) return CanAfford(Room("kitchen").Cost) ? "Build the Kitchen next to the Farm." : "Keep salvaging and farming, then build the Kitchen (3 Stone, 3 Wood, 1 Tar Oil).";
-            if (S.farluckQuestDone && !S.caveDone) return "The creek is still dry. Go back down to Farluck Farm and follow the creek bed up to the caves.";
+            // N8, Nov 25: Cecil's story first (no sleep until it's done), then 3 days of castle work before the Creek Caves
+            if (!S.farluckQuestDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : "Cecil still needs help. Go back down to Farluck Farm from the Courtyard.";
+            string wait = !S.caveDone && DaysUntilCaves > 0 ? $"{DaysUntilCaves} more {(DaysUntilCaves == 1 ? "day" : "days")} of castle work before the Creek Caves. " : "";
+            if (!S.IsBuilt("farm")) return wait + (CanAfford(Room("farm").Cost) ? "You have enough to build the Farm. Walk to its plot and open the doors." : "Salvage in the Scrap Yard with Shnee, then build the Farm (4 Stone, 2 Wood).");
+            if (!S.IsBuilt("kitchen")) return wait + (CanAfford(Room("kitchen").Cost) ? "Build the Kitchen next to the Farm." : "Keep salvaging and farming, then build the Kitchen (3 Stone, 3 Wood, 1 Tar Oil).");
+            if (!S.caveDone) return wait != "" ? wait + "Dig, farm and cook, then rest in the Barracks to pass a night."
+                : "The creek is still dry. Go back down to Farluck Farm and follow the creek bed up to the caves.";
             if (S.caveDone && !learnedLevel3) return "Treywind is awake! Find them at the Training Ground to learn your level 3 ability.";
             return "Choose which sections to build on the open plots. Cook Cecil's Char Bean Soup in the Kitchen" + (S.caveDone ? ", and practice with Treywind any time." : ".");
         }

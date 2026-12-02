@@ -90,11 +90,11 @@ namespace LightKeeper.EditorTools
                 hub.StandAt("farm"); Shot("02-hall-farm");
                 hub.ShowRoom("farm"); Shot("03-build-farm");
                 hub.ShowRoom("scrap"); Shot("04-scrap");
-                hub.StartDig();
+                hub.S.dugDay = 0; hub.StartDig();
                 var t = hub.Dig.Target; hub.Dig.Dig((t.c + 3) % 7, t.r); hub.Dig.Dig(t.c, (t.r + 2) % 5); hub.ShowDig(); Shot("05-dig");
                 hub.Dig.Dig(t.c, t.r); hub.ShowDig(); Shot("06-dig-found");
                 // Scrap Yard level 4: dig straight down to the old vaults, then crack a boulder and light the Lantern
-                S.SetLevel("scrap", 4); S.tier = 3; hub.StartDig(); var dd = hub.Down;
+                S.SetLevel("scrap", 4); S.tier = 3; hub.S.dugDay = 0; hub.StartDig(); var dd = hub.Down;
                 dd.ChooseTool("lantern"); hub.ShowDigDown(); Shot("06a-dig-down-start");
                 for (int k = 0; k < 40 && dd.Layer < 3 && !dd.Over; k++) { var s = dd.B.Stars.First(p => !dd.B.Found.Contains(p)); dd.Dig(s.c, s.r); }
                 var vault = dd.B; dd.Dig(vault.Boulders[0].c, vault.Boulders[0].r);
@@ -110,14 +110,14 @@ namespace LightKeeper.EditorTools
                 foreach (var i in open) hub.Farm.Tap(i);                                         // plow them all
                 hub.Farm.PickSeed("gorgrain"); hub.Farm.Tap(open[0]); hub.Farm.Tap(open[1]); hub.Farm.PickSeed("jeewa"); hub.Farm.Tap(open[2]);
                 hub.Farm.Tap(open[0]); hub.Farm.Tap(open[2]);                                    // water two of the three
-                hub.DoRest(); hub.Farm.Tap(open[1]); hub.ShowFarm(); Shot("07-farm");
+                hub.S.farluckQuestDone = true; hub.DoRest(); hub.Farm.Tap(open[1]); hub.ShowFarm(); Shot("07-farm");
                 hub.Farm.Tap(open[0]); var res = hub.Farm.Result; hub.RedrawFarm(); Shot("08-farm-grown");
                 S.AddM("stone", 10); S.AddM("wood", 7); S.AddM("taroil", 2); S.farluckDone = true;
                 hub.Farm.Upgrade(); hub.ShowFarm(); hub.Farm.Upgrade(); hub.ShowFarm(); Shot("08b-farm-stream");
                 hub.ShowRoom("farm"); Shot("08c-farm-room");
                 S.SetCrop("gorgrain", 4); S.SetCrop("charbean", 3);
                 hub.ShowKitchen(); Shot("09-kitchen");
-                hub.StartCook(hub.Data.Recipe("porridge"));
+                hub.S.cookedDay = 0; hub.StartCook(hub.Data.Recipe("porridge"));
                 for (int f = 0; f < 280; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; if (hub.Cook.CueOn && f % 9 == 0) hub.StirNow(); hub.StepCook(1 / 60f); }
                 Shot("10-cook");
                 for (int f = 0; f < 2000 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; hub.StepCook(1 / 60f); }
@@ -125,7 +125,7 @@ namespace LightKeeper.EditorTools
                 // Kitchen level 3: Hearty Comet Stew (chop, two pots, season)
                 S.SetLevel("kitchen", 3); S.tier = 3; foreach (var k in new[] { "quobulb", "snarproot", "halowart" }) S.SetCrop(k, 1); S.SetCrop("charbean", 2);
                 hub.ShowKitchen(); Shot("11a-kitchen-levels");
-                hub.StartCook(hub.Data.Recipe("stew"));
+                hub.S.cookedDay = 0; hub.StartCook(hub.Data.Recipe("stew"));
                 for (int f = 0; f < 200; f++) { if (hub.Cook.ChopX > 48 && hub.Cook.ChopX < 52) hub.ChopNow(); hub.StepCook(1 / 60f); }
                 Shot("11b-cook-chop");
                 for (int f = 0; f < 2400 && hub.Cook.Stage != LightKeeper.Core.Castle.CookGame.Simmering; f++) hub.StepCook(1 / 60f);

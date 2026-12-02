@@ -225,6 +225,7 @@ namespace LightKeeper.Game.Castle
 
         public void DoRest()
         {
+            if (!Rules.CanRest) { Box.ShowToast("Not yet. Farluck Farm needs you first: you can rest once Cecil's story is done."); return; }
             int grown = Rules.Rest(out int wilted); Keep();
             Box.ShowToast(CastleRules.RestMessage(S.day, grown, wilted));
             if (Screen == "farm") ShowFarm(); else RefreshSide();
@@ -1101,7 +1102,7 @@ namespace LightKeeper.Game.Castle
                 return " Back on the Comet, someone is waiting for you: Treywind is awake! The Training Ground is open.";
             }
             if (!r.Has("done") || S.farluckQuestDone) return "";
-            S.farluckQuestDone = true; S.tier = Math.Max(S.tier, 1); S.SetSeeds("jeewa", S.Seeds("jeewa") + 2);
+            S.farluckQuestDone = true; S.questDoneDay = S.day; S.tier = Math.Max(S.tier, 1); S.SetSeeds("jeewa", S.Seeds("jeewa") + 2);
             var c = "The creek is still dry. It starts in the caves up the creek bed, where Treywind went."; if (!Save.clues.Contains(c)) Save.clues.Add(c);
             return " Farluck Farm is safe: 2 Jeewa seeds and Grandmother's salve recipe come home with you.";
         }

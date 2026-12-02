@@ -65,6 +65,7 @@ namespace LightKeeper.PlayModeTests
                 hub.S.farluckDone = true; hub.S.Tidy();   // home from Farluck: the Scrap Yard opens
                 Assert.IsTrue(hub.S.built.Contains("scrap"), "the Scrap Yard opens after Farluck");
 
+                // these tests stand for a Keeper well into castle building: the day's one dig and one cook are cleared before each repeat (N8, Nov 25)
                 // walk right from the Barracks until the Scrap Yard door is near, then go in
                 hub.StandAt("barracks");
                 for (int f = 0; f < 120; f++) hub.StepHall(1 / 60f);   // standing still
@@ -72,7 +73,7 @@ namespace LightKeeper.PlayModeTests
                 Assert.AreEqual("room", hub.Screen); Assert.AreEqual("scrap", hub.RoomId);
 
                 // dig every patch in order until the game ends
-                hub.StartDig();
+                hub.S.dugDay = 0; hub.StartDig();
                 for (int r = 0; r < 5 && !hub.Dig.Over; r++) for (int c = 0; c < 7 && !hub.Dig.Over; c++) hub.Dig.Dig(c, r);
                 hub.ShowDig(); yield return null;
                 Assert.IsTrue(hub.Dig.Over); Assert.IsNotNull(hub.Dig.Result.Text);
@@ -80,7 +81,7 @@ namespace LightKeeper.PlayModeTests
                 // buy Scrap Yard level 2: the next dig goes down through layers
                 hub.S.AddM("stone", 4); hub.S.AddM("wood", 3);
                 Assert.IsTrue(hub.Rules.UpgradeScrap(out _));
-                hub.StartDig(); yield return null;
+                hub.S.dugDay = 0; hub.StartDig(); yield return null;
                 Assert.IsNotNull(hub.Down, "level 2 digs down");
                 for (int k = 0; k < 60 && !hub.Down.Over; k++) { var b = hub.Down.B; var at = Enumerable.Range(0, b.L.Rows * b.L.Cols).Select(i => (c: i % b.L.Cols, r: i / b.L.Cols)).First(p => !b.Dug.ContainsKey(p)); hub.Down.Dig(at.c, at.r); }
                 hub.ShowDigDown(); yield return null;
@@ -99,7 +100,7 @@ namespace LightKeeper.PlayModeTests
                 Assert.AreEqual(LightKeeper.Core.Castle.FarmGame.Tapped.Planted, hub.Farm.Tap(plot));
                 Assert.AreEqual("gorgrain", hub.S.plots[plot].crop);
                 Assert.AreEqual(LightKeeper.Core.Castle.FarmGame.Tapped.Watered, hub.Farm.Tap(plot));
-                hub.DoRest(); yield return null;
+                hub.S.farluckQuestDone = true; hub.DoRest(); yield return null;
                 Assert.IsTrue(hub.S.plots[plot].ready, "watered Gorgrain grows in one night");
                 hub.Farm.Tap(plot); yield return null;
                 Assert.IsTrue(hub.S.plots[plot].Empty && !hub.S.plots[plot].plowed, "harvested, and the plot needs plowing again");
@@ -108,7 +109,7 @@ namespace LightKeeper.PlayModeTests
                 Assert.IsTrue(hub.Rules.Build("kitchen"));
                 hub.S.SetCrop("gorgrain", 2);
                 hub.ShowKitchen(); yield return null;
-                hub.StartCook(hub.Data.Recipe("porridge"));
+                hub.S.cookedDay = 0; hub.StartCook(hub.Data.Recipe("porridge"));
                 Assert.AreEqual(0, hub.S.Crop("gorgrain"), "the Gorgrain goes in the pot");
                 for (int f = 0; f < 2400 && !hub.Cook.Done; f++) { hub.Cook.Holding = hub.Cook.Heat < hub.Cook.ZoneCenter; if (hub.Cook.CueOn) hub.StirNow(); hub.StepCook(1 / 60f); if (f % 60 == 0) yield return null; }
                 Assert.IsTrue(hub.Cook.Done, "30 seconds at the hearth");
@@ -116,7 +117,7 @@ namespace LightKeeper.PlayModeTests
 
                 // Kitchen level 2: a Jeewa Tart in stages (chop, simmer, season)
                 hub.S.SetLevel("kitchen", 2); hub.S.SetCrop("jeewa", 2); hub.S.SetCrop("gorgrain", 1);
-                hub.StartCook(hub.Data.Recipe("tart"));
+                hub.S.cookedDay = 0; hub.StartCook(hub.Data.Recipe("tart"));
                 Assert.AreEqual(LightKeeper.Core.Castle.CookGame.Chopping, hub.Cook.Stage, "a level 2 dish starts at the chopping board");
                 for (int f = 0; f < 4000 && !hub.Cook.Done; f++)
                 {

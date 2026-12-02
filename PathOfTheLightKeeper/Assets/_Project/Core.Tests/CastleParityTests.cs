@@ -197,6 +197,23 @@ namespace LightKeeper.Core.Tests
             Assert.Greater(digs, 20); Assert.Greater(downs, 50); Assert.Greater(staged, 15); Assert.Greater(steps, 200); Assert.Greater(cooks, 30);
         }
 
+        /// <summary>Days pace the castle (N8, Nov 25): no sleep until Farluck's story is done, one dig and one cook a day, and the
+        /// Creek Caves 3 days after the story ends.</summary>
+        [Test]
+        public void DaysPaceTheCastle()
+        {
+            var s = CastleState.New(data); var r = new CastleRules(data, s);
+            Assert.IsFalse(r.CanRest, "no sleep before Farluck's story is done");
+            Assert.IsFalse(r.DugToday); r.MarkDug(); Assert.IsTrue(r.DugToday, "one dig a day");
+            StringAssert.Contains("once Cecil's story", r.NotToday("dug"));
+            s.farluckDone = true; s.farluckQuestDone = true; s.questDoneDay = s.day;   // home from Farluck, Cecil's story done
+            Assert.IsTrue(r.CanRest);
+            Assert.AreEqual(3, r.DaysUntilCaves); Assert.IsFalse(r.CavesOpen);
+            StringAssert.Contains("3 more days", r.NextStep());
+            r.Rest(); Assert.IsFalse(r.DugToday, "a new day, a new dig"); Assert.AreEqual(2, r.DaysUntilCaves);
+            r.Rest(); r.Rest(); Assert.AreEqual(0, r.DaysUntilCaves); Assert.IsTrue(r.CavesOpen, "three nights later the caves open");
+        }
+
         // ---------------------------------------------------------------- the rules around the games
         [Test]
         public void BuildingFollowsTheOrder()

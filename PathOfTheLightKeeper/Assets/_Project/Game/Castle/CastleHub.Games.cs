@@ -163,6 +163,8 @@ namespace LightKeeper.Game.Castle
 
         public void StartDig()
         {
+            if (Rules.DugToday) { Box.ShowToast("Shnee: \"" + Rules.NotToday("dug") + "\""); return; }   // one dig a day (N8, Nov 25)
+            Rules.MarkDug(); Keep();
             digNote = null;
             if (S.Level("scrap") >= 2) { Dig = null; Down = new DigDown(Rules, Dice, Save.warm.Contains("shnee")); ShowDigDown(); }
             else { Down = null; Dig = new DigGame(Rules, Dice, Save.warm.Contains("shnee")); ShowDig(); }
@@ -409,6 +411,8 @@ namespace LightKeeper.Game.Castle
         public void StartCook(RecipeInfo r)
         {
             if (!Rules.CanCook(r)) return;
+            if (Rules.CookedToday) { Box.ShowToast(Rules.NotToday("cooked")); return; }   // one cooking session a day (N8, Nov 25)
+            Rules.MarkCooked();
             cookClock = 0;
             Cook = new CookGame(Rules, Dice, r, cookClock); Keep();
             Clear("kitchen", "kitchen"); cookShown = false;

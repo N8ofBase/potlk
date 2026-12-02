@@ -144,7 +144,7 @@ namespace LightKeeper.PlayModeTests
             GameSave.PathOverride = Path.Combine(Application.temporaryCachePath, "farluck-cave-playtest.json");
             GameSave.Delete();
             var save = new GameSave { phase = GameSave.Castle, heroName = "Tamsin", lifeform = "Sapien", role = "Champion", style = "Serious" };
-            var c = save.castle; c.started = true; c.built.AddRange(new[] { "barracks", "scrap" }); c.farluckDone = true; c.farluckQuestDone = true; c.returnShards = 1; c.anchors.Add("farluck-hearth");
+            var c = save.castle; c.started = true; c.built.AddRange(new[] { "barracks", "scrap" }); c.farluckDone = true; c.farluckQuestDone = true; c.questDoneDay = 1; c.day = 4;   /* 3 days after the finale: the caves are open (N8, Nov 25) */ c.returnShards = 1; c.anchors.Add("farluck-hearth");
             foreach (var f in new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "bucketA", "bucketB", "wellWon", "hauled", "carried", "souped", "salved", "maple", "snarp", "story", "dusk", "garden", "creekSeen", "thread2", "rotfang", "yardBack", "done" })
                 c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = f, n = 1 });
             c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = "level", n = 2 }); c.farluckKept.Add(new LightKeeper.Core.Castle.Count { k = "Cecil's Charm", n = 1 });

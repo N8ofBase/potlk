@@ -73,6 +73,24 @@ namespace LightKeeper.Core.Tests
             Assert.IsTrue(CecilOut(At("souped", "salved", "story", "dusk")), "at dusk he's out again");
         }
 
+        /// <summary>The way upstream waits until the castle opens the caves (3 days after Farluck's story, N8 Nov 25).</summary>
+        [Test]
+        public void CreekBedWaitsUntilTheCavesOpen()
+        {
+            var f = new FarluckAdventure(data, "Serious", 1, true, "Leyf", "Maverick",
+                new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "garden", "done" }.Select(x => new KeyValuePair<string, int>(x, 1)).ToList(),
+                new List<KeyValuePair<string, int>>(), new Mulberry32Dice(7), null, null);
+            foreach (var step in new[] { "east", "east", "creekbed" }) f.Activate(step);   // the yard, the orchard path, the spring well, then down the creek bed
+            Assert.AreEqual("creek", f.Scene.Id, "at the creek bed");
+            f.CavesOpen = false;
+            f.Activate("upstream");
+            Assert.AreEqual("creek", f.Scene.Id, "still in the creek bed");
+            StringAssert.Contains("few days", f.Said);
+            f.CavesOpen = true;
+            f.Activate("upstream");
+            Assert.AreEqual("cavemouth", f.Scene.Id, "open: up to the cave mouth");
+        }
+
         [Test]
         public void SheetMatchesTheTables()
         {

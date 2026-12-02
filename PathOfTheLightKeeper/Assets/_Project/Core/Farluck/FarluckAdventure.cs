@@ -299,6 +299,7 @@ namespace LightKeeper.Core.Farluck
             }
             if (verb == "Look") { HeroFace(h); DoLook(h); return; }
             HeroX = h.Stand[0]; HeroY = h.Stand[1];
+            if (h.Exit == "cavemouth" && verb == "Walk" && !CavesOpen) { Say("Mud and fallen branches still choke the creek bed upstream. Give it a few days of work at the castle, then come back."); return; }
             if (h.Exit != null && verb == "Walk") { Load(h.Exit); return; }
             if (Handle(Scene.Id, h.Id, verb)) return;
             if (verb == "Walk") { DoLook(h); return; }
@@ -330,6 +331,10 @@ namespace LightKeeper.Core.Farluck
             foreach (var v in new[] { "Take", "Use", "Talk" }) if (Handle(Scene.Id, h.Id, v)) return;   // a spot with no answer for a verb says nothing
             DoLook(h);
         }
+
+        /// <summary>Whether the way upstream to the Creek Caves is clear: the castle sets it false until 3 days after Farluck's story ends
+        /// (N8, Nov 25). True by default, as in the prototype.</summary>
+        public bool CavesOpen = true;
 
         public bool FacingRight { get; private set; } = true;
         void HeroFace(HotInfo h) => FacingRight = h.CenterX >= HeroX;

@@ -55,3 +55,8 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 ## Nov 25, 2026: the Scrap Yard opens after Farluck
 - The castle starts with only the Barracks. The Scrap Yard is fallen stone ("Shnee will dig it out once you're back from Farluck Farm") until the first trip to Farluck ends; then Bruxanna sends you there to salvage for the Farm.
 
+## Nov 25, 2026: days between missions
+- You can sleep only once Cecil's story at Farluck is done (the finale), one night at a time.
+- A day allows one dig in the Scrap Yard and one cooking session in the Kitchen, plus the farm's water buckets; sleeping gives them back.
+- Missions are 3 days apart: the Creek Caves open 3 days after Farluck's finale (the creek bed upstream is choked with mud until then). The same gap is meant for later missions.
+
