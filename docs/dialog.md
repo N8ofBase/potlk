@@ -28,9 +28,9 @@ That writes your changes into the prototype (`castle-comet.html`) and rebuilds t
   - `When:` is set in code. You can't change it here.
 - `(no line)` means the node has no words of its own (the game draws a screen instead).
 
-**Arrows that leave the talk** do something in the game: `close` ends it, `play:dig` starts a minigame, `room:scrap` walks to a room, `talk:wexler` or `talk:wexler:mission` opens someone else's talk, and words like `rest`, `chest`, `mirror`, `avatar`, `openchest`, `trip`, `battle`, `future` are game actions. Keep those as they are.
+**Arrows that leave the talk** do something in the game: `close` ends it, `play:dig` starts a minigame, `room:scrap` walks to a room, `talk:wexler` or `talk:wexler:mission` opens someone else's talk, and words like `rest`, `chest`, `mirror`, `avatar`, `openchest`, `trip`, `redo`, `battle`, `future` are game actions. Keep those as they are.
 
-**Safe to change:** any words, which answers a Style sees, who warms up, Charm numbers, clues, and where answers go. You can add answers and new nodes. **Careful:** the game opens some nodes by name (`start`, `q1`, `change`, `wake1`, `mission1`, `salvage1`, `mission`, `coins`, `rack`, `done`, `teach`, `wake`, `chest`, `mirror`, and the intro nodes `Brawler1` to `WhisperEnd`), so don't rename those.
+**Safe to change:** any words, which answers a Style sees, who warms up, Charm numbers, clues, and where answers go. You can add answers and new nodes. **Careful:** the game opens some nodes by name (`start`, `q1`, `change`, `wake1`, `mission1`, `salvage1`, `mission`, `hurt`, `coins`, `rack`, `done`, `teach`, `wake`, `chest`, `mirror`, and the intro nodes `Brawler1` to `WhisperEnd`), so don't rename those.
 
 Farluck Farm's talk (Cecil and the farm) is not in this file. It lives in `farluck-adventure.html`.
 
@@ -238,6 +238,13 @@ You're back! And look at all that: seeds, food and Cecil's own recipe! We can't 
 - To the Scrap Yard. → `room:scrap`
 - I'll look around first. → `close`
 
+### `hurt`
+
+*(She hurries over with a tin.)* {NAME}! That looked like it hurt. Here, three more tins of nutrient paste. I put them with your things. Whatever knocked you down is still down there, but everything you did on the farm is still done.
+
+- Send me back down. → `redo`
+- I'll catch my breath first. → `close`
+
 ---
 
 ## Bruxanna in the Kitchen · `kitchen`
@@ -338,6 +345,13 @@ Farluck Farm, below the forest. The crops are failing, plague gremlins are in th
 
 - Send me down. → `trip`
 - Not yet. → `close`
+
+### `hurt`
+
+My crystals felt that one land, {NAME}. That looked like it hurt. Bruxanna sent three more tins of nutrient paste. They are with your things. The farm remembers everything you did, so you can walk right back to it.
+
+- Send me back down. → `redo`
+- Give me a minute. → `close`
 
 ---
 

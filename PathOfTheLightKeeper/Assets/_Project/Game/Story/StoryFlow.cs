@@ -38,7 +38,7 @@ namespace LightKeeper.Game.Story
         public string Screen { get; private set; }
         public int OpeningIndex { get; private set; }
         public HeroSheet Draft { get; private set; }
-        /// <summary>Set by the castle before loading this scene: "mirror" opens the long mirror on your Keeper.</summary>
+        /// <summary>Set by the castle before loading this scene: "mirror" opens the long mirror on your Keeper ("mirror:dice" on its Crit Dice).</summary>
         public static string Request;
         public const string CastleScene = "CastleComet";
 
@@ -79,7 +79,7 @@ namespace LightKeeper.Game.Story
         /// <summary>Goes to the screen for the saved phase (the prototype's start-up).</summary>
         public void Resume()
         {
-            if (Request == "mirror" && Save.phase == GameSave.Castle) { Request = null; OpenMirror(false); return; }
+            if (Request != null && Request.StartsWith("mirror") && Save.phase == GameSave.Castle) { var tab = Request == "mirror:dice" ? "dice" : "look"; Request = null; OpenMirror(false, tab); return; }
             Request = null;
             if (Save.phase == GameSave.Castle && Application.isPlaying && Application.CanStreamedLevelBeLoaded(CastleScene)) { SceneManager.LoadScene(CastleScene); return; }
             switch (Save.phase)
@@ -495,13 +495,36 @@ namespace LightKeeper.Game.Story
 
         // ================================================================ 7. the long mirror
         /// <summary>Opens the mirror on the saved Keeper (ShowMirror redraws it while you choose).</summary>
-        public void OpenMirror(bool first) { Draft = Save.Sheet(); mirrorForm = null; ShowMirror(first); }
-        RectTransform mirrorForm;
+        public void OpenMirror(bool first, string tab = "look") { Draft = Save.Sheet(); MirrorTab = tab; ShowMirror(first); }
+        /// <summary>The mirror's open tab: "look", "feature", "focus", or "dice" (once the Barracks Boutique is built).</summary>
+        public string MirrorTab = "look";
+        InputField nameField;
+        /// <summary>Keeps a name typed on the Look tab before the page redraws.</summary>
+        void KeepName() { if (nameField != null) { var n = HeroBuild.CleanName(nameField.text); if (n != null) Draft.Name = n; } }
+
+        /// <summary>A section's title and a line on what it is for.</summary>
+        void SectionIntro(Transform parent, string title, string words)
+        {
+            Ui.Label(parent, title, 15, Gold2, FontStyle.Bold);
+            Ui.Label(parent, words, 14, Soft).lineSpacing = 1.05f;
+            var gap = Ui.Box(parent, "Gap"); Ui.Size(gap, -1, 4);
+        }
+
+        /// <summary>A big choice card (the Feature and ability cards): a column of words, gold when chosen.</summary>
+        RectTransform BigCard(Transform parent, bool on, Action click, float width)
+        {
+            var (b, content, _) = Ui.Button(parent, "Card", on ? CardOn : Card, on ? Gold2 : Edge, click, new RectOffset(16, 16, 12, 12));
+            var edge = Look.Pill(b);
+            if (on) { var f0 = b.GetComponent<Image>(); f0.color = CardOn; edge.color = Gold2; Look.Hover(b.gameObject, f0, edge, CardOn, CardOn, Gold2, Gold2); }
+            Ui.Size(b, width);
+            content.GetComponent<HorizontalLayoutGroup>().childAlignment = TextAnchor.UpperLeft;
+            var v = Ui.VBox(content, 6, new RectOffset(0, 0, 0, 0)); Ui.Size(v, width - 32);
+            return v;
+        }
 
         public void ShowMirror(bool first)
         {
-            float scrolled = Screen == "mirror" && mirrorForm != null ? mirrorForm.anchoredPosition.y : 0;
-            Screen = "mirror"; Clear();
+            Screen = "mirror"; Clear(); nameField = null;
             Box.SetDim(.55f);
             Draft = Draft ?? Save.Sheet();
             Draft.Style = Draft.Style ?? Save.style ?? "Serious";
@@ -513,80 +536,144 @@ namespace LightKeeper.Game.Story
             Ui.Label(head, first ? "Choose your new self" : "Your reflection", 26, Gold2, FontStyle.Bold);
             Ui.Label(head, first ? Story.Line("mirrorFirst") : "Change your look and your choices any time you're in the Barracks.", 14, Soft);
 
-            // the form, in a scroll view
-            var view = Ui.Box(body, "Form", new Color(0, 0, 0, .15f)); view.anchorMin = new Vector2(0, 0); view.anchorMax = new Vector2(0, 1); view.pivot = new Vector2(0, .5f);
-            view.offsetMin = new Vector2(16, 16); view.offsetMax = new Vector2(16 + 960, -92);
-            view.gameObject.AddComponent<RectMask2D>();
-            var form = Ui.VBox(view, 8, new RectOffset(10, 10, 8, 16), TextAnchor.UpperLeft, true);
-            form.anchorMin = new Vector2(0, 1); form.anchorMax = new Vector2(1, 1); form.pivot = new Vector2(.5f, 1); form.sizeDelta = Vector2.zero;
-            Ui.Fit(form, false, true);
-            var scroll = view.gameObject.AddComponent<ScrollRect>(); scroll.content = form; scroll.horizontal = false; scroll.scrollSensitivity = 30; scroll.movementType = ScrollRect.MovementType.Clamped;
-            mirrorForm = form;
+            // the form: tabs, each one fitting without a scroll (N8, Dec 2): your look, your Feature, your first ability by Focus,
+            // and the Crit Dice once the Barracks Boutique is built
+            bool boutique = Save.castle != null && Save.castle.sections.Any(p => p.v == "boutique");
+            var tabs = new List<(string key, string label)> { ("look", "1  Look"), ("feature", "2  Feature"), ("focus", "3  First ability") };
+            if (boutique) tabs.Add(("dice", "4  Crit Dice"));
+            if (!tabs.Any(t => t.key == MirrorTab)) MirrorTab = "look";
+            const float FormW = 960, FormTop = 92;
+            var strip = Ui.HBox(body, 6, new RectOffset(0, 0, 0, 0), TextAnchor.LowerLeft);
+            strip.anchorMin = strip.anchorMax = strip.pivot = new Vector2(0, 1); strip.anchoredPosition = new Vector2(16, -FormTop); strip.sizeDelta = new Vector2(FormW, 44);
+            foreach (var (key, label) in tabs)
+            {
+                string k = key; bool on = MirrorTab == k;
+                var (tb, tc, _) = Ui.Button(strip, label, on ? CardOn : Card, on ? Gold2 : Edge, () => { MirrorTab = k; ShowMirror(first); }, new RectOffset(18, 18, 9, 9));
+                var te = Look.Pill(tb); if (on) { te.color = Gold2; Look.Hover(tb.gameObject, tb.GetComponent<Image>(), te, CardOn, CardOn, Gold2, Gold2); }
+                Ui.Size(tb, 190);
+                Ui.Label(tc, label, 16, on ? Gold2 : Pale, FontStyle.Bold, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+            }
+            var form = Ui.Box(body, "Form", new Color(0, 0, 0, .15f)); form.anchorMin = new Vector2(0, 0); form.anchorMax = new Vector2(0, 1); form.pivot = new Vector2(0, .5f);
+            form.offsetMin = new Vector2(16, 16); form.offsetMax = new Vector2(16 + FormW, -FormTop - 52);
+            Ui.Outline(form, 1, new Color(Edge.r, Edge.g, Edge.b, .6f));
+            var page = Ui.VBox(form, 8, new RectOffset(16, 16, 14, 14), TextAnchor.UpperLeft, true); Ui.Stretch(page);
+            float pageH = 780 - FormTop - 52 - 16 - 28 - 50;   // the form's inside height, less room for the Next button
 
             var past = new { lf = Save.pastLifeform, role = Save.pastRole };
-            var nameRow = Ui.HBox(form, 10, new RectOffset(0, 0, 0, 0));
-            Ui.Label(nameRow, "NAME", 12, Soft, FontStyle.Bold);
-            var field = NameField(nameRow, Draft.Name ?? Save.heroName ?? "", "Your new name", 320);
-            field.onEndEdit.AddListener(v => { var n = HeroBuild.CleanName(v); if (n != null) Draft.Name = n; });
-
-            Head(form, "LIFEFORM", past.lf != null ? "first life: " + past.lf : null);
-            var lfRow = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
-            foreach (var lf in Story.Lifeforms) { string n = lf.Name; Chip(lfRow, n, lf.BonusText, Draft.Lifeform == n, () => { Draft.Lifeform = n; Draft.Skin = 0; ShowMirror(first); }, KeeperArt.Get(n, "Folk", Draft.Lifeform == n ? Draft.Skin : 0), n, 180); }
-            var sw = Ui.HBox(form, 8, new RectOffset(0, 0, 0, 0)); Ui.Label(sw, "COLOR", 12, Soft, FontStyle.Bold);
-            var colors = Story.Lifeform(Draft.Lifeform).Colors;
-            for (int c = 0; c < colors.Count; c++) { int ci = c; Swatch(sw, colors[c], Draft.Skin == c, () => { Draft.Skin = ci; ShowMirror(first); }); }
-
-            Head(form, "ROLE", past.role != null ? "first life: " + past.role : null);
-            var roleRow = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
-            foreach (var r in Story.Roles) { string n = r.Name; Chip(roleRow, n, $"Life {r.Life}", Draft.Role == n, () => { if (Draft.Role != n) { Draft.Role = n; Draft.Focus = null; Draft.Ability = 0; var fs = Story.FeaturesFor(n); if (!fs.Any(f => f.Name == Draft.Feature)) Draft.Feature = fs[0].Name; keptFeature = ""; } ShowMirror(first); }, KeeperArt.Get(Draft.Lifeform, n, Draft.Skin), Draft.Lifeform, 180); }
-
-            Head(form, "STYLE", Save.votes.Count > 0 && Save.style != null ? "your answers chose " + Save.style : null);
-            var stRow = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
-            foreach (var st in Talk.Styles) { string n = st; Chip(stRow, n, Talk.StyleBlurbs.TryGetValue(n, out var b) ? b : "", Draft.Style == n, () => { Draft.Style = n; ShowMirror(first); }, null, null, 228); }
-
-            Head(form, "FEATURE", "pick 1 of 4 for your Role: +2 on matching rolls, and one action per fight. More at level 10.");
-            var feats = Ui.Box(form, "Features"); var fl = feats.gameObject.AddComponent<GridLayoutGroup>(); fl.cellSize = new Vector2(228, 68); fl.spacing = new Vector2(6, 6); fl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; fl.constraintCount = 4;
             keptFeature ??= first ? "" : Save.feature;   // an older Keeper keeps the Feature they had, until they change Role
             var featList = Story.FeaturesFor(Draft.Role, keptFeature);
             if (!featList.Any(f => f.Name == Draft.Feature)) Draft.Feature = featList[0].Name;
-            // every card as tall as the wordiest one (Wise's Foresight runs to four lines): the title, then about 38 letters a line at 11 points
-            float cellH = Mathf.Max(68, featList.Max(f => 32 + 13 * Mathf.Ceil(($"{f.Action}: {f.Text}").Length / 38f)));
-            fl.cellSize = new Vector2(228, cellH);
-            Ui.Size(feats, 936, ((featList.Count + 3) / 4) * (cellH + 6));
-            foreach (var f in featList) { string n = f.Name; Chip(feats, n, $"{f.Action}: {f.Text}", Draft.Feature == n, () => { Draft.Feature = n; ShowMirror(first); }, null, null, -1); }
+            var roleColor = RoleLook.Frame(Draft.Role);
 
-            Head(form, "FIRST ABILITY", "pick 1 from your Role's Focuses");
-            var abRow = Ui.HBox(form, 10, new RectOffset(0, 0, 0, 0), TextAnchor.UpperLeft);
-            foreach (var (focus, picks) in Story.Role(Draft.Role).Focuses)
+            if (MirrorTab == "look")
             {
-                var col = Ui.VBox(abRow, 6, new RectOffset(0, 0, 0, 0)); Ui.Size(col, 300);
-                Ui.Label(col, focus, 14, Gold2, FontStyle.Bold);
-                for (int i = 0; i < picks.Count; i++) { int ai = i; string fo = focus; Chip(col, picks[i].Name, picks[i].Text, Draft.Focus == fo && Draft.Ability == ai, () => { Draft.Focus = fo; Draft.Ability = ai; ShowMirror(first); }, null, null, 300); }
+                var nameRow = Ui.HBox(page, 10, new RectOffset(0, 0, 0, 4));
+                Ui.Label(nameRow, "NAME", 13, Soft, FontStyle.Bold);
+                nameField = NameField(nameRow, Draft.Name ?? Save.heroName ?? "", "Your new name", 320);
+                nameField.onEndEdit.AddListener(v => { var n = HeroBuild.CleanName(v); if (n != null) Draft.Name = n; });
+
+                Head(page, "LIFEFORM", past.lf != null ? "first life: " + past.lf : null);
+                var lfRow = Ui.HBox(page, 6, new RectOffset(0, 0, 0, 0));
+                foreach (var lf in Story.Lifeforms) { string n = lf.Name; Chip(lfRow, n, lf.BonusText, Draft.Lifeform == n, () => { KeepName(); Draft.Lifeform = n; Draft.Skin = 0; ShowMirror(first); }, KeeperArt.Get(n, "Folk", Draft.Lifeform == n ? Draft.Skin : 0), n, 180); }
+                var sw = Ui.HBox(page, 8, new RectOffset(0, 0, 2, 4)); Ui.Label(sw, "COLOR", 13, Soft, FontStyle.Bold);
+                var colors = Story.Lifeform(Draft.Lifeform).Colors;
+                for (int c = 0; c < colors.Count; c++) { int ci = c; Swatch(sw, colors[c], Draft.Skin == c, () => { KeepName(); Draft.Skin = ci; ShowMirror(first); }); }
+
+                Head(page, "ROLE", past.role != null ? "first life: " + past.role : null);
+                var roleRow = Ui.HBox(page, 6, new RectOffset(0, 0, 0, 0));
+                foreach (var r in Story.Roles) { string n = r.Name; Chip(roleRow, n, $"Life {r.Life}", Draft.Role == n, () => { KeepName(); if (Draft.Role != n) { Draft.Role = n; Draft.Focus = null; Draft.Ability = 0; var fs = Story.FeaturesFor(n); if (!fs.Any(f => f.Name == Draft.Feature)) Draft.Feature = fs[0].Name; keptFeature = ""; } ShowMirror(first); }, KeeperArt.Get(Draft.Lifeform, n, Draft.Skin), Draft.Lifeform, 180); }
+
+                Head(page, "STYLE", Save.votes.Count > 0 && Save.style != null ? "your answers chose " + Save.style : null);
+                var stRow = Ui.HBox(page, 6, new RectOffset(0, 0, 0, 0));
+                foreach (var st in Talk.Styles) { string n = st; Chip(stRow, n, Talk.StyleBlurbs.TryGetValue(n, out var b) ? b : "", Draft.Style == n, () => { KeepName(); Draft.Style = n; ShowMirror(first); }, null, null, 228); }
+            }
+            else if (MirrorTab == "feature")
+            {   // the Feature: big cards, two across, each with its one action per fight
+                SectionIntro(page, "YOUR FEATURE", $"Something you were born good at. Pick 1 of {featList.Count} for a {Draft.Role}: +2 on matching rolls, and one action you can use once per fight. More come at level 10.");
+                int rows = (featList.Count + 1) / 2;
+                float cellH = Mathf.Min(170, (pageH - 86) / rows - 10);
+                var grid = Ui.Box(page, "Features"); var gl = grid.gameObject.AddComponent<GridLayoutGroup>();
+                gl.cellSize = new Vector2(456, cellH); gl.spacing = new Vector2(16, 10); gl.constraint = GridLayoutGroup.Constraint.FixedColumnCount; gl.constraintCount = 2;
+                Ui.Size(grid, 928, rows * (cellH + 10));
+                foreach (var f in featList)
+                {
+                    string n = f.Name; bool on = Draft.Feature == n;
+                    var card = BigCard(grid, on, () => { Draft.Feature = n; ShowMirror(first); }, 456);
+                    var top = Ui.HBox(card, 8, new RectOffset(0, 0, 0, 0), TextAnchor.MiddleLeft);
+                    Ui.Label(top, n, 22, on ? Gold2 : Pale, FontStyle.Bold);
+                    if (on) Ui.Label(top, "CHOSEN", 12, Gold2, FontStyle.Bold);
+                    var act = Ui.HBox(card, 6, new RectOffset(0, 0, 0, 0), TextAnchor.MiddleLeft);
+                    Ui.Label(act, f.Action, 17, Gold2, FontStyle.Bold);
+                    Ui.Label(act, "·  once per fight", 13, Color.Lerp(roleColor, Look.Cream, .55f), FontStyle.Bold);
+                    Ui.Label(card, f.Text + ".", 15, Soft).lineSpacing = 1.05f;
+                }
+            }
+            else if (MirrorTab == "focus")
+            {   // the first ability: each Focus is its own column under a banner in your Role's color
+                var focuses = Story.Role(Draft.Role).Focuses;
+                SectionIntro(page, "YOUR FIRST ABILITY", $"A {Draft.Role} grows along {focuses.Count} Focuses. Pick 1 ability from any of them to start. Each level you can weave between them, and every 3 from one Focus earns a bonus.");
+                var cols = Ui.HBox(page, 14, new RectOffset(0, 0, 4, 0), TextAnchor.UpperLeft);
+                float colW = (928 - 14 * (focuses.Count - 1)) / Mathf.Max(1, focuses.Count);
+                foreach (var (focus, picks) in focuses)
+                {
+                    bool mine = Draft.Focus == focus;
+                    var col = Ui.VBox(cols, 0, new RectOffset(0, 0, 0, 10)); Ui.Size(col, colW, pageH - 96);
+                    Look.Frame(col, new Color(0, 0, 0, .3f));
+                    if (mine) Ui.Outline(col, 2, Gold2);
+                    var banner = Ui.Box(col, "Banner", roleColor); Ui.Size(banner, colW, 54);
+                    var bl = banner.gameObject.AddComponent<VerticalLayoutGroup>(); bl.padding = new RectOffset(14, 14, 6, 6); bl.childAlignment = TextAnchor.MiddleLeft;
+                    bl.childControlWidth = bl.childControlHeight = true; bl.childForceExpandHeight = false;
+                    Ui.Label(banner, "FOCUS", 11, new Color(1, 1, 1, .75f), FontStyle.Bold);
+                    Ui.Label(banner, focus, 20, Look.Cream, FontStyle.Bold);
+                    var inside = Ui.VBox(col, 8, new RectOffset(12, 12, 12, 0)); Ui.Size(inside, colW);
+                    for (int i = 0; i < picks.Count; i++)
+                    {
+                        int ai = i; string fo = focus; bool on = mine && Draft.Ability == ai;
+                        var card = BigCard(inside, on, () => { Draft.Focus = fo; Draft.Ability = ai; ShowMirror(first); }, colW - 24);
+                        Ui.Label(card, picks[i].Name, 18, on ? Gold2 : Pale, FontStyle.Bold);
+                        Ui.Label(card, picks[i].Text, 14, Soft);
+                        if (on) Ui.Label(card, "YOUR FIRST ABILITY", 12, Gold2, FontStyle.Bold);
+                    }
+                }
+            }
+            else
+            {   // the Crit Dice, once the Boutique is built
+                SectionIntro(page, "CRIT DICE", "Your dice, in your colors. More styles are for sale at the Barracks Boutique.");
+                foreach (var part in new[] { "body", "num", "finish" })
+                {
+                    Head(page, part == "body" ? "COLOR" : part == "num" ? "NUMBERS" : "FINISH", null);
+                    RectTransform row;
+                    if (part == "body")
+                    {   // 12 colors: a grid of 4 across, so the names have room
+                        row = Ui.Box(page, "Dice colors"); var g = row.gameObject.AddComponent<GridLayoutGroup>();
+                        g.cellSize = new Vector2(226, 36); g.spacing = new Vector2(6, 6); g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 4;
+                        Ui.Size(row, 928, ((Story.Dice[part].Count + 3) / 4) * 42);
+                    }
+                    else row = Ui.HBox(page, 6, new RectOffset(0, 0, 0, 0));
+                    foreach (var o in Story.Dice[part])
+                    {
+                        string key = o.Key; bool on = part == "body" ? Draft.DiceBody == key : part == "num" ? Draft.DiceNumbers == key : Draft.DiceFinish == key;
+                        bool locked = o.Price > 0;
+                        var (b, t) = Btn(row, o.Label + (locked ? $"  ({o.Price} coins)" : ""), () =>
+                        {
+                            if (locked) { Box.ShowToast($"{o.Label} costs {o.Price} Icosa Coins at the Barracks Boutique."); return; }
+                            if (part == "body") Draft.DiceBody = key; else if (part == "num") Draft.DiceNumbers = key; else Draft.DiceFinish = key;
+                            ShowMirror(first);
+                        }, on, 12);
+                        if (locked) b.gameObject.AddComponent<CanvasGroup>().alpha = .55f;
+                        if (part == "body" && o.Color != null) { var sw2 = Ui.Box(t.transform.parent, "Swatch", Ui.Hex(o.Color)); Ui.Size(sw2, 14, 14); sw2.SetAsFirstSibling(); }
+                    }
+                }
             }
 
-            Head(form, "CRIT DICE", "More styles at the Barracks Boutique, once it's built");
-            foreach (var part in new[] { "body", "num", "finish" })
+            // under the page: on to the next tab
+            int at = tabs.FindIndex(t => t.key == MirrorTab);
+            if (at < tabs.Count - 1)
             {
-                RectTransform row;
-                if (part == "body")
-                {   // 12 colors: a grid of 4 across, so the names have room (one row squeezed them together)
-                    row = Ui.Box(form, "Dice colors"); var g = row.gameObject.AddComponent<GridLayoutGroup>();
-                    g.cellSize = new Vector2(228, 36); g.spacing = new Vector2(6, 6); g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 4;
-                }
-                else row = Ui.HBox(form, 6, new RectOffset(0, 0, 0, 0));
-                foreach (var o in Story.Dice[part])
-                {
-                    string key = o.Key; bool on = part == "body" ? Draft.DiceBody == key : part == "num" ? Draft.DiceNumbers == key : Draft.DiceFinish == key;
-                    bool locked = o.Price > 0;
-                    var (b, t) = Btn(row, o.Label + (locked ? $"  ({o.Price} coins)" : ""), () =>
-                    {
-                        if (locked) { Box.ShowToast($"{o.Label} costs {o.Price} Icosa Coins at the Barracks Boutique, once it's built."); return; }
-                        if (part == "body") Draft.DiceBody = key; else if (part == "num") Draft.DiceNumbers = key; else Draft.DiceFinish = key;
-                        ShowMirror(first);
-                    }, on, 12);
-                    if (locked) b.gameObject.AddComponent<CanvasGroup>().alpha = .55f;
-                    if (part == "body" && o.Color != null) { var sw2 = Ui.Box(t.transform.parent, "Swatch", Ui.Hex(o.Color)); Ui.Size(sw2, 14, 14); sw2.SetAsFirstSibling(); }
-                }
+                var nav = Ui.HBox(body, 0, new RectOffset(0, 0, 0, 0), TextAnchor.MiddleRight);
+                nav.anchorMin = nav.anchorMax = nav.pivot = new Vector2(0, 0); nav.anchoredPosition = new Vector2(16 + FormW - 16 - 260, 30); nav.sizeDelta = new Vector2(260, 40);
+                var nextKey = tabs[at + 1].key;
+                Btn(nav, "Next: " + tabs[at + 1].label.Substring(3) + "  ›", () => { KeepName(); MirrorTab = nextKey; ShowMirror(first); }, false, 14);
             }
 
             // the sheet
@@ -614,13 +701,8 @@ namespace LightKeeper.Game.Story
             Ui.Label(sv, $"<b>{ab.Name}</b> ({HeroBuild.FocusOf(Story, Draft)}): {ab.Text}", 13, Pale);
             if (feat != null) Ui.Label(sv, $"<b>{feat.Action}</b>: {feat.Text}.", 13, Pale);
             var go = Ui.HBox(sv, 8, new RectOffset(0, 0, 6, 0));
-            Btn(go, first ? "Become this Light Keeper" : "Save", () => Become(first, field.text));
+            Btn(go, first ? "Become this Light Keeper" : "Save", () => { KeepName(); Become(first, Draft.Name); });
             if (!first) Btn(go, "Back to the castle", () => ShowEnd("room:barracks"), false, 14);
-
-            // lay the form out now and scroll back to where you were
-            LayoutRebuilder.ForceRebuildLayoutImmediate(form);
-            float most = Mathf.Max(0, form.rect.height - view.rect.height);
-            form.anchoredPosition = new Vector2(0, Mathf.Clamp(scrolled, 0, most));
         }
 
         void Head(Transform parent, string title, string small)

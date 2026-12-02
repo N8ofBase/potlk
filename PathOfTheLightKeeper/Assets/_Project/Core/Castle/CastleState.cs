@@ -223,13 +223,31 @@ namespace LightKeeper.Core.Castle
             foreach (var k in info.Items) { if (Data.IsCrop(k)) S.SetSeeds(k, S.Seeds(k) + 2); else S.AddM(k, 2); }
         }
 
+        /// <summary>What the castle says while there is no mission yet (N8, Dec 2): never the next mission's name or when it comes.</summary>
+        public static readonly string[] NoMissionLines =
+        {
+            "No mission yet. Keep working on the castle.",
+            "Wexler's crystals are still being calibrated.",
+            "The crystals are quiet today. Keep building.",
+            "No call from Talus yet. The castle could use you.",
+            "Wexler is still listening for trouble below.",
+            "Bruxanna says: no mission today. Mind the castle.",
+            "The beam is cooling down. Keep working on the castle.",
+            "Talus is quiet for now. Build while you can.",
+            "Wexler is polishing his crystals. No mission yet.",
+            "The Icosa Crystals hum, but no call has come.",
+        };
+        /// <summary>Today's waiting line: picked at random for each day, the same all day.</summary>
+        public static string NoMission(int day) => NoMissionLines[new Random(day * 7919 + 17).Next(NoMissionLines.Length)];
+
         /// <summary>nextStep(): the one-line nudge in the castle's side panel.</summary>
         public string NextStep(bool onTrip = false, bool learnedLevel3 = false, bool armed = true)
         {
             if (!S.farluckDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : !armed ? "Open your chest in the Barracks and put on your gear." : "Farluck Farm needs help. Talk to Wexler in the Courtyard.";
-            // N8, Nov 25: Cecil's story first (no sleep until it's done), then 3 days of castle work before the Creek Caves
+            // N8, Nov 25: Cecil's story first (no sleep until it's done), then 3 days of castle work before the Creek Caves; the
+            // castle never says what the next mission is or when it comes, only one of the waiting lines, a new one each day (N8, Dec 2)
             if (!S.farluckQuestDone) return onTrip ? "Finish your trip to Farluck Farm: head back down from the Courtyard." : "Cecil still needs help. Go back down to Farluck Farm from the Courtyard.";
-            string wait = !S.caveDone && DaysUntilCaves > 0 ? $"{DaysUntilCaves} more {(DaysUntilCaves == 1 ? "day" : "days")} of castle work before the Creek Caves. " : "";
+            string wait = !S.caveDone && DaysUntilCaves > 0 ? NoMission(S.day) + " " : "";
             if (!S.IsBuilt("farm")) return wait + (CanAfford(Room("farm").Cost) ? "You have enough to build the Farm. Walk to its plot and open the doors." : "Salvage in the Scrap Yard with Shnee, then build the Farm (4 Stone, 2 Wood).");
             if (!S.IsBuilt("kitchen")) return wait + (CanAfford(Room("kitchen").Cost) ? "Build the Kitchen next to the Farm." : "Keep salvaging and farming, then build the Kitchen (3 Stone, 3 Wood, 1 Tar Oil).");
             if (!S.caveDone) return wait != "" ? wait + "Dig, farm and cook, then rest in the Barracks to pass a night."
@@ -366,5 +384,15 @@ namespace LightKeeper.Core.Castle
             return take;
         }
         public static string ReadyText(ReadySlot r) => r == null || r.Empty ? "Empty" : $"{r.name} x{r.n}";
+
+        /// <summary>After a knockout, Bruxanna or Wexler hands you more Nutrient Paste (N8, Dec 2): it goes into the chest, then tops up
+        /// an Item slot that holds paste, or fills an empty one, so it's ready for the walk back.</summary>
+        public void GivePaste(int n = 3)
+        {
+            for (int i = 0; i < n; i++) S.dishes.Add(Dishes.Paste);
+            int slot = S.ready.FindIndex(r => !r.Empty && r.name == Dishes.Paste);
+            if (slot < 0) slot = S.ready.FindIndex(r => r.Empty);
+            if (slot >= 0) SetReady(slot, Dishes.Paste, ReadyStack + (S.ready[slot].Empty ? 0 : S.ready[slot].n));
+        }
     }
 }

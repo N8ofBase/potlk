@@ -25,6 +25,7 @@ namespace NUnit.Framework {
   public static class Does { public static Constraint Contain(string w) => new Constraint{ Ok = a => a != null && a.ToString().Contains(w), Want = "containing " + w }; }
   public static class StringAssert {
     public static void Contains(string w, string a, string m = "") { if (a == null || !a.Contains(w)) throw new AssertionException($"expected \"{a}\" to contain \"{w}\" {m}"); }
+    public static void DoesNotContain(string w, string a, string m = "") { if (a != null && a.Contains(w)) throw new AssertionException($"expected \"{a}\" not to contain \"{w}\" {m}"); }
     public static void StartsWith(string w, string a, string m = "") { if (a == null || !a.StartsWith(w)) throw new AssertionException($"expected \"{a}\" to start with \"{w}\" {m}"); }
   }
   public static class CollectionAssert {

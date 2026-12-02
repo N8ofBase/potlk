@@ -76,7 +76,9 @@ namespace LightKeeper.EditorTools
                 flow.Save.phase = GameSave.Wake; flow.ShowBarracks("wake1"); Shot("10-wake");
                 for (int k = 0; k < 12 && flow.Screen == "barracks"; k++) { if (flow.Box.Runner.Choices.Count > 0) flow.Box.Choose(0); else flow.Box.Advance(); }
                 Shot("11-mirror");
-                { var role = flow.Draft.Role; flow.Draft.Role = "Soul Seer"; flow.ShowMirror(true); Shot("11b-mirror-soul-seer"); flow.Draft.Role = role; flow.ShowMirror(true); }   // Wise has the longest Feature words
+                flow.MirrorTab = "feature"; flow.ShowMirror(true); Shot("11a-mirror-feature");
+                flow.MirrorTab = "focus"; flow.ShowMirror(true); Shot("11c-mirror-focus");
+                { var role = flow.Draft.Role; flow.Draft.Role = "Soul Seer"; flow.MirrorTab = "feature"; flow.ShowMirror(true); Shot("11b-mirror-soul-seer"); flow.Draft.Role = role; flow.MirrorTab = "look"; flow.ShowMirror(true); }   // Wise has the longest Feature words
                 flow.Become(true, "Tamsin");
                 Shot("12-mission");
                 Debug.Log($"[Story] {flow.Save.heroName}: {flow.Save.lifeform} {flow.Save.role}, Style {flow.Save.style} from [{string.Join(",", flow.Save.votes)}], clues {flow.Save.clues.Count}, weapon {flow.Save.weapon}, phase {flow.Save.phase}");

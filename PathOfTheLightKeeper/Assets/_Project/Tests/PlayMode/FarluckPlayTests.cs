@@ -135,6 +135,45 @@ namespace LightKeeper.PlayModeTests
         }
 
         /// <summary>
+        /// Knocked out by Rotfang (N8, Dec 2): you wake in the Barracks with the story so far saved, Bruxanna or Wexler checks on
+        /// you with more paste, and "Send me back down" lands you at Cecil's hearth with Rotfang still waiting.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator KnockedOutByRotfangGoesHomeAndBack()
+        {
+            GameSave.PathOverride = Path.Combine(Application.temporaryCachePath, "farluck-ko-playtest.json");
+            GameSave.Delete();
+            var save = new GameSave { phase = GameSave.Castle, heroName = "Tamsin", lifeform = "Leyf", role = "Maverick", style = "Shy", weapon = "axe", armor = "clotharmor" };
+            foreach (var m in new[] { "bruxanna", "wexler", "shnee", "faux", "kitchen" }) save.met.Add(m);
+            var c = save.castle; c.started = true; c.built.AddRange(new[] { "barracks", "scrap" }); c.farluckDone = true; c.returnShards = 1; c.anchors.Add("farluck-hearth");
+            var story = new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "bucketA", "bucketB", "wellWon", "hauled", "carried", "souped", "salved", "maple", "snarp", "story", "dusk", "garden", "creekSeen" };
+            foreach (var f in story) c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = f, n = 1 });
+            save.Save();
+            try
+            {
+                FarluckView.StartAtHearth = true; FarluckView.Trip = null;
+                SceneManager.LoadScene(FarluckView.SceneName);
+                yield return WaitForScene(FarluckView.SceneName);
+                var view = Object.FindAnyObjectByType<FarluckView>();
+                view.BackFromFight(false);                           // Rotfang wins
+                yield return WaitForScene("CastleComet");
+                var hub = Object.FindAnyObjectByType<CastleHub>();
+                Assert.AreEqual("barracks", hub.RoomId, "you wake in the Barracks");
+                Assert.IsTrue(hub.Box.IsOpen, "Bruxanna or Wexler checks on you");
+                Assert.AreEqual("Nutrient Paste", hub.S.ready[0].name, "more paste, ready in an Item slot");
+                Assert.IsTrue(story.All(f => hub.S.farluckFlags.Any(x => x.k == f)), "every section you finished is still done");
+                Assert.IsFalse(hub.S.farluckFlags.Any(x => x.k == "rotfang"));
+                hub.Route("redo");
+                yield return WaitForScene(FarluckView.SceneName);
+                view = Object.FindAnyObjectByType<FarluckView>();
+                Assert.AreEqual("yard", view.Adv.Scene.Id, "back at Cecil's hearth");
+                Assert.IsTrue(view.Adv.Flags.Contains("garden") && !view.Adv.Flags.Contains("rotfang"), "Rotfang is still waiting");
+                yield return new WaitForSeconds(.3f);
+            }
+            finally { GameSave.Delete(); GameSave.PathOverride = null; FarluckView.Trip = null; FarluckView.StartAtHearth = false; SparringBattle.Farluck = false; SparringBattle.ReturnScene = null; SparringBattle.Lead = null; }
+        }
+
+        /// <summary>
         /// Mission 2: from Cecil's yard up the dry creek bed to the cave mouth, through the gap into the Creek Caves, into the
         /// dark Fork Hall (the dark and the Fear meter show), Cecil's Charm, then the red cloaks' fight on its cave map.
         /// </summary>

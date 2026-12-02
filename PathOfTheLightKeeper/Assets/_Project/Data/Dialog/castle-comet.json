@@ -470,6 +470,19 @@
       "go": "close"
      }
     ]
+   },
+   "hurt": {
+    "t": "<em>(She hurries over with a tin.)</em> {NAME}! That looked like it hurt. Here, three more tins of nutrient paste. I put them with your things. Whatever knocked you down is still down there, but everything you did on the farm is still done.",
+    "c": [
+     {
+      "t": "Send me back down.",
+      "go": "redo"
+     },
+     {
+      "t": "I'll catch my breath first.",
+      "go": "close"
+     }
+    ]
    }
   },
   "kitchen": {
@@ -605,6 +618,19 @@
      },
      {
       "t": "Not yet.",
+      "go": "close"
+     }
+    ]
+   },
+   "hurt": {
+    "t": "My crystals felt that one land, {NAME}. That looked like it hurt. Bruxanna sent three more tins of nutrient paste. They are with your things. The farm remembers everything you did, so you can walk right back to it.",
+    "c": [
+     {
+      "t": "Send me back down.",
+      "go": "redo"
+     },
+     {
+      "t": "Give me a minute.",
       "go": "close"
      }
     ]

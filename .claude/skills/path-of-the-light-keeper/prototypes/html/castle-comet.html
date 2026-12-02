@@ -832,7 +832,10 @@ const TALK = {
       { t: "I'll look around first.", go: "close" } ] },
     salvage1: { t: "You're back! And look at all that: seeds, food and Cecil's own recipe! We can't grow or cook anything yet, though. Most of the castle fell down on the trip over. Salvage stone, wood and tar oil with Shnee in the Scrap Yard, and the castle can form a Farm. Then a Kitchen!", c: [
       { t: "To the Scrap Yard.", go: "room:scrap" },
-      { t: "I'll look around first.", go: "close" } ] }
+      { t: "I'll look around first.", go: "close" } ] },
+    hurt: { t: "<em>(She hurries over with a tin.)</em> {NAME}! That looked like it hurt. Here, three more tins of nutrient paste. I put them with your things. Whatever knocked you down is still down there, but everything you did on the farm is still done.", c: [
+      { t: "Send me back down.", go: "redo" },
+      { t: "I'll catch my breath first.", go: "close" } ] }
   },
   kitchen: {
     start: { t: "My Kitchen! Well, our Kitchen. I have been waiting SO long to cook something with a flavor. Pick a recipe and keep the fire in the green.", c: [
@@ -865,7 +868,10 @@ const TALK = {
     bye: { t: "Mind the crystals. They are more sensitive than they look." },
     mission: { t: "Farluck Farm, below the forest. The crops are failing, plague gremlins are in the fields, and something is hammering under the hill. Help the farmer. It's a good place to learn. My beam sets you down at the old landing stones above the farm, but it only goes one way. There are no Icosa Crystals out there, only in the towns. So take this Return Shard. Crack it any time and it pulls you, and your Pack, home.", c: [
       { t: "Send me down.", go: "trip" },
-      { t: "Not yet.", go: "close" } ] }
+      { t: "Not yet.", go: "close" } ] },
+    hurt: { t: "My crystals felt that one land, {NAME}. That looked like it hurt. Bruxanna sent three more tins of nutrient paste. They are with your things. The farm remembers everything you did, so you can walk right back to it.", c: [
+      { t: "Send me back down.", go: "redo" },
+      { t: "Give me a minute.", go: "close" } ] }
   },
   shnee: {
     start: { t: "This whole wall fell down on the trip over. Lots of good stuff under it! I'll tell you how close you are. Three dots, cold. A question mark, warmer. Exclamation marks, right next to it!", c: [
@@ -1127,7 +1133,7 @@ function route(go) {
   if (go === "close") return closeTalk();
   if (go === "restyle") { afterStyle = null; return openTalk("narrator", "change"); }
   if (go === "rest") { closeTalk(); return rest(); }
-  const special = { learn: showTeach, future: showFuture, avatar: () => showAvatar(true), weapons: showRack, battle, yard: showCourtyard, openchest: () => showBarracks("chest"), trip: () => { S.mission = "Farluck Farm"; save(); S.farluckDone ? showTrip() : showFarluck(); } };
+  const special = { learn: showTeach, future: showFuture, avatar: () => showAvatar(true), weapons: showRack, battle, yard: showCourtyard, openchest: () => showBarracks("chest"), redo: farluckAgain, trip: () => { S.mission = "Farluck Farm"; save(); S.farluckDone ? showTrip() : showFarluck(); } };
   if (special[go]) { closeTalk(); return special[go](); }
   if (go.startsWith("talk:")) { const [, who, key] = go.split(":"); return openTalk(who, key || "start"); }
   if (go.startsWith("play:")) { closeTalk(); return startGame(go.slice(5)); }
@@ -1955,6 +1961,8 @@ function showFarluck(start) {
   const fr = document.createElement("iframe"); fr.className = "arena full"; fr.id = "fullFrame"; fr.title = "Farluck Farm";
   fr.src = "farluck-adventure.html#" + encodeURIComponent(JSON.stringify(cfg)); document.body.appendChild(fr); fr.focus();
 }
+/* back down after a knockout (redo): to Cecil's hearth if you have it, else the landing stones, and walk to the fight again */
+function farluckAgain() { S.mission = "Farluck Farm"; save(); showFarluck((S.anchors || []).includes("farluck-hearth") ? "farluck-hearth" : undefined); }
 function dropFarluck() { const fr = document.getElementById("fullFrame"); if (fr) fr.remove(); }
 function farluckGifts(g = {}) {
   const seeds = g.seeds || { gorgrain: 3, charbean: 3 }, dishes = g.dishes || ["Cecil's Char Bean Soup", "Cecil's Char Bean Soup"], recipes = [...(g.recipes || []), "soup"];
@@ -1997,9 +2005,12 @@ addEventListener("message", e => {
     toast(msg); showCourtyard(); if (first) openTalk("bruxanna", "salvage1");
   }
   if (d.type === "cq-mission-ko") {
-    if (Array.isArray(d.ready)) S.loadout.ready = d.ready;
-    const lostOld = !!S.dropped; S.dropped = d.pack && d.pack.length ? { where: "Farluck Farm", pack: d.pack } : null; save();
-    toast(`You wake on your bed in the Barracks with your loadout.${S.dropped ? " Your Pack is still on Farluck Farm." : ""}${lostOld ? " The Pack you dropped before is gone for good." : ""}`); showBarracks();
+    // knocked out: everything you did on the farm stays done, your Pack comes home, and Bruxanna or Wexler checks on you
+    // with three more tins of paste before sending you back down to walk to the fight again (N8, Dec 2)
+    unpack(d.pack); homeBits(d); if (Array.isArray(d.ready)) S.loadout.ready = d.ready; (d.clues || []).forEach(cl => { if (!S.clues.includes(cl)) S.clues.push(cl); });
+    const first = !S.farluckDone && d.gifts, gifts = first ? farluckGifts(d.gifts) : ""; farluckProgress(d);
+    for (let i = 0; i < 3; i++) S.dishes.push("Nutrient Paste"); S.trip = null; save();
+    toast(("You wake on your bed in the Barracks. " + gifts).trim()); showBarracks(); openTalk(Math.random() < .5 ? "bruxanna" : "wexler", "hurt");
   }
   if (d.type === "cq-mission-close") {
     unpack(d.pack); homeBits(d); farluckProgress(d); if (Array.isArray(d.ready)) S.loadout.ready = d.ready; S.trip = null; save();

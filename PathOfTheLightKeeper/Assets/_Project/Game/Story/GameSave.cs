@@ -9,6 +9,33 @@ using UnityEngine;
 
 namespace LightKeeper.Game.Story
 {
+    /// <summary>A FarluckResult in a shape JsonUtility can save.</summary>
+    [Serializable]
+    public sealed class FarluckTripSave
+    {
+        public string type, via;
+        public List<Count> pack = new List<Count>(), flags = new List<Count>(), kept = new List<Count>();
+        public int gorgrain, charbean, jeewa, soups, returnShards, level = 1;
+        public bool recipe, charm;
+        public List<string> recipes = new List<string>(), anchors = new List<string>(), clues = new List<string>();
+
+        static List<Count> C(IEnumerable<KeyValuePair<string, int>> l) => l.Select(kv => new Count { k = kv.Key, n = kv.Value }).ToList();
+        static List<KeyValuePair<string, int>> K(IEnumerable<Count> l) => (l ?? new List<Count>()).Select(c => new KeyValuePair<string, int>(c.k, c.n)).ToList();
+
+        public static FarluckTripSave From(LightKeeper.Core.Farluck.FarluckResult r) => new FarluckTripSave
+        {
+            type = r.Type, via = r.Via, pack = C(r.Pack), flags = C(r.Flags), kept = C(r.Kept), gorgrain = r.Gorgrain, charbean = r.Charbean, jeewa = r.Jeewa, soups = r.Soups,
+            returnShards = r.ReturnShards, level = r.Level, recipe = r.Recipe, charm = r.Charm, recipes = r.Recipes.ToList(), anchors = r.Anchors.ToList(), clues = r.Clues.ToList(),
+        };
+
+        public LightKeeper.Core.Farluck.FarluckResult ToResult() => new LightKeeper.Core.Farluck.FarluckResult
+        {
+            Type = type, Via = via, Pack = K(pack), Flags = K(flags), Kept = K(kept), Gorgrain = gorgrain, Charbean = charbean, Jeewa = jeewa, Soups = soups,
+            ReturnShards = returnShards, Level = level, Recipe = recipe, Charm = charm, Recipes = recipes?.ToList() ?? new List<string>(),
+            Anchors = anchors?.ToList() ?? new List<string>(), Clues = clues?.ToList() ?? new List<string>(),
+        };
+    }
+
     /// <summary>
     /// The save game (the prototype's S): where you are in the story, your Keeper, and what talking remembers.
     /// Saved as JSON in Application.persistentDataPath. Phases follow castle-comet.html: intro (the opening) → past
@@ -37,22 +64,28 @@ namespace LightKeeper.Game.Story
         public bool Armed => !string.IsNullOrEmpty(weapon);
         // the castle: day, satchel, farm, kitchen, rooms built (Core/Castle)
         public LightKeeper.Core.Castle.CastleState castle = new LightKeeper.Core.Castle.CastleState();
+        /// <summary>A Farluck trip in progress, saved after every section (FarluckView), so closing the game partway keeps it:
+        /// the castle brings it home on its next start (N8, Dec 2). JsonUtility writes an empty one (type ""), so check <c>type</c>.</summary>
+        public FarluckTripSave farluckTrip;
 
         /// <summary>Tests and screenshots point this elsewhere so they never touch your real save.</summary>
         public static string PathOverride;
         public static string FilePath => PathOverride ?? Path.Combine(Application.persistentDataPath, "lightkeeper-save.json");
         public static bool Exists => File.Exists(FilePath);
 
+        /// <summary>Where this save was read from: it writes back there, even if a test has pointed PathOverride elsewhere since.</summary>
+        [NonSerialized] string loadedFrom;
+
         public static GameSave Load()
         {
-            try { if (Exists) { var g = JsonUtility.FromJson<GameSave>(File.ReadAllText(FilePath)) ?? new GameSave(); g.castle?.Tidy(); return g; } }
+            try { if (Exists) { var g = JsonUtility.FromJson<GameSave>(File.ReadAllText(FilePath)) ?? new GameSave(); g.castle?.Tidy(); g.loadedFrom = FilePath; return g; } }
             catch (Exception e) { Debug.LogWarning("Couldn't read the save, starting fresh: " + e.Message); }
             return new GameSave();
         }
 
         public void Save()
         {
-            try { File.WriteAllText(FilePath, JsonUtility.ToJson(this, true)); SyncWeb(); }
+            try { File.WriteAllText(loadedFrom ?? FilePath, JsonUtility.ToJson(this, true)); SyncWeb(); }
             catch (Exception e) { Debug.LogWarning("Couldn't save: " + e.Message); }
         }
 

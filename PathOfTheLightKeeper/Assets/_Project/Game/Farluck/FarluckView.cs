@@ -88,7 +88,7 @@ namespace LightKeeper.Game.Farluck
                 save.castle.farluckFlags.Select(c => new KeyValuePair<string, int>(c.k, c.n)), save.castle.farluckKept.Select(c => new KeyValuePair<string, int>(c.k, c.n)), dice, null, save.feature);
             // the Creek Caves open 3 days after Cecil's story ends (N8, Nov 25)
             var c = save.castle; Trip.CavesOpen = c.caveDone || (c.farluckQuestDone && c.day >= c.questDoneDay + LightKeeper.Core.Castle.CastleRules.DaysBetweenMissions);
-            Finished = null; leaving = false;
+            Finished = null; leaving = false; savedFlags = string.Join(",", Trip.Flags.OrderBy(f => f));
             BuildUi();
             heroPos = new Vector2(Trip.HeroX, Trip.HeroY); drawnScene = null; saidSeen = 0;
             if (SparringBattle.ReturnScene == SceneName)
@@ -218,18 +218,20 @@ namespace LightKeeper.Game.Farluck
             lifeText = Ui.Label(lb, "", 13, Color.white, FontStyle.Bold, TextAnchor.MiddleCenter); Ui.Stretch(lifeText.rectTransform);
             statChips = Ui.HBox(stats, 5, new RectOffset(0, 0, 2, 0));
 
-            // Actions: how the mouse works (N8, Nov 22: left click looks, right click uses; the verbs are gone from the bar)
+            // Actions: how the mouse works (N8, Nov 22: left click looks, right click uses). Dec 2: easier to read, a small mouse
+            // with the button to press lit in gold, then the verb, then what it covers
             var acts = Section("Actions", 370, out _);
-            var how = Ui.VBox(acts, 3, new RectOffset(0, 0, 4, 0));
-            void How(string key, string does)
+            var how = Ui.VBox(acts, 4, new RectOffset(0, 0, 3, 0));
+            void How(int button, string verb, string does)
             {
-                var r = Ui.HBox(how, 10, new RectOffset(0, 0, 0, 0));
-                var k = Ui.Label(r, key, 15, Look.Cream, FontStyle.Bold); Ui.Size(k, 108);
-                Ui.Label(r, does, 15, Soft);
+                var r = Ui.HBox(how, 9, new RectOffset(0, 0, 0, 0), TextAnchor.MiddleLeft);
+                var m = Ui.Raw(r, "Mouse", MouseTexture(button)); m.raycastTarget = false; Ui.Size(m, 15, 21);
+                var v = Ui.Label(r, verb, 17, Look.Cream, FontStyle.Bold); Ui.Size(v, 48);
+                Ui.Label(r, does, 14, Soft);
             }
-            How("Left click", "look at something");
-            How("Right click", "use it, talk, or take it");
-            How("Click ground", "walk there; arrows lead on");
+            How(0, "Look", "left click anything");
+            How(1, "Use", "right click: talk, take, open");
+            How(0, "Walk", "click the ground or an arrow");
 
             // Gear and items: what you wear, your two Item slots, the Return Shard (and Cecil's Charm)
             var gearSec = Section("Gear and items", 0, out _);
@@ -297,6 +299,7 @@ namespace LightKeeper.Game.Farluck
             if (a.LaterToasts.Count > 0) { StartCoroutine(Later(a.LaterToasts.ToList())); a.LaterToasts.Clear(); }
             if (a.BattleWaiting && !leaving) StartCoroutine(GoBattle());
             if (a.Result != null && !leaving) StartCoroutine(GoHome());
+            SaveSection();
             PlaceHero();
         }
 
@@ -745,6 +748,35 @@ namespace LightKeeper.Game.Farluck
         static Texture2D bagTex;
 
         /// <summary>The Pack's leather bag, drawn once (a sack with a gold tie and buckle, outlined dark).</summary>
+        static readonly Texture2D[] mouseTex = new Texture2D[2];
+        /// <summary>A small mouse for the Actions: cream outline, the button to press (0 left, 1 right) filled gold.</summary>
+        static Texture2D MouseTexture(int button)
+        {
+            if (mouseTex[button] != null) return mouseTex[button];
+            const int Wd = 30, Ht = 42; float r = 13;
+            var t = new Texture2D(Wd, Ht, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[Wd * Ht];
+            Color32 line = Look.Cream, lit = Look.Gold, clear = new Color32(0, 0, 0, 0);
+            // signed distance to a rounded rectangle 2..Wd-2 by 2..Ht-2
+            float Sd(float x, float y)
+            {
+                float qx = Mathf.Abs(x - Wd / 2f) - (Wd / 2f - 2 - r), qy = Mathf.Abs(y - Ht / 2f) - (Ht / 2f - 2 - r);
+                return Mathf.Sqrt(Mathf.Max(qx, 0) * Mathf.Max(qx, 0) + Mathf.Max(qy, 0) * Mathf.Max(qy, 0)) + Mathf.Min(Mathf.Max(qx, qy), 0) - r;
+            }
+            float split = Ht * .58f;   // the buttons sit above this line (rows count up from the bottom)
+            for (int y = 0; y < Ht; y++) for (int x = 0; x < Wd; x++)
+            {
+                float d = Sd(x + .5f, y + .5f); Color32 c = clear;
+                bool inside = d < -1.6f, edge = d >= -1.6f && d <= .4f;
+                bool top = y + .5f > split, left = x + .5f < Wd / 2f;
+                bool divider = top && Mathf.Abs(x + .5f - Wd / 2f) < .9f || Mathf.Abs(y + .5f - split) < .9f;
+                if (edge || inside && divider) c = line;
+                else if (inside && top && (button == 0 ? left : !left)) c = lit;
+                px[y * Wd + x] = c;
+            }
+            t.SetPixels32(px); t.Apply(); return mouseTex[button] = t;
+        }
+
         static Texture2D BagTexture()
         {
             if (bagTex != null) return bagTex;
@@ -788,7 +820,7 @@ namespace LightKeeper.Game.Farluck
             if (walking || Adv.Busy || Adv.Box != null || leaving) return;
             var v = Verb;
             if (v == "Look") { faceRight = h.CenterX >= heroPos.x; Adv.Act("Look", h.Id); Refresh(); return; }
-            WalkTo(new Vector2(h.Stand[0], h.Stand[1]), () => { Adv.Act(v, h.Id); Refresh(); });
+            WalkTo(StandFor(h), () => { Face(h); Adv.Act(v, h.Id); Refresh(); });
         }
 
         void ClickGround()
@@ -825,7 +857,7 @@ namespace LightKeeper.Game.Farluck
         {
             lastInput = Time.unscaledTime;
             if (walking || Adv.Busy || Adv.Box != null || leaving) return;
-            WalkTo(new Vector2(h.Stand[0], h.Stand[1]), () => { Adv.Activate(h.Id); Refresh(); });
+            WalkTo(StandFor(h), () => { Face(h); Adv.Activate(h.Id); Refresh(); });
         }
 
         public void Answer(int i) { lastInput = Time.unscaledTime; Adv.Answer(i); Refresh(); }
@@ -835,6 +867,30 @@ namespace LightKeeper.Game.Farluck
         /// <summary>Back from the shed fight without the battle scene (screenshots and tests).</summary>
         public void BackFromFight(bool won, int[] plots = null, int? fear = null) { StopAllCoroutines(); leaving = false; Adv.BattleClosed(won, plots, fear); heroPos = new Vector2(Adv.HeroX, Adv.HeroY); Refresh(); }
         public bool Leaving => leaving;
+
+        /// <summary>Where you stand to use a spot (N8, Dec 2: more room between you and people and things). People get about two
+        /// body widths; a small thing you would stand on top of (the well, the scarecrow) has you step to its side. Only the drawing
+        /// moves: the story still puts you on its own stand point.</summary>
+        Vector2 StandFor(HotInfo h)
+        {
+            var p = new Vector2(h.Stand[0], h.Stand[1]);
+            if (h.Exit != null || h.Rect == null) return p;
+            var b = Adv.Scene.Bounds;
+            float x0 = h.Rect[0], x1 = h.Rect[0] + h.Rect[2], y1 = h.Rect[1] + h.Rect[3], cx = h.CenterX;
+            bool person = PersonIds.Contains(h.Id);
+            var others = Adv.Visible.Where(o => o.Id != h.Id && PersonIds.Contains(o.Id) && o.Rect != null).Select(o => o.CenterX).ToList();
+            bool Clear(float x) => x >= b[0] + 20 && x <= b[2] - 20 && others.All(o => Mathf.Abs(o - x) >= PersonRoom);
+            float left, right;
+            if (person) { left = cx - PersonRoom; right = cx + PersonRoom; }
+            else if (h.Rect[2] <= 160 && p.x > x0 - 10 && p.x < x1 + 10 && p.y < y1 + 60) { left = x0 - ThingRoom; right = x1 + ThingRoom; }
+            else return p;
+            bool fromLeft = heroPos.x < cx;   // the side you come from, unless it is blocked
+            float first = fromLeft ? left : right, second = fromLeft ? right : left;
+            return new Vector2(Clear(first) ? first : Clear(second) ? second : p.x, p.y);
+        }
+        static readonly HashSet<string> PersonIds = new HashSet<string> { "cecil", "kcecil", "cloaks", "trey" };
+        const float PersonRoom = 100, ThingRoom = 45;
+        void Face(HotInfo h) { faceRight = h.CenterX >= heroPos.x; PlaceHero(); }
 
         void WalkTo(Vector2 p, Action arrive)
         {
@@ -883,9 +939,21 @@ namespace LightKeeper.Game.Farluck
             if (Application.isPlaying) SceneManager.LoadScene("Sparring3v3_Prototype");
         }
 
+        /// <summary>Every section you finish is saved (N8, Dec 2): when the story flags change, what the trip would bring home goes
+        /// into the save, so closing the game partway loses nothing (the castle brings it home on its next start).</summary>
+        void SaveSection()
+        {
+            var a = Adv; if (a.Result != null || a.BattleWaiting || save == null) return;
+            var sig = string.Join(",", a.Flags.OrderBy(f => f));
+            if (sig == savedFlags) return;
+            savedFlags = sig; save.farluckTrip = FarluckTripSave.From(a.Snapshot()); save.Save();
+        }
+        string savedFlags;
+
         IEnumerator GoHome()
         {
             leaving = true;
+            if (save != null) { save.farluckTrip = null; save.Save(); }   // the trip ends properly: the castle takes the result
             yield return new WaitForSeconds(.6f);
             Finished = Adv.Result; Trip = null; StartAtHearth = false;
             if (Application.isPlaying) SceneManager.LoadScene("CastleComet");

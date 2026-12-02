@@ -573,7 +573,7 @@ window.addEventListener("message",e=>{
   if(!e.data||e.data.type!=="cq-battle-close") return;
   $("ov").classList.remove("on"); $("ovf").src="about:blank"; busy=false;
   if(!e.data.won){ // knocked out: the Comet pulls you home; the Pack stays by the shed (one recovery)
-    if(EMBED) return post({type:"cq-mission-ko",pack:packOut()});
+    if(EMBED) return post(flags.gifts?{...missionDone("ko"),type:"cq-mission-ko"}:{type:"cq-mission-ko",pack:packOut(),returnShards:pack["Return Shard"]||0,ready:READY,flags:tripFlags()}); // every section done stays done (N8, Dec 2)
     load("clearing"); return say("Everything goes bright, and the Comet pulls you home... (In this mockup you land back at the stones instead. In the full game, your Pack stays by the seed shed for one trip back to get it.)");
   }
   if(!e.data.won) return;

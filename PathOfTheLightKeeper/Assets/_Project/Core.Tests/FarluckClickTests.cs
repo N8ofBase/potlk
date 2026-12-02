@@ -85,10 +85,28 @@ namespace LightKeeper.Core.Tests
             f.CavesOpen = false;
             f.Activate("upstream");
             Assert.AreEqual("creek", f.Scene.Id, "still in the creek bed");
-            StringAssert.Contains("few days", f.Said);
+            StringAssert.Contains("no getting through", f.Said);
             f.CavesOpen = true;
             f.Activate("upstream");
             Assert.AreEqual("cavemouth", f.Scene.Id, "open: up to the cave mouth");
+        }
+
+        /// <summary>A knockout keeps every section you finished, brings the Pack and Cecil's gifts home, and the trip can be
+        /// saved partway (N8, Dec 2).</summary>
+        [Test]
+        public void KnockoutKeepsTheStorySoFar()
+        {
+            var f = new FarluckAdventure(data, "Serious", 1, true, "Leyf", "Maverick",
+                new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "carried", "souped", "salved", "story", "dusk", "garden" }.Select(x => new KeyValuePair<string, int>(x, 1)).ToList(),
+                new List<KeyValuePair<string, int>>(), new Mulberry32Dice(7), null, null);
+            var snap = f.Snapshot();
+            Assert.AreEqual("save", snap.Via); Assert.IsTrue(snap.Has("garden"));
+            Assert.IsNull(f.Result, "a snapshot doesn't end the trip");
+            f.BattleClosed(false);
+            Assert.AreEqual("ko", f.Result.Type);
+            Assert.IsTrue(f.Result.Has("garden") && f.Result.Has("story"), "the sections you finished stay done");
+            Assert.IsFalse(f.Result.Has("rotfang"), "Rotfang is still waiting");
+            CollectionAssert.Contains(f.Result.Anchors, "farluck-hearth");
         }
 
         [Test]

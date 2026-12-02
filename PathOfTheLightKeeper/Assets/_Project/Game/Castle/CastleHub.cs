@@ -108,6 +108,11 @@ namespace LightKeeper.Game.Castle
             var go = Pending; Pending = null;
             if (SparringBattle.ReturnScene == SceneName) { BackFromBattle(); return; }
             if (FarluckView.Finished != null) { var r = FarluckView.Finished; FarluckView.Finished = null; BackFromFarluck(r); return; }
+            if (Save.farluckTrip != null && !string.IsNullOrEmpty(Save.farluckTrip.type))
+            {   // the game closed partway through a trip: what was saved after the last section comes home
+                BackFromFarluck(Save.farluckTrip.ToResult());
+                return;
+            }
             ShowHall();
             if (!string.IsNullOrEmpty(go) && go != "close") Route(go);
         }
@@ -219,6 +224,7 @@ namespace LightKeeper.Game.Castle
                     }
                     if (S.farluckDone) ShowTrip(); else StartFarluck(false); return;
                 case "avatar": Mirror(); return;
+                case "redo": StartFarluck(S.anchors.Contains(FarluckHearth)); return;   // back down after a knockout
             }
             Box.ShowToast("That isn't in Unity yet: " + go);
         }
@@ -1020,7 +1026,7 @@ namespace LightKeeper.Game.Castle
             if (k == "boutique")
             {
                 Words(main, $"You have <b>{S.coins}</b> Icosa Coins. Pick and buy Crit Dice styles at the long mirror; Bruxanna delivers.", 15, Soft);
-                Btn(Row(main), "Choose your Crit Dice", Mirror, true);
+                Btn(Row(main), "Choose your Crit Dice", () => Mirror("dice"), true);
             }
         }
 
@@ -1109,24 +1115,29 @@ namespace LightKeeper.Game.Castle
 
         void BackFromFarluck(FarluckResult r)
         {
+            Save.farluckTrip = null;   // the trip is home: the mid-trip save has done its job
+            Unpack(r.Pack); S.returnShards = Math.Max(r.ReturnShards, r.Type == "ko" ? 1 : 0);
+            foreach (var a in r.Anchors) if (!S.anchors.Contains(a)) S.anchors.Add(a);
             if (r.Type == "ko")
-            {
-                bool dropped = r.Pack.Count > 0; Keep();
+            {   // knocked out: everything done on the farm stays done, the Pack comes home, and Bruxanna or Wexler checks on you
+                // with more paste before sending you back down to walk to the fight again (N8, Dec 2)
+                foreach (var c in r.Clues) if (!Save.clues.Contains(c)) Save.clues.Add(c);
+                var gifts = !S.farluckDone && r.Has("gifts") ? FarluckGifts(r) : "";
+                FarluckProgress(r); Rules.GivePaste(); Keep();
                 ShowRoom("barracks");
-                Box.ShowToast($"You wake on your bed in the Barracks with your loadout.{(dropped ? " Your Pack is still on Farluck Farm." : "")}");
+                Box.ShowToast(("You wake on your bed in the Barracks. " + gifts).Trim());
+                OpenTalk(UnityEngine.Random.value < .5f ? "bruxanna" : "wexler", "hurt");
                 return;
             }
-            Unpack(r.Pack); S.returnShards = r.ReturnShards;
-            foreach (var a in r.Anchors) if (!S.anchors.Contains(a)) S.anchors.Add(a);
             if (r.Type == "close")
             {
                 FarluckProgress(r); Keep(); ShowCourtyard();
-                Box.ShowToast(r.Via == "shard" ? "Your Return Shard cracks, and the Comet pulls you home. Farluck Farm still needs you." : "Back on the Comet.");
+                Box.ShowToast(r.Via == "shard" ? "Your Return Shard cracks, and the Comet pulls you home. Farluck Farm still needs you." : r.Via == "save" ? "Back on the Comet. Everything you did on Farluck Farm is saved." : "Back on the Comet.");
                 return;
             }
             foreach (var c in r.Clues) if (!Save.clues.Contains(c)) Save.clues.Add(c);
             bool first = !S.farluckDone;
-            var msg = (r.Via == "hearth" ? "You step out of Cecil's hearth glow and onto the Comet. " : "Your Return Shard cracks, and the Comet pulls you home. ") + (first ? FarluckGifts(r) : "") + FarluckProgress(r);
+            var msg = (r.Via == "hearth" ? "You step out of Cecil's hearth glow and onto the Comet. " : r.Via == "save" ? "Back on the Comet. Everything you did on Farluck Farm is saved. " : "Your Return Shard cracks, and the Comet pulls you home. ") + (first ? FarluckGifts(r) : "") + FarluckProgress(r);
             Keep(); ShowCourtyard();
             Box.ShowToast(msg.Trim());
             if (first) OpenTalk("bruxanna", "salvage1");
@@ -1252,10 +1263,12 @@ namespace LightKeeper.Game.Castle
             if (won) OpenTalk("treywind", "done");
         }
 
-        void Mirror()
+        void Mirror() => Mirror(null);
+        /// <summary>The long mirror in the Start scene; "dice" opens it on the Crit Dice (the Boutique's button).</summary>
+        void Mirror(string tab)
         {
             Keep();
-            StoryFlow.Request = "mirror";
+            StoryFlow.Request = tab == "dice" ? "mirror:dice" : "mirror";
             SceneManager.LoadScene("Start");
         }
     }

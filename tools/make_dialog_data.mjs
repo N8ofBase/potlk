@@ -113,7 +113,7 @@ let exits = [], toasts = [];
 const toast = t => toasts.push(t), save = () => {}, addM = () => {}, stopGame = () => {};
 const exit = x => exits.push(x);
 const rest = () => exit('rest'), showFuture = () => { exit('future'); S.style = styleFromVotes(); }, showAvatar = () => exit('avatar'),
-  showRack = () => exit('weapons'), showTeach = () => exit('learn'), battle = () => exit('battle'), showCourtyard = () => exit('yard'), showTrip = () => exit('trip'), showFarluck = () => exit('trip'),
+  showRack = () => exit('weapons'), showTeach = () => exit('learn'), battle = () => exit('battle'), showCourtyard = () => exit('yard'), showTrip = () => exit('trip'), showFarluck = () => exit('trip'), farluckAgain = () => exit('redo'),
   startGame = g => exit('play:' + g), showRoom = r => exit('room:' + r), showHub = () => {}, showBarracks = v => exit(v === 'chest' ? 'openchest' : 'room:barracks');
 const heroCharm = () => HERO_CHARM;
 let S, HERO_CHARM = 2;

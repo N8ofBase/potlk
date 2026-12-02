@@ -198,7 +198,7 @@ namespace LightKeeper.Core.Tests
         }
 
         /// <summary>Days pace the castle (N8, Nov 25): no sleep until Farluck's story is done, one dig and one cook a day, and the
-        /// Creek Caves 3 days after the story ends.</summary>
+        /// Creek Caves 3 days after the story ends, without the castle saying so (N8, Dec 2).</summary>
         [Test]
         public void DaysPaceTheCastle()
         {
@@ -209,9 +209,24 @@ namespace LightKeeper.Core.Tests
             s.farluckDone = true; s.farluckQuestDone = true; s.questDoneDay = s.day;   // home from Farluck, Cecil's story done
             Assert.IsTrue(r.CanRest);
             Assert.AreEqual(3, r.DaysUntilCaves); Assert.IsFalse(r.CavesOpen);
-            StringAssert.Contains("3 more days", r.NextStep());
+            var next = r.NextStep();
+            StringAssert.Contains(CastleRules.NoMission(s.day), next, "a waiting line, not the mission");
+            StringAssert.DoesNotContain("Creek Caves", next); StringAssert.DoesNotContain("days", next);
+            Assert.Greater(Enumerable.Range(1, 30).Select(CastleRules.NoMission).Distinct().Count(), 4, "the line changes from day to day");
             r.Rest(); Assert.IsFalse(r.DugToday, "a new day, a new dig"); Assert.AreEqual(2, r.DaysUntilCaves);
             r.Rest(); r.Rest(); Assert.AreEqual(0, r.DaysUntilCaves); Assert.IsTrue(r.CavesOpen, "three nights later the caves open");
+        }
+
+        /// <summary>After a knockout, more paste: it fills an empty Item slot, or tops up the paste slot (N8, Dec 2).</summary>
+        [Test]
+        public void KnockoutBringsMorePaste()
+        {
+            var s = CastleState.New(data); var r = new CastleRules(data, s); s.dishes.Clear();
+            r.GivePaste();
+            Assert.AreEqual(Dishes.Paste, s.ready[0].name); Assert.AreEqual(3, s.ready[0].n);
+            s.ready[0].n = 1; r.GivePaste();
+            Assert.AreEqual(3, s.ready[0].n, "topped back up"); Assert.AreEqual(1, r.DishCount(Dishes.Paste), "the rest waits in the chest");
+            Assert.IsTrue(s.ready[1].Empty);
         }
 
         // ---------------------------------------------------------------- the rules around the games

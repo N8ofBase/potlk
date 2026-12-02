@@ -88,7 +88,7 @@ namespace LightKeeper.Core.Farluck
     {
         /// <summary>"done" (Cecil's gifts in hand), "close" (home early) or "ko" (knocked out).</summary>
         public string Type;
-        /// <summary>"hearth" or "shard" (not for a knockout).</summary>
+        /// <summary>"hearth" or "shard" ("save" for a snapshot, null for a knockout).</summary>
         public string Via;
         public List<KeyValuePair<string, int>> Pack = new List<KeyValuePair<string, int>>();
         public int Gorgrain, Charbean, Jeewa, Soups, ReturnShards, Level = 1;
@@ -299,7 +299,7 @@ namespace LightKeeper.Core.Farluck
             }
             if (verb == "Look") { HeroFace(h); DoLook(h); return; }
             HeroX = h.Stand[0]; HeroY = h.Stand[1];
-            if (h.Exit == "cavemouth" && verb == "Walk" && !CavesOpen) { Say("Mud and fallen branches still choke the creek bed upstream. Give it a few days of work at the castle, then come back."); return; }
+            if (h.Exit == "cavemouth" && verb == "Walk" && !CavesOpen) { Say("Mud and fallen branches still choke the creek bed upstream. There's no getting through yet."); return; }
             if (h.Exit != null && verb == "Walk") { Load(h.Exit); return; }
             if (Handle(Scene.Id, h.Id, verb)) return;
             if (verb == "Walk") { DoLook(h); return; }
@@ -569,13 +569,13 @@ namespace LightKeeper.Core.Farluck
         public bool FightCurse => Flags.Contains("sigilCurse");
         void StartBattle(string kind) { Busy = true; BattleWaiting = true; FightKind = kind; Say(FightSay[kind]); }
 
-        /// <summary>A fight is over (cq-battle-close). Losing ends the trip; your Pack stays behind. <paramref name="plots"/>: the garden's sprouts left (3 each).</summary>
+        /// <summary>A fight is over (cq-battle-close). Losing ends the trip, keeping the story so far. <paramref name="plots"/>: the garden's sprouts left (3 each).</summary>
         /// <param name="fear">The cave fights' Fear meter coming back out.</param>
         public void BattleClosed(bool won, int[] plots = null, int? fear = null)
         {
             Toasts.Clear();
             Busy = false; BattleWaiting = false;
-            if (!won) { Result = new FarluckResult { Type = "ko", Pack = PackOut() }; return; }
+            if (!won) { Result = Outcome("ko", null); return; }   // every section you finished stays done, and your Pack comes home (N8, Dec 2)
             switch (FightKind)
             {
                 case "nest":
@@ -1026,14 +1026,20 @@ namespace LightKeeper.Core.Farluck
         /// <summary>tripFlags(): the flags, and the farm's story things in the Pack (in KEPT's order).</summary>
         List<KeyValuePair<string, int>> KeptOut() => Kept.Where(Has).Select(k => new KeyValuePair<string, int>(k, PackCount(k))).ToList();
 
-        void FinishHome(string how)
+        void FinishHome(string how) => Result = Outcome(Flags.Contains("gifts") ? "done" : "close", how);
+
+        /// <summary>What the trip would bring home right now: the story so far, the Pack, and Cecil's gifts once he has given them.
+        /// The view saves it after every section, so quitting keeps your progress, and a knockout brings it home too (N8, Dec 2).</summary>
+        public FarluckResult Snapshot() => Outcome(Flags.Contains("gifts") ? "done" : "close", "save");
+
+        FarluckResult Outcome(string type, string how)
         {
             var flags = Flags.Values.ToList();
-            if (!Flags.Contains("gifts")) { Result = new FarluckResult { Type = "close", Via = how, Pack = PackOut(), ReturnShards = PackCount(Shard), Flags = flags, Kept = KeptOut() }; return; }
+            if (!Flags.Contains("gifts")) return new FarluckResult { Type = type, Via = how, Pack = PackOut(), ReturnShards = PackCount(Shard), Flags = flags, Kept = KeptOut() };
             var recipes = new List<string>(); if (Has(Recipe)) recipes.Add("soup"); if (Has(SalveRecipe)) recipes.Add("salve");
-            Result = new FarluckResult
+            return new FarluckResult
             {
-                Type = "done", Via = how, Pack = PackOut(), Gorgrain = PackCount(Gorgrain), Charbean = PackCount(Charbean), Jeewa = PackCount(JeewaSeeds), Soups = PackCount(Soup), Recipe = Has(Recipe),
+                Type = type, Via = how, Pack = PackOut(), Gorgrain = PackCount(Gorgrain), Charbean = PackCount(Charbean), Jeewa = PackCount(JeewaSeeds), Soups = PackCount(Soup), Recipe = Has(Recipe),
                 Recipes = recipes, Charm = Has(Charm), Flags = flags, Kept = KeptOut(), Level = Math.Max(1, Flags["level"]),
                 ReturnShards = PackCount(Shard), Anchors = Flags.Contains("hearth") ? new List<string> { "farluck-hearth" } : new List<string>(), Clues = Journal.ToList(),
             };

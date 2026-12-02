@@ -101,7 +101,7 @@ function exportDoc() {
   L.push('  - `Style picker` shows the four Styles to choose from.');
   L.push('  - `When:` is set in code. You can\'t change it here.');
   L.push('- `(no line)` means the node has no words of its own (the game draws a screen instead).', '');
-  L.push('**Arrows that leave the talk** do something in the game: `close` ends it, `play:dig` starts a minigame, `room:scrap` walks to a room, `talk:wexler` or `talk:wexler:mission` opens someone else\'s talk, and words like `rest`, `chest`, `mirror`, `avatar`, `openchest`, `trip`, `battle`, `future` are game actions. Keep those as they are.', '');
+  L.push('**Arrows that leave the talk** do something in the game: `close` ends it, `play:dig` starts a minigame, `room:scrap` walks to a room, `talk:wexler` or `talk:wexler:mission` opens someone else\'s talk, and words like `rest`, `chest`, `mirror`, `avatar`, `openchest`, `trip`, `redo`, `battle`, `future` are game actions. Keep those as they are.', '');
   L.push('**Safe to change:** any words, which answers a Style sees, who warms up, Charm numbers, clues, and where answers go. You can add answers and new nodes. **Careful:** the game opens some nodes by name (`start`, `q1`, `change`, `wake1`, `mission1`, `salvage1`, `mission`, `coins`, `rack`, `done`, `teach`, `wake`, `chest`, `mirror`, and the intro nodes `Brawler1` to `WhisperEnd`), so don\'t rename those.', '');
   L.push('Farluck Farm\'s talk (Cecil and the farm) is not in this file. It lives in `farluck-adventure.html`.', '');
 
@@ -263,7 +263,7 @@ function syncPast(cp, past) {
 function checkLinks(trees, oldTrees) {
   const problems = [];
   // game actions: targets the page uses today that are not nodes, plus anything with a colon
-  const actions = new Set(['close']);
+  const actions = new Set(['close', 'redo']);
   for (const [w, nodes] of Object.entries(oldTrees)) for (const n of Object.values(nodes)) {
     const tg = [n.next, ...(n.c || []).flatMap(a => [a.go, a.fail])].filter(Boolean);
     for (const g of tg) if (!nodes[g] && !g.includes(':')) actions.add(g);

@@ -60,3 +60,9 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 - A day allows one dig in the Scrap Yard and one cooking session in the Kitchen, plus the farm's water buckets; sleeping gives them back.
 - Missions are 3 days apart: the Creek Caves open 3 days after Farluck's finale (the creek bed upstream is choked with mud until then). The same gap is meant for later missions.
 
+## Dec 2, 2026: knockouts, quiet days, the mirror
+- Farluck saves after every section. A knockout no longer loses progress: everything you finished stays done and your Pack comes home. You wake in the Barracks; Bruxanna or Wexler says it looked like it hurt, hands you 3 more tins of nutrient paste, and offers to send you back down (to Cecil's hearth), where you walk back to the fight.
+- The castle never names the next mission or when it comes. While you wait, the Next line shows a waiting line ("No mission yet. Keep working on the castle.", "Wexler's crystals are still being calibrated." and 8 more), a new one each day. The blocked creek bed says only that there's no getting through yet.
+- On Farluck Farm your Keeper stands back from people (about two body widths) and steps to the side of small things like the well.
+- The action bar shows a small mouse with the button to press, then the verb: Look, Use, Walk.
+- The long mirror is in tabs that fit without scrolling: Look, Feature, First ability (one column per Focus), and Crit Dice only once the Barracks Boutique is built.
