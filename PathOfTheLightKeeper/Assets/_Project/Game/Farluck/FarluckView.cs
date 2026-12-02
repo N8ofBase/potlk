@@ -134,7 +134,8 @@ namespace LightKeeper.Game.Farluck
             backdrop.rectTransform.anchorMin = backdrop.rectTransform.anchorMax = backdrop.rectTransform.pivot = new Vector2(.5f, .5f);
             art = Ui.Box(stage, "Art"); art.anchorMin = art.anchorMax = art.pivot = new Vector2(.5f, .5f); art.sizeDelta = new Vector2(W * K, H * K);
             paint = Ui.Raw(art, "Painting", null); Ui.Stretch(paint.rectTransform);
-            OnClicks(paint.gameObject, () => ClickGround(), () => ClickGround());   // either button on the ground walks there
+            paint.raycastTarget = true;   // Ui.Raw makes pictures click-through; the ground must hear clicks to walk (N8, Dec 2)
+            OnClicks(paint.gameObject, pd => ClickGround(pd), pd => ClickGround(pd));   // either button on the ground walks there
             spots = Ui.Box(art, "Spots"); Ui.Stretch(spots);
             // the caves' dark: a big black sheet with a soft hole that follows your Keeper (unlit chambers)
             dark = Ui.Raw(art, "Dark", DarkTexture()); dark.raycastTarget = false; dark.rectTransform.anchorMin = dark.rectTransform.anchorMax = new Vector2(0, 1);
@@ -336,7 +337,7 @@ namespace LightKeeper.Game.Farluck
             {
                 var hh = h;
                 var spot = Ui.Box(spots, "Spot " + h.Id, new Color(1, 1, 1, 0)); Ui.Pin(spot, new Vector2(0, 1), ToStage(h.Rect[0], h.Rect[1]), new Vector2(h.Rect[2] * K, h.Rect[3] * K));
-                OnClicks(spot.gameObject, () => LeftClickSpot(hh), () => RightClickSpot(hh));
+                OnClicks(spot.gameObject, pd => { LeftClickSpot(hh); WalkOnGround(pd, hh); }, pd => RightClickSpot(hh));
                 var tr = spot.gameObject.GetComponent<EventTrigger>();
                 var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter }; enter.callback.AddListener(_ => ShowLabel(hh)); tr.triggers.Add(enter);
                 var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit }; exit.callback.AddListener(_ => label.enabled = false); tr.triggers.Add(exit);
@@ -421,8 +422,13 @@ namespace LightKeeper.Game.Farluck
             var disc = Mid(Ui.Box(medal, "Gold", Look.DeepGold), TalkMedal); var di = disc.GetComponent<Image>(); di.sprite = DialogBox.Circle(); di.raycastTarget = false;
             var hole = Mid(Ui.Box(medal, "Mask", Color.white), TalkMedal - 14); var hi = hole.GetComponent<Image>(); hi.sprite = DialogBox.Circle(); hi.raycastTarget = false;
             hole.gameObject.AddComponent<Mask>().showMaskGraphic = false;
-            var face = Ui.Raw(hole, "Portrait", Resources.Load<Texture2D>(cecil ? "Farluck/face-cecil" : "Farluck/face-narrator")); face.raycastTarget = false;
+            if (!cecil)
+            {   // the Narrator's intuitive voice: N8's Mandala glowing on night blue, like the castle's crystal voice (N8, Dec 2)
+                var sky = Ui.Raw(hole, "Night", Ui.Radial(Ui.Hex("#3a5078"), Ui.Hex("#1a2438"))); sky.raycastTarget = false; Mid(sky.rectTransform, TalkMedal - 14);
+            }
+            var face = Ui.Raw(hole, "Portrait", Resources.Load<Texture2D>(cecil ? "Farluck/face-cecil" : "crystal-voice")); face.raycastTarget = false;
             Mid(face.rectTransform, TalkMedal - 14);
+            if (!cecil) face.uvRect = new Rect(.08f, .08f, .84f, .84f);   // a little closer, so the Mandala fills the medallion
             var rim = Mid(Ui.Box(medal, "Rim", Look.Gold), TalkMedal - 8); var ri = rim.GetComponent<Image>(); ri.sprite = DialogBox.CircleRing(); ri.raycastTarget = false;
             // the tail: a gold-edged diamond half hidden behind the bubble, pointing at the medallion
             foreach (var (name, size, c) in new[] { ("Tail edge", 34f, Look.DeepGold), ("Tail", 27f, Look.Parchment) })
@@ -823,23 +829,43 @@ namespace LightKeeper.Game.Farluck
             WalkTo(StandFor(h), () => { Face(h); Adv.Act(v, h.Id); Refresh(); });
         }
 
-        void ClickGround()
+        /// <summary>A click on the ground: walk there (N8, Dec 2: from the click's own position, not the last pointer used).</summary>
+        void ClickGround(PointerEventData pd)
         {
             lastInput = Time.unscaledTime;
             if (Adv.Busy || Adv.Box != null || leaving) return;
-            var cam = canvas.worldCamera;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(art, Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero, cam, out var p)) return;
+            if (StoryPoint(pd, out var x, out var y)) WalkTo(new Vector2(x, y), () => { Adv.HeroX = x; Adv.HeroY = y; });
+        }
+
+        /// <summary>Left click on a thing that lies on the walkable ground (the landing stones, footprints, the yard's corner): you
+        /// look at it and walk to where you clicked, so the ground always walks (N8, Dec 2).</summary>
+        void WalkOnGround(PointerEventData pd, HotInfo h)
+        {
+            if (h.Exit != null || walking || Adv.Busy || Adv.Box != null || leaving) return;
+            if (!StoryPoint(pd, out var x, out var y, false)) return;
+            var b = Adv.Scene.Bounds; if (y < b[1] || y > b[3]) return;   // up in the picture: just a look
+            WalkTo(new Vector2(Mathf.Clamp(x, b[0], b[2]), y), () => { Adv.HeroX = Mathf.Clamp(x, b[0], b[2]); Adv.HeroY = y; Face(h); });
+        }
+
+        /// <summary>Where a click lands in story coordinates (clamped to where you can walk unless <paramref name="clamp"/> is off).</summary>
+        bool StoryPoint(PointerEventData pd, out float x, out float y, bool clamp = true)
+        {
+            x = y = 0;
+            var screen = pd != null ? pd.position : Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero;
+            var cam = pd != null && pd.pressEventCamera != null ? pd.pressEventCamera : canvas.worldCamera;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(art, screen, cam, out var p)) return false;
             var b = Adv.Scene.Bounds;   // the art layer's own units are the stage's: story coordinates times K, from its top-left
-            float x = Mathf.Clamp((p.x + art.rect.width * art.pivot.x) / K, b[0], b[2]), y = Mathf.Clamp((-p.y + art.rect.height * (1 - art.pivot.y)) / K, b[1], b[3]);
-            WalkTo(new Vector2(x, y), () => { Adv.HeroX = x; Adv.HeroY = y; });
+            x = (p.x + art.rect.width * art.pivot.x) / K; y = (-p.y + art.rect.height * (1 - art.pivot.y)) / K;
+            if (clamp) { x = Mathf.Clamp(x, b[0], b[2]); y = Mathf.Clamp(y, b[1], b[3]); }
+            return true;
         }
 
         /// <summary>Left and right clicks on a thing (a Button only hears the left one).</summary>
-        static void OnClicks(GameObject go, Action left, Action right)
+        static void OnClicks(GameObject go, Action<PointerEventData> left, Action<PointerEventData> right)
         {
             var tr = go.GetComponent<EventTrigger>() ?? go.AddComponent<EventTrigger>();
             var e = new EventTrigger.Entry { eventID = EventTriggerType.PointerClick };
-            e.callback.AddListener(d => { var pd = d as PointerEventData; if (pd != null && pd.button == PointerEventData.InputButton.Right) right(); else if (pd == null || pd.button == PointerEventData.InputButton.Left) left(); });
+            e.callback.AddListener(d => { var pd = d as PointerEventData; if (pd != null && pd.button == PointerEventData.InputButton.Right) right(pd); else if (pd == null || pd.button == PointerEventData.InputButton.Left) left(pd); });
             tr.triggers.Add(e);
         }
 
