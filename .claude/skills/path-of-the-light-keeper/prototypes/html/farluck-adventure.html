@@ -348,51 +348,284 @@ function defs(id,top,bottom){ return `<defs>
   <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a4a2c"/><stop offset="1" stop-color="#6a2c18"/></linearGradient>
   <radialGradient id="beam"><stop offset="0" stop-color="#d8f0ff" stop-opacity=".8"/><stop offset="1" stop-color="#bfe4ff" stop-opacity="0"/></radialGradient>
   </defs>`; }
-function light(id,x,y,c,o){ return `<circle cx="${x}" cy="${y}" r="260" fill="url(#sun_${id})" opacity="${o*.5}"/><rect width="960" height="540" fill="${c}" opacity=".06" style="mix-blend-mode:screen"/><rect width="960" height="540" fill="url(#vig_${id})" pointer-events="none"/>`; }
 function hills(y,c,o,seed){ const r=rnd(seed); let d=`M0 ${y+30}`; for(let x=0;x<=960;x+=80){ d+=` Q${x+40} ${y-10-r()*50} ${x+80} ${y+r()*20}`; } return `<path d="${d} V540 H0Z" fill="${c}" opacity="${o}"/>`; }
-function clouds(seed){ const r=rnd(seed); let g=""; for(let i=0;i<4;i++){ const x=r()*900, y=40+r()*110, w=60+r()*80; g+=`<g opacity=".75"><ellipse cx="${x}" cy="${y}" rx="${w}" ry="${w*.22}" fill="#fff"/><ellipse cx="${x-w*.35}" cy="${y-6}" rx="${w*.45}" ry="${w*.2}" fill="#fff"/><ellipse cx="${x+w*.3}" cy="${y-9}" rx="${w*.4}" ry="${w*.24}" fill="#fff"/></g>`; } return g; }
-function tufts(seed,x0,x1,y0,y1,n,dark,light){ const r=rnd(seed); let g=""; for(let i=0;i<n;i++){ const x=x0+r()*(x1-x0), y=y0+r()*(y1-y0), h=6+r()*10*(y/400); g+=`<path d="M${x} ${y} l-3 -${h} M${x} ${y} l1 -${h*1.2} M${x} ${y} l4 -${h*.9}" stroke="${r()<.5?dark:light}" stroke-width="2" stroke-linecap="round"/>`; } return g; }
-function flowers(seed,y0,y1,n){ const r=rnd(seed); let g=""; for(let i=0;i<n;i++){ const x=r()*960, y=y0+r()*(y1-y0); if(x>360&&x<620&&y<470) continue; g+=`<circle cx="${x}" cy="${y}" r="2.6" fill="${["#f4e27a","#f2f0ea","#d99ad8"][Math.floor(r()*3)]}"/>`; } return g; }
-function house(){ return `<g>
-  <rect x="90" y="190" width="230" height="160" fill="url(#wood)"/>${[0,1,2,3,4,5,6,7].map(k=>`<line x1="90" y1="${200+k*19}" x2="320" y2="${200+k*19}" stroke="#6a4420" stroke-width="2" opacity=".5"/>`).join("")}
-  <rect x="90" y="190" width="230" height="160" fill="none" stroke="#4a2e16" stroke-width="3"/>
-  <path d="M70 195 L205 108 L340 195Z" fill="url(#roof)" stroke="#3a1a0c" stroke-width="3"/>${[0,1,2,3].map(k=>{ const y=182-k*18, hw=135*(y-108)/87-4; return `<path d="M${205-hw} ${y} L${205+hw} ${y}" stroke="#4a1e0e" stroke-width="2" opacity=".5"/>`; }).join("")}
-  <rect x="272" y="120" width="26" height="50" fill="#6a5a50" stroke="#3a2e28" stroke-width="2"/>
-  <rect x="185" y="270" width="40" height="80" fill="#3b2a1a" stroke="#22160c" stroke-width="3"/><circle cx="216" cy="312" r="3" fill="#c99a3c"/>
-  ${[110,250].map(x=>`<rect x="${x}" y="230" width="44" height="34" fill="#ffe8a0"/><rect x="${x}" y="230" width="44" height="34" fill="none" stroke="#4a2e16" stroke-width="3"/><line x1="${x+22}" y1="230" x2="${x+22}" y2="264" stroke="#4a2e16" stroke-width="2"/><circle cx="${x+22}" cy="247" r="40" fill="#ffd27a" opacity=".12"/>`).join("")}
-  <ellipse cx="205" cy="352" rx="130" ry="10" fill="#000" opacity=".2"/></g>`; }
-function shed(){ return `<g>
-  <rect x="680" y="220" width="200" height="150" fill="#7d5a34"/>${[0,1,2,3,4,5,6,7,8,9].map(k=>`<line x1="${690+k*20}" y1="222" x2="${690+k*20}" y2="370" stroke="#4a3018" stroke-width="2" opacity=".55"/>`).join("")}
-  <path d="M665 225 L780 165 L895 225Z" fill="#5a3a22" stroke="#2e1c10" stroke-width="3"/>
-  <g id="shedDoor"><rect x="750" y="280" width="60" height="90" fill="${flags.cleared?'#2a1c10':'#5a3a22'}" stroke="#2e1c10" stroke-width="3" transform="${flags.cleared?'':'rotate(-2 780 370)'}"/>${flags.cleared?'':'<path d="M752 300 L808 360 M808 300 L752 360" stroke="#3a2412" stroke-width="4"/>'}</g>
-  <ellipse cx="780" cy="372" rx="110" ry="8" fill="#000" opacity=".2"/></g>`; }
-function well(x,y){ return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="4" rx="56" ry="14" fill="#000" opacity=".25"/>
-  <rect x="-46" y="-30" width="92" height="30" fill="url(#stoneG)"/>${[0,1].map(r=>[0,1,2,3].map(c=>`<rect x="${-46+c*23+(r?11:0)}" y="${-30+r*15}" width="23" height="15" fill="none" stroke="#4e4a40" stroke-width="1.5"/>`).join("")).join("")}
-  <ellipse cx="0" cy="0" rx="46" ry="14" fill="none" stroke="#4e4a40" stroke-width="2"/>
-  <ellipse cx="0" cy="-30" rx="46" ry="14" fill="#6a665a"/><ellipse cx="0" cy="-30" rx="36" ry="9" fill="#120e0a"/>
-  <rect x="-40" y="-92" width="6" height="62" fill="url(#trunk)"/><rect x="34" y="-92" width="6" height="62" fill="url(#trunk)"/>
-  <path d="M-52 -92 L0 -116 L52 -92Z" fill="url(#roof)" stroke="#3a1a0c" stroke-width="2"/><line x1="-34" y1="-74" x2="34" y2="-74" stroke="#5a3a1e" stroke-width="4"/><line x1="0" y1="-74" x2="0" y2="-44" stroke="#c9b28a" stroke-width="2"/><rect x="-6" y="-46" width="12" height="10" fill="#7a5a34"/></g>`; }
-function stones(x,y){ let g=`<ellipse cx="${x}" cy="${y}" rx="140" ry="34" fill="url(#beam)" opacity=".9"/><ellipse cx="${x}" cy="${y}" rx="118" ry="26" fill="none" stroke="#d8f0ff" stroke-width="2" opacity=".5"/>`; [[-110,0],[-70,-18],[0,-26],[70,-18],[110,0],[60,18],[-60,18]].sort((a,b)=>a[1]-b[1]).forEach(([dx,dy])=>{ const X=x+dx, Y=y+dy; g+=`<ellipse cx="${X+6}" cy="${Y+2}" rx="14" ry="4" fill="#000" opacity=".25"/><path d="M${X-11} ${Y} L${X-9} ${Y-46} Q${X} ${Y-56} ${X+9} ${Y-46} L${X+11} ${Y}Z" fill="url(#stoneG)" stroke="#4e4a40" stroke-width="2"/><path d="M${X-5} ${Y-36} l6 6 l-2 8" stroke="#bfe4ff" stroke-width="2" fill="none" opacity=".8"/><path d="M${X-9} ${Y-8} q4 -4 8 0" stroke="#5f8a3c" stroke-width="3" fill="none"/>`; }); return g; }
 function stalks(x0,x1,y,dry){ let s=""; for(let x=x0;x<x1;x+=22){ s+=`<path d="M${x} ${y} q${dry?6:2} -30 ${dry?14:0} -${dry?34:44}" stroke="${dry?'#b59a55':'#6e8f3a'}" stroke-width="4" fill="none"/>`; } return s; }
+/* ---------- Storybook scenery (N8, Dec 2): Farluck Farm's places drawn with more detail, same outlined style ---------- */
+const SW=(w=2)=>`stroke="${OL}" stroke-width="${w}" stroke-linejoin="round"`;
+const SB={
+  sky(id,top,mid,bot,sx,sy,sun){ return `<defs><linearGradient id="sbS_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
+    <rect width="960" height="540" fill="url(#sbS_${id})"/>${sun?`<circle cx="${sx}" cy="${sy}" r="74" fill="${sun}" opacity=".35"/><circle cx="${sx}" cy="${sy}" r="42" fill="${sun}"/>`:""}`; },
+  clouds(seed,tint){ const r=rnd(seed); let g=""; for(let i=0;i<3;i++){ const x=80+i*300+r()*160, y=60+r()*80, s=.7+r()*.5;
+    g+=`<g transform="translate(${x} ${y}) scale(${s})" opacity=".92"><ellipse cx="0" cy="0" rx="70" ry="18" fill="#fff4e4"/><ellipse cx="-24" cy="-12" rx="34" ry="20" fill="#fff8ee"/><ellipse cx="22" cy="-10" rx="30" ry="18" fill="#fff8ee"/><ellipse cx="0" cy="7" rx="66" ry="8" fill="${tint||"#f0c8a0"}" opacity=".55"/></g>`; } return g; },
+  far(seed,y,c1,c2,treeC){ const r=rnd(seed); let g=`<path d="M0 ${y-30} Q120 ${y-80} 240 ${y-50} T480 ${y-60} T720 ${y-64} T960 ${y-48} V${y+30} H0Z" fill="${c1}" opacity=".75"/><path d="M0 ${y-10} Q160 ${y-44} 330 ${y-20} T680 ${y-28} T960 ${y-18} V${y+40} H0Z" fill="${c2}"/>`;
+    for(let i=0;i<9;i++){ const x=40+i*110+(r()-.5)*40, yy=y-14+(r()-.5)*12, s=10+r()*6; g+=`<g opacity=".85"><rect x="${x-2}" y="${yy-8}" width="4" height="10" fill="#5a4a30"/><circle cx="${x}" cy="${yy-15}" r="${s}" fill="${treeC}"/><circle cx="${x-4}" cy="${yy-19}" r="${s*.45}" fill="#fff" opacity=".15"/></g>`; }
+    for(let k=0;k<4;k++) g+=`<path d="M0 ${y+2+k*7} Q480 ${y-6+k*7} 960 ${y+4+k*7}" stroke="#000" stroke-width="1.5" fill="none" opacity=".08"/>`; return g; },
+  ground(id,y,c1,c2,c3){ return `<defs><linearGradient id="sbG_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset=".5" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></linearGradient></defs><path d="M0 ${y} Q480 ${y-16} 960 ${y+2} V540 H0Z" fill="url(#sbG_${id})"/>`; },
+  grass(seed,y0,y1,n,dark,lite,skip){ const r=rnd(seed); let g=""; for(let i=0;i<n;i++){ const x=r()*960, y=y0+r()*(y1-y0), h=7+r()*11, c=r()<.5?dark:lite; if(skip&&skip(x,y)) continue; g+=`<path d="M${x} ${y} l-3 -${h} M${x} ${y} l0 -${h*1.2} M${x} ${y} l3 -${h}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`; } return g; },
+  dots(seed,y0,y1,n,cols,skip){ const r=rnd(seed); let g=""; for(let i=0;i<n;i++){ const x=10+r()*940, y=y0+r()*(y1-y0), c=cols[Math.floor(r()*cols.length)]; if(skip&&skip(x,y)) continue; g+=`<circle cx="${x}" cy="${y}" r="${2.4+r()*1.4}" fill="${c}"/>`; } return g; },
+  pebbles(seed,y0,y1,n,skip){ const r=rnd(seed); let g=""; for(let i=0;i<n;i++){ const x=10+r()*940, y=y0+r()*(y1-y0); if(skip&&skip(x,y)) continue; g+=`<ellipse cx="${x}" cy="${y}" rx="${5+r()*5}" ry="${3+r()*2}" fill="#9a8e7a" stroke="#5a5040" stroke-width="1.2"/>`; } return g; },
+  tree(x,y,c,sc,o){ o=o||{}; const s=sc||1, D=shade(c,.7), L=shade(c,1.3);
+    let g=`<ellipse cx="${x+8*s}" cy="${y+3}" rx="${54*s}" ry="${10*s}" fill="#000" opacity=".22"/>
+      <path d="M${x-10*s} ${y} Q${x-7*s} ${y-70*s} ${x-5*s} ${y-130*s} L${x+5*s} ${y-130*s} Q${x+7*s} ${y-70*s} ${x+10*s} ${y} Q${x+18*s} ${y+2} ${x+20*s} ${y+4} H${x-20*s} Q${x-18*s} ${y+2} ${x-10*s} ${y}Z" fill="#6a4426" ${SW(2)}/>
+      <path d="M${x-3*s} ${y-10*s} q-2 -40 1 -90 M${x+4*s} ${y-20*s} q1 -30 -1 -60" stroke="#3e2614" stroke-width="1.5" fill="none" opacity=".7"/>
+      <path d="M${x} ${y-96*s} q-26 -10 -40 -34 M${x+2*s} ${y-110*s} q24 -8 34 -30" stroke="${OL}" stroke-width="${7*s}" fill="none" stroke-linecap="round"/><path d="M${x} ${y-96*s} q-26 -10 -40 -34 M${x+2*s} ${y-110*s} q24 -8 34 -30" stroke="#6a4426" stroke-width="${4.5*s}" fill="none" stroke-linecap="round"/>`;
+    if(o.bare) return g+`<path d="M${x-40*s} ${y-130*s} q-14 -12 -12 -30 M${x+36*s} ${y-140*s} q12 -14 8 -30 M${x} ${y-130*s} q-4 -24 6 -40" stroke="${OL}" stroke-width="${4*s}" fill="none" stroke-linecap="round"/><path d="M${x-40*s} ${y-130*s} q-14 -12 -12 -30 M${x+36*s} ${y-140*s} q12 -14 8 -30 M${x} ${y-130*s} q-4 -24 6 -40" stroke="#7a5a34" stroke-width="${2.2*s}" fill="none" stroke-linecap="round"/>${[[-52,-150],[44,-166],[4,-170]].map(([dx,dy])=>`<path d="M${x+dx*s} ${y+dy*s} l-3 6 l4 -1 l1 6" stroke="#9a8e6a" stroke-width="2" fill="none"/>`).join("")}`;
+    const blobs=[[0,-150,48],[-36,-122,36],[36,-120,38],[-14,-176,30],[22,-168,28],[-50,-150,24],[52,-148,24]];
+    g+=blobs.map(([dx,dy,rr])=>`<circle cx="${x+dx*s}" cy="${y+dy*s}" r="${rr*s}" fill="${D}" ${SW(2)}/>`).join("");
+    g+=blobs.map(([dx,dy,rr])=>`<circle cx="${x+dx*s-4*s}" cy="${y+dy*s-5*s}" r="${rr*.78*s}" fill="${c}"/>`).join("");
+    g+=blobs.slice(0,5).map(([dx,dy,rr])=>`<circle cx="${x+dx*s-10*s}" cy="${y+dy*s-12*s}" r="${rr*.32*s}" fill="${L}" opacity=".75"/>`).join("");
+    const r=rnd(Math.round(x*7+y)); for(let i=0;i<14;i++) g+=`<path d="M${x+(r()-.5)*110*s} ${y-(110+r()*80)*s} q3 3 6 0" stroke="${D}" stroke-width="1.6" fill="none"/>`;
+    if(o.fruit) for(let i=0;i<o.fruit;i++){ const ax=x+(r()-.5)*100*s, ay=y-(116+r()*60)*s; g+=`<circle cx="${ax}" cy="${ay}" r="${5*s+1}" fill="#d02a6a" ${SW(1.4)}/><circle cx="${ax-1.5}" cy="${ay-1.5}" r="1.5" fill="#fff" opacity=".6"/>`; }
+    return g; },
+  fence(x0,x1,y,h,col){ col=col||"#8a6a40"; let g=""; for(let x=x0;x<=x1;x+=30) g+=`<rect x="${x}" y="${y}" width="8" height="${h}" fill="${col}" ${SW(1.6)}/><path d="M${x+1} ${y} l3 -6 l3 6" fill="${col}" ${SW(1.2)}/>`;
+    return g+`<path d="M${x0} ${y+h*.28} H${x1+8} M${x0} ${y+h*.7} H${x1+8}" stroke="${OL}" stroke-width="7"/><path d="M${x0} ${y+h*.28} H${x1+8} M${x0} ${y+h*.7} H${x1+8}" stroke="${shade(col,1.2)}" stroke-width="4.5"/>`; },
+  sunflower(x,y,h){ let g=`<path d="M${x} ${y} Q${x-4} ${y-h/2} ${x+2} ${y-h}" stroke="#4a7a2a" stroke-width="4" fill="none"/><path d="M${x} ${y-h*.4} q-14 -4 -18 -14 M${x} ${y-h*.6} q14 -4 16 -14" stroke="#5f8f3a" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+    for(let j=0;j<10;j++){ const a=j/10*Math.PI*2, px=x+2+Math.cos(a)*11, py=y-h+Math.sin(a)*11; g+=`<ellipse cx="${px}" cy="${py}" rx="7" ry="3.5" transform="rotate(${a*57.3} ${px} ${py})" fill="#f2c84a" stroke="#a87a1a" stroke-width=".8"/>`; }
+    return g+`<circle cx="${x+2}" cy="${y-h}" r="7" fill="#6a4020" ${SW(1.2)}/>`; },
+  bird(x,y,s){ return `<path d="M${x-8*s} ${y} q4 -5 8 0 q4 -5 8 0" stroke="#3a2a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`; },
+  mushroom(x,y,c){ return `<path d="M${x-2} ${y} v-8 h4 v8z" fill="#f2e8d0" ${SW(1)}/><path d="M${x-8} ${y-7} q8 -12 16 0z" fill="${c||"#c8402a"}" ${SW(1.2)}/><circle cx="${x-2}" cy="${y-10}" r="1.4" fill="#fff"/><circle cx="${x+3}" cy="${y-9}" r="1.1" fill="#fff"/>`; },
+  fern(x,y,c){ c=c||"#4f7a34"; let g=""; for(const [dx,dy] of [[-34,-30],[-10,-46],[14,-44],[34,-26]]) g+=`<path d="M${x} ${y} Q${x+dx*.4} ${y+dy*.8} ${x+dx} ${y+dy}" stroke="${OL}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M${x} ${y} Q${x+dx*.4} ${y+dy*.8} ${x+dx} ${y+dy}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`; return g; },
+  rock(x,y,w,h){ return `<path d="M${x-w} ${y} Q${x-w} ${y-h} ${x-w*.2} ${y-h*1.05} Q${x+w*.8} ${y-h} ${x+w} ${y}Z" fill="#8a8476" ${SW(2)}/><path d="M${x-w*.5} ${y-h*.7} q${w*.4} -${h*.2} ${w*.8} 0" stroke="#b4ae9e" stroke-width="2" fill="none"/><path d="M${x-w*.8} ${y-2} q${w*.3} -6 ${w*.6} -2" stroke="#5f8a3c" stroke-width="3" fill="none"/>`; },
+  vignette(id,o){ return `<defs><radialGradient id="sbV_${id}" cx="480" cy="290" r="640" gradientUnits="userSpaceOnUse"><stop offset=".62" stop-color="#1a0e06" stop-opacity="0"/><stop offset="1" stop-color="#1a0e06" stop-opacity="${o||.4}"/></radialGradient></defs><rect width="960" height="540" fill="url(#sbV_${id})" pointer-events="none"/>`; },
+
+  // ---- the farmyard's buildings ----
+  house(){ const r=rnd(91); return `<g>
+    <ellipse cx="205" cy="352" rx="160" ry="14" fill="rgba(0,0,0,.25)"/>
+    <rect x="268" y="74" width="40" height="110" fill="#8a7a6a" ${SW(2.5)}/>${[0,1,2,3,4].map(k=>[0,1].map(j=>`<rect x="${268+(k%2)*10+j*20}" y="${76+k*20}" width="${j?14:20}" height="18" fill="${shade("#9a8a78",.85+r()*.25)}" stroke="#5a4a3a" stroke-width="1.2"/>`).join("")).join("")}<rect x="262" y="66" width="52" height="12" fill="#6a5a4a" ${SW(2)}/>
+    <rect x="86" y="190" width="238" height="150" fill="#a8744a" ${SW(3)}/>
+    ${[...Array(9)].map((_,k)=>`<path d="M86 ${204+k*15} H324" stroke="#7a4e2c" stroke-width="2"/><path d="M86 ${197+k*15} H324" stroke="#c08a5a" stroke-width="1.2" opacity=".5"/>`).join("")}
+    <rect x="82" y="330" width="246" height="20" fill="#8a8478" ${SW(2.5)}/>${[...Array(10)].map((_,k)=>`<path d="M${82+k*25+(k%2)*8} 330 v20" stroke="#5a564c" stroke-width="1.4"/>`).join("")}
+    <clipPath id="sbRoofH"><path d="M62 196 L205 96 L348 196Z"/></clipPath><path d="M62 196 L205 96 L348 196Z" fill="#8a3a2a" ${SW(3)}/>
+    <g clip-path="url(#sbRoofH)">${[...Array(7)].map((_,k)=>{ const y=112+k*13; return `<path d="M60 ${y} H350" stroke="#5a2018" stroke-width="2"/>`+[...Array(14)].map((__,j)=>`<path d="M${62+j*22+(k%2)*11} ${y} v-13" stroke="#5a2018" stroke-width="1.2" opacity=".7"/>`).join(""); }).join("")}</g>
+    <path d="M62 196 L205 96 L348 196" fill="none" stroke="#5a2018" stroke-width="7" stroke-linecap="round"/><path d="M62 196 L205 96 L348 196" fill="none" stroke="${OL}" stroke-width="1.5"/>
+    <path d="M168 246 h74 l10 16 h-94z" fill="#6a3a22" ${SW(2)}/>
+    <rect x="185" y="262" width="40" height="80" fill="#4a2e18" ${SW(2.5)}/><path d="M198 262 v80 M212 262 v80" stroke="#2e1c0c" stroke-width="1.4"/><circle cx="218" cy="304" r="3" fill="#c99a3c"/>
+    <path d="M170 262 v80 M240 262 v80" stroke="${OL}" stroke-width="7"/><path d="M170 262 v80 M240 262 v80" stroke="#8a5a30" stroke-width="4.5"/>
+    <path d="M172 342 h66 v7 h-66z M164 349 h82 v7 h-82z" fill="#9a8a70" ${SW(1.8)}/>
+    ${[[100,222],[258,222]].map(([x,y])=>`<rect x="${x-5}" y="${y-5}" width="62" height="58" fill="#5a3a20"/><rect x="${x}" y="${y}" width="52" height="48" fill="#ffe7a0" ${SW(2.5)}/><path d="M${x+26} ${y} v48 M${x} ${y+24} h52" stroke="#4a2e16" stroke-width="3"/>
+      <path d="M${x} ${y} q11 20 3 48 l-3 0z M${x+52} ${y} q-11 20 -3 48 l3 0z" fill="#f6e6c8" opacity=".9"/><circle cx="${x+26}" cy="${y+24}" r="44" fill="#ffd27a" opacity=".12"/>
+      <rect x="${x-5}" y="${y+48}" width="62" height="12" fill="#7a4a26" ${SW(2)}/>${[0,1,2,3].map(i=>`<path d="M${x+5+i*14} ${y+50} v-4" stroke="#4a7a2a" stroke-width="3"/><circle cx="${x+5+i*14}" cy="${y+45}" r="5" fill="${["#e85a6a","#f2c84a","#f2a0c0","#e8d860"][i]}" ${SW(1)}/>`).join("")}`).join("")}
+    <g transform="translate(66 352)"><rect x="0" y="-26" width="44" height="26" fill="#7a5030" ${SW(2)}/>${[0,1,2].map(i=>`<circle cx="${9+i*13}" cy="-32" r="7" fill="#a87a4a" ${SW(1.4)}/><circle cx="${9+i*13}" cy="-32" r="2.5" fill="#c8a070"/>`).join("")}<circle cx="16" cy="-44" r="7" fill="#a87a4a" ${SW(1.4)}/><circle cx="29" cy="-44" r="7" fill="#a87a4a" ${SW(1.4)}/></g>
+    <path d="M296 62 q-10 -22 6 -38 q-10 -14 2 -24" fill="none" stroke="#f6efe2" stroke-width="8" opacity=".55" stroke-linecap="round"/></g>`; },
+  shed(){ const r=rnd(77), open=!!flags.cleared; return `<g>
+    <ellipse cx="790" cy="376" rx="128" ry="12" fill="rgba(0,0,0,.25)"/>
+    <rect x="688" y="216" width="204" height="158" fill="#7a5a3a" ${SW(3)}/>
+    ${[...Array(10)].map((_,k)=>`<rect x="${688+k*20.4}" y="216" width="20.4" height="158" fill="${shade("#7a5a3a",.85+r()*.27)}" stroke="#3e2a18" stroke-width="1.4"/>${r()<.4?`<circle cx="${698+k*20.4}" cy="${230+r()*130}" r="2.4" fill="#3e2a18" opacity=".6"/>`:""}`).join("")}
+    <clipPath id="sbRoofS"><path d="M668 222 L790 152 L912 222Z"/></clipPath><path d="M668 222 L790 152 L912 222Z" fill="#5a4a3a" ${SW(3)}/>
+    <g clip-path="url(#sbRoofS)">${[0,1,2,3,4].map(k=>`<path d="M660 ${212-k*14} H920" stroke="#3a2e22" stroke-width="2"/>`).join("")}${[...Array(13)].map((_,j)=>`<path d="M${672+j*20} 150 v80" stroke="#3a2e22" stroke-width="1" opacity=".5"/>`).join("")}</g>
+    <path d="M668 222 L790 152 L912 222" fill="none" stroke="${OL}" stroke-width="3"/>
+    <rect x="708" y="240" width="32" height="28" fill="#2a1e14" ${SW(2)}/><path d="M724 240 v28 M708 254 h32" stroke="#6a4a30" stroke-width="3"/>
+    ${open?`<rect x="750" y="280" width="60" height="94" fill="#1e140c" ${SW(2.5)}/><path d="M754 370 l10 -6 l8 4 l12 -8 l10 6 l12 -2" stroke="#c8b07a" stroke-width="3" fill="none"/><path d="M812 282 l26 6 v86 l-26 -2z" fill="#5a3a22" ${SW(2)}/>`
+      :`<g transform="rotate(-2 780 374)"><rect x="750" y="280" width="60" height="94" fill="#5a3a22" ${SW(2.5)}/><path d="M752 282 L808 372 M808 282 L752 372" stroke="#6a4a30" stroke-width="7"/><path d="M752 282 L808 372 M808 282 L752 372" stroke="${OL}" stroke-width="1.2" opacity=".6"/><path d="M750 300 h18 M750 354 h18" stroke="#2a2a30" stroke-width="6"/><rect x="798" y="320" width="8" height="14" fill="#2a2a30"/></g>`}
+    <g transform="translate(878 374)"><path d="M0 0 l-6 -62" stroke="${OL}" stroke-width="5"/><path d="M0 0 l-6 -62" stroke="#8a6a3a" stroke-width="3"/><path d="M-13 -66 h14 l-2 -10 h-10z" fill="#8a8a92" ${SW(1.4)}/></g>
+    <g transform="translate(838 374)"><path d="M-14 0 q-4 -30 2 -42 h24 q6 12 2 42z" fill="#d8c08a" ${SW(1.8)}/><path d="M-10 -42 q12 -10 24 0" fill="#c8b07a" ${SW(1.4)}/><path d="M-6 -20 h14" stroke="#8a6a3a" stroke-width="1.6"/></g></g>`; },
+  well(x,y,sc){ const s=sc||1; return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="6" rx="66" ry="15" fill="rgba(0,0,0,.28)"/>
+    <path d="M-48 -110 v100 M48 -110 v100" stroke="${OL}" stroke-width="10"/><path d="M-48 -110 v100 M48 -110 v100" stroke="#7a5030" stroke-width="7"/>
+    <path d="M-66 -104 L0 -146 L66 -104Z" fill="#8a3a2a" ${SW(2.5)}/>${[0,1,2].map(k=>`<path d="M${-56+k*12} ${-110-k*8} H${56-k*12}" stroke="#5a2018" stroke-width="1.6"/>`).join("")}
+    <path d="M-48 -84 H48" stroke="${OL}" stroke-width="6"/><path d="M-48 -84 H48" stroke="#9a6a3a" stroke-width="4"/><circle cx="56" cy="-84" r="8" fill="#6a4426" ${SW(1.6)}/><path d="M56 -84 l10 12" stroke="${OL}" stroke-width="3"/>
+    <path d="M0 -84 V-50" stroke="#c8b080" stroke-width="2"/><path d="M-10 -50 h20 l-2 16 h-16z" fill="#8a6a40" ${SW(1.6)}/><path d="M-9 -44 h18" stroke="#4a4a50" stroke-width="2"/>
+    <path d="M-60 -24 Q0 -38 60 -24 V0 Q0 14 -60 0Z" fill="#9a948a" ${SW(2.5)}/>
+    ${[...Array(10)].map((_,i)=>`<path d="M${-56+i*12+(i%2)*3} ${-26+Math.abs(i-4.5)*1.2} v${24+(i%3)*2}" stroke="#6a665c" stroke-width="1.6"/>`).join("")}
+    <path d="M-60 -12 Q0 -24 60 -12" stroke="#6a665c" stroke-width="1.6" fill="none"/><ellipse cx="0" cy="-26" rx="58" ry="10" fill="#2a2420" ${SW(2)}/><path d="M-30 -10 q8 -3 16 0 M14 -8 q10 -3 18 0" stroke="#5f7f3a" stroke-width="3" opacity=".8"/></g>`; },
+  stones(x,y){ const r=rnd(5); let g=`<ellipse cx="${x}" cy="${y}" rx="150" ry="36" fill="url(#sbBeam)" opacity=".9"/><ellipse cx="${x}" cy="${y}" rx="124" ry="27" fill="none" stroke="#d8f0ff" stroke-width="2" opacity=".55"/><ellipse cx="${x}" cy="${y}" rx="100" ry="20" fill="none" stroke="#bfe4ff" stroke-width="1.4" stroke-dasharray="6 8" opacity=".6"/>`;
+    [[-110,0],[-70,-18],[0,-26],[70,-18],[110,0],[60,18],[-60,18]].sort((a,b)=>a[1]-b[1]).forEach(([dx,dy],i)=>{ const X=x+dx, Y=y+dy, h=44+(i%3)*6;
+      g+=`<ellipse cx="${X+6}" cy="${Y+2}" rx="16" ry="4.5" fill="#000" opacity=".25"/><path d="M${X-12} ${Y} L${X-10} ${Y-h} Q${X} ${Y-h-12} ${X+10} ${Y-h} L${X+12} ${Y}Z" fill="#9a968a" ${SW(2)}/><path d="M${X+4} ${Y-h+2} L${X+10} ${Y-h} L${X+12} ${Y} L${X+5} ${Y}Z" fill="#6e6a5e"/>
+        <path d="M${X-4} ${Y-h+12} l5 5 l-2 7 l4 4" stroke="#bfe4ff" stroke-width="2" fill="none" opacity=".9"/><circle cx="${X}" cy="${Y-h+10}" r="8" fill="#bfe4ff" opacity=".18"/>
+        <path d="M${X-12} ${Y-4} q6 -10 14 -6 q4 -6 10 2" fill="#5f8a3c" ${SW(1)}/>`; });
+    return `<defs><radialGradient id="sbBeam"><stop offset="0" stop-color="#d8f0ff" stop-opacity=".8"/><stop offset="1" stop-color="#bfe4ff" stop-opacity="0"/></radialGradient></defs>`+g; },
+
+  // ---- each place ----
+  clearing(){ const clear=(x,y)=>(x>330&&x<630&&y<480); return `${SB.sky("clr","#7fb6d6","#bcdde6","#eef4e8",780,90,"#fff6d8")}${SB.clouds(11,"#c8dce8")}
+    <path d="M0 250 L90 190 L170 230 L260 170 L360 226 L450 196 L560 236 L660 180 L760 224 L860 186 L960 230 V320 H0Z" fill="#9ab4c0" opacity=".7"/><path d="M260 170 l-18 14 l10 -2 l8 8 l8 -10z M660 180 l-16 12 l10 0 l6 8 l8 -8z" fill="#f4f8fa" opacity=".9"/>
+    ${SB.far(3,310,"#86a6a8","#6f9468","#4f7a44")}
+    ${SB.ground("clr",332,"#7c9a52","#5f8a3c","#3f6028")}
+    ${SB.tree(70,392,"#2f6a2c",1.05)}${SB.tree(190,366,"#3a7432",.85)}${SB.fern(250,398)}${SB.rock(120,410,26,18)}
+    <path d="M600 470 Q760 470 860 440 Q920 424 960 420 L960 452 Q900 460 860 470 Q760 500 610 492Z" fill="#c8b07a" opacity=".75" ${SW(1)}/>
+    ${SB.stones(480,440)}
+    ${SB.tree(770,470,"#7a6a3a",1.25,{bare:1})}
+    ${flags.thread?'':`<g transform="translate(800 306)"><path d="M-14 6 Q0 -6 20 2" stroke="#4a3018" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M2 0 Q8 10 4 22 L8 20 L9 28 L13 21 L16 25 Q16 12 12 0Z" fill="#a8241c" stroke="#3a0c08" stroke-width="1.4" stroke-linejoin="round"><animateTransform attributeName="transform" type="rotate" values="-6 8 0;8 8 0;-6 8 0" dur="2.6s" repeatCount="indefinite"/></path><path d="M6 4 Q9 12 7 18" stroke="#d8483a" stroke-width="1.5" fill="none" opacity=".8"/></g>`}
+    ${SB.mushroom(700,480)}${SB.mushroom(714,486,"#d8a050")}${SB.fern(40,520)}${SB.rock(900,505,22,14)}
+    ${SB.grass(21,400,535,80,"#3f6a2c","#8fae5a",clear)}${SB.dots(5,390,530,30,["#f4e27a","#f2f0ea","#d99ad8"],clear)}${SB.pebbles(8,420,530,8,clear)}
+    ${SB.bird(560,120,1)}${SB.bird(600,104,.8)}${SB.vignette("clr",.35)}`; },
+  lane(){ const r=rnd(31), ear=(x,y,dry)=>`<path d="M${x} ${y} q${dry?6:2} -30 ${dry?12:0} -${dry?34:44}" stroke="${OL}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${x} ${y} q${dry?6:2} -30 ${dry?12:0} -${dry?34:44}" stroke="#c9a85a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M${x+(dry?12:0)} ${y-(dry?34:44)} q4 6 2 12 M${x+(dry?9:0)} ${y-26} l-7 -6 M${x+4} ${y-14} l7 -5" stroke="#a8863a" stroke-width="2" fill="none"/>`;
+    let crops=""; for(let row=0;row<3;row++) for(let x=44+row*7;x<430;x+=19) crops+=ear(x,350+row*7,true); for(let row=0;row<3;row++) for(let x=528+row*7;x<900;x+=19) crops+=ear(x,350+row*7,true);
+    return `${SB.sky("lane","#e9a868","#f4c890","#f8e2b4",820,120,"#fff0c0")}${SB.clouds(13)}
+    ${SB.far(13,286,"#c99a6a","#b0965c","#8a8a4a")}
+    <g transform="translate(870 268)" opacity=".9"><rect x="-26" y="-22" width="52" height="22" fill="#a8744a" ${SW(1.4)}/><path d="M-32 -20 L0 -40 L32 -20Z" fill="#8a3a2a" ${SW(1.4)}/><rect x="-6" y="-12" width="10" height="12" fill="#ffe7a0"/><path d="M14 -40 q-6 -10 2 -18" stroke="#f6efe2" stroke-width="3" fill="none" opacity=".6"/></g>
+    ${SB.ground("lane",302,"#b4a064","#9a8250","#6e5a34")}
+    <path d="M40 318 H440 V376 H40Z M520 318 H900 V376 H520Z" fill="#7a5a34" opacity=".45"/>${[0,1,2].map(k=>`<path d="M40 ${330+k*16} H440 M520 ${330+k*16} H900" stroke="#5a3e22" stroke-width="2" opacity=".5"/>`).join("")}
+    ${crops}
+    ${SB.fence(96,440,316,40)}${SB.fence(516,860,316,40)}
+    <path d="M0 470 Q300 436 480 450 T960 462 V540 H0Z" fill="#c0a470" opacity=".7"/><path d="M0 500 Q300 470 480 482 T960 492" stroke="#8a7044" stroke-width="3" fill="none" opacity=".5"/><path d="M0 482 Q300 452 480 466 T960 476" stroke="#8a7044" stroke-width="3" fill="none" opacity=".5"/>
+    <g transform="translate(640 300)"><ellipse cx="4" cy="74" rx="26" ry="5" fill="#000" opacity=".25"/><rect x="-3.5" y="0" width="7" height="74" fill="#5a3a1e" ${SW(1.4)}/><rect x="-32" y="12" width="64" height="7" fill="#5a3a1e" ${SW(1.4)}/>
+      <path d="M-16 18 L16 18 L22 54 L-22 54Z" fill="#8a5a2a" ${SW(1.8)}/><rect x="-8" y="30" width="10" height="10" fill="#4f6f8f" ${SW(1)}/><path d="M-14 26 l5 4 m4 -4 l5 4" stroke="#c9a24a" stroke-width="1.5"/>
+      <path d="M-30 14 l-8 10 l4 0 l-2 6 M30 14 l8 10 l-4 0 l2 6" stroke="#e2c26a" stroke-width="3" fill="none"/>
+      <circle cx="0" cy="-4" r="13" fill="#e8d8a8" ${SW(1.6)}/><path d="M-5 -6 l3 3 m0 -3 l-3 3 M3 -6 l3 3 m0 -3 l-3 3 M-4 3 q4 3 8 0" stroke="${OL}" stroke-width="1.4" fill="none"/>
+      <ellipse cx="0" cy="-14" rx="24" ry="6" fill="#c9a24a" ${SW(1.6)}/><path d="M-12 -14 Q-10 -30 0 -30 Q10 -30 12 -14Z" fill="#d8b65a" ${SW(1.6)}/><path d="M6 -28 l4 4 l-5 1z M-8 -18 l3 -3 l2 3z" fill="#f8e2b4" ${SW(1)}/>
+      <g transform="translate(26 4)"><ellipse cx="0" cy="0" rx="8" ry="5" fill="#2a2228" ${SW(1)}/><circle cx="7" cy="-3" r="4" fill="#2a2228" ${SW(1)}/><path d="M10 -3 l5 1 l-5 1" fill="#e2b04a"/><path d="M-6 -2 l-8 -4" stroke="#2a2228" stroke-width="3"/></g></g>
+    <g>${[0,1,2,3,4].map(k=>{ const x=330+k*42, y=470+(k%2)*12; return `<g transform="translate(${x} ${y}) rotate(${80+k*3}) scale(1.1)"><ellipse cx="0" cy="2" rx="9" ry="6" fill="#e0352b" opacity=".25"/><ellipse cx="0" cy="2" rx="4.5" ry="3.4" fill="#231719" stroke="#0c0708" stroke-width="1"/>${[-35,0,35].map(a=>`<path d="M0 0 L0 -9" transform="rotate(${a})" stroke="#231719" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="-10" r="1.3" transform="rotate(${a})" fill="#e0352b"/>`).join("")}</g>`; }).join("")}</g>
+    <g transform="translate(130 470)"><ellipse cx="0" cy="6" rx="40" ry="7" fill="#000" opacity=".2"/><path d="M-30 -24 h56 l-6 22 h-46z" fill="#8a6a40" ${SW(2)}/><path d="M-24 -16 h46" stroke="#5a3e22" stroke-width="2"/><circle cx="-14" cy="0" r="8" fill="#5a3e22" ${SW(1.6)}/><path d="M26 -20 l26 -8" stroke="${OL}" stroke-width="5"/><path d="M26 -20 l26 -8" stroke="#8a6a3a" stroke-width="3"/><path d="M-20 -24 q8 -10 20 -6 q10 -8 18 2" fill="#c9a85a" ${SW(1.2)}/></g>
+    ${SB.grass(31,400,535,55,"#7a6a3a","#c8b070",(x,y)=>x>300&&x<560&&y>440)}${SB.pebbles(32,420,530,10,(x,y)=>x>300&&x<560&&y>440)}
+    ${SB.bird(300,150,1)}${SB.bird(340,136,.8)}${SB.bird(720,180,.9)}${SB.vignette("lane",.35)}`; },
+  yard(){ const clearW=(x,y)=>(x>420&&x<540&&y<430)||(x>680&&y<385)||(x>150&&x<260&&y<370)||(x>355&&x<465&&y>435&&y<495), soil=flags.snarp;
+    return `${SB.sky("yard","#e8a878","#f8d8a8","#fbe8c4",640,250,"#fff0c0")}${SB.clouds(41)}
+    ${SB.far(43,300,"#b89a78","#a8946a","#7a8a4a")}
+    ${SB.ground("yard",312,"#b0a068","#9a8a52","#6e6236")}
+    <path d="M205 356 Q240 410 330 420 T470 432" stroke="#c8a878" stroke-width="36" fill="none" opacity=".5" stroke-linecap="round"/>
+    ${SB.house()}
+    ${SB.fence(380,650,300,44)}${SB.sunflower(406,342,92)}${SB.sunflower(452,340,84)}${SB.sunflower(640,344,90)}
+    ${SB.shed()}
+    ${[[214,370],[234,392],[266,408],[304,418],[346,424],[392,428],[436,432]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${15+(i%3)*3}" ry="${6+(i%2)*2}" fill="#b8a888" ${SW(1.6)}/><ellipse cx="${x-3}" cy="${y-2}" rx="7" ry="2.5" fill="#d8c8a8" opacity=".7"/>`).join("")}
+    <g>${soil?`<ellipse cx="410" cy="470" rx="46" ry="14" fill="#4a3220" ${SW(2)}/><ellipse cx="410" cy="468" rx="18" ry="6" fill="#2a1a10"/><path d="M380 462 l-8 -4 M436 460 l8 -5 M428 476 l10 2" stroke="#4a3220" stroke-width="4" stroke-linecap="round"/>`
+      :`<ellipse cx="410" cy="470" rx="46" ry="14" fill="#5a3e26" ${SW(2)}/><path d="M378 470 q16 -6 32 0 q16 -6 32 0" stroke="#3e2a18" stroke-width="2" fill="none"/>${[392,410,428].map(x=>`<path d="M${x} 468 q-2 -10 -8 -14 M${x} 468 q2 -10 8 -14" stroke="#4a7a2a" stroke-width="3" fill="none" stroke-linecap="round"/>`).join("")}`}</g>
+    ${SB.well(480,412,.82)}
+    ${SB.grass(47,360,535,70,"#6e7a36","#a8935a",clearW)}${SB.dots(48,380,530,16,["#f2e8f0","#f2c84a"],clearW)}${SB.pebbles(49,390,530,9,clearW)}
+    ${flags.cleared?'':(ART==="pixel"?gremPix(735,372):gremlinArt(735,372))}
+    ${flags.indoors&&!flags.dusk?"":ART==="pixel"?cecilPix(600,470):cecilArt(600,470)}
+    ${SB.vignette("yard",.3)}`; },
+  orchard(){ const clear=(x,y)=>(x>380&&x<570&&y<470)||(x>720&&x<880&&y>420&&y<490);
+    return `${SB.sky("orch","#f0c27a","#f8dcaa","#fbe8c4",800,100,"#fff4d0")}${SB.clouds(51)}
+    ${SB.far(53,292,"#b89a68","#a89a5c","#6a8a3a")}
+    ${SB.ground("orch",302,"#a8a060","#8e8a4a","#5e5a30")}
+    ${[...Array(6)].map((_,k)=>`<path d="M0 ${312+k*8} Q480 ${300+k*8} 960 ${314+k*8}" stroke="#5e6a30" stroke-width="2" fill="none" opacity=".25"/>`).join("")}
+    ${SB.tree(150,372,"#4f7a34",.72,{fruit:5})}${SB.tree(300,360,"#5a7a34",.72,{fruit:1})}${SB.tree(620,372,"#4f7a34",.72,{fruit:4})}${SB.tree(790,360,"#5a7a34",.72,{fruit:1})}
+    ${[[130,384],[176,390],[318,374],[640,388]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.5" fill="#a82a5a" ${SW(1.2)}/><path d="M${x+2} ${y-3} q-1 -3 2 -5" stroke="#5a3a1e" stroke-width="1.2" fill="none"/>`).join("")}
+    <path d="M0 470 Q240 440 480 452 T960 446 V490 Q700 480 480 488 T0 510Z" fill="#c8b07a" opacity=".55"/>
+    ${flags.bucketA?"":`<g transform="translate(500 420) scale(.8)">${bucketArt(0,0)}</g>`}${brambles(475,425)}${flags.bucketA?"":`<circle cx="494" cy="410" r="13" fill="#3f5a2a" ${SW(2)}/><circle cx="511" cy="414" r="12" fill="#35502a" ${SW(2)}/><circle cx="492" cy="406" r="8" fill="#4a6a34"/>`}${[[440,400],[500,392],[520,416]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#3a1a3a"/><circle cx="${x+4}" cy="${y+2}" r="3" fill="#4a2048"/>`).join("")}
+    ${SB.fence(720,890,408,40)}
+    ${flags.maple?"":[750,780,812,846].map(x=>`<path d="M${x} 470 q-12 -16 0 -28 q12 12 0 28z" fill="#8fc274" ${SW(1.4)}/><path d="M${x} 470 v-24" stroke="#4a7a2a" stroke-width="1.4"/>`).join("")}
+    ${SB.mushroom(250,480)}${SB.rock(900,500,20,13)}
+    ${SB.grass(57,400,535,60,"#6e6036","#a8935a",clear)}${SB.dots(58,400,530,18,["#f2e8f0","#d99ad8","#f2c84a"],clear)}${SB.pebbles(59,420,530,7,clear)}
+    ${SB.bird(420,120,1)}${SB.bird(460,108,.8)}${SB.vignette("orch",.3)}`; },
+  spring(){ const clear=(x,y)=>(x>420&&x<540&&y<440)||x>720;
+    return `${SB.sky("spr","#e8b878","#f4d0a0","#f8e0b4",300,80,"#fff2cc")}${SB.clouds(61)}
+    ${SB.far(63,296,"#a8906a","#98905c","#5f7f3a")}
+    ${SB.ground("spr",306,"#9a9a5a","#7e8446","#565a2c")}
+    ${SB.tree(250,410,"#3f6a2c",1.45)}
+    <path d="M220 412 q-30 4 -44 14 M282 412 q30 4 46 12 M240 414 q-6 10 -20 16" stroke="${OL}" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M220 412 q-30 4 -44 14 M282 412 q30 4 46 12 M240 414 q-6 10 -20 16" stroke="#6a4426" stroke-width="5" fill="none" stroke-linecap="round"/>
+    ${flags.bucketB?"":`<path d="M318 168 v16" stroke="#5a5a62" stroke-width="2"/><g transform="translate(318 204) scale(.7)">${bucketArt(0,0)}</g><circle cx="300" cy="206" r="22" fill="#3f6a2c" ${SW(2)}/><circle cx="336" cy="212" r="20" fill="#35602a" ${SW(2)}/><circle cx="296" cy="200" r="15" fill="#4f7a3c"/><circle cx="338" cy="206" r="13" fill="#4a7434"/>`}
+    <path d="M720 540 Q780 440 960 410 L960 445 Q830 462 800 540Z" fill="#9a8a6a" ${SW(2)}/><path d="M760 520 Q810 460 950 430" stroke="#6e6250" stroke-width="2" fill="none" stroke-dasharray="10 8"/>
+    ${[[790,500],[850,470],[910,440],[820,522],[880,488]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${12+i%3*4}" ry="6" fill="#b4b0a0" ${SW(1.5)}/>`).join("")}
+    ${[740,770,940].map((x,i)=>`<path d="M${x} ${470-i*20} q-2 -26 -6 -40 M${x+6} ${470-i*20} q2 -22 6 -34" stroke="#8a7a44" stroke-width="3" fill="none"/><ellipse cx="${x-6}" cy="${430-i*20}" rx="3" ry="8" fill="#6a4426" ${SW(1)}/>`).join("")}
+    ${SB.well(480,428,.82)}${flags.rotfang?'<ellipse cx="480" cy="407" rx="40" ry="7" fill="#7fc8ff" opacity=".8"/><path d="M462 406 q8 -3 16 0" stroke="#fff" stroke-width="1.5" opacity=".8"/>':'<ellipse cx="480" cy="407" rx="40" ry="7" fill="#4a5a2a" opacity=".75"/><circle cx="470" cy="406" r="2" fill="#7a8a3a"/><circle cx="492" cy="408" r="1.6" fill="#7a8a3a"/>'}
+    ${SB.fern(380,470)}${SB.fern(590,470,"#5a7a34")}${SB.mushroom(170,470,"#d8a050")}${SB.mushroom(184,476)}${SB.rock(640,500,24,15)}
+    ${SB.grass(67,410,535,55,"#5a6a30","#a8935a",clear)}${SB.dots(68,410,530,14,["#f2e8f0","#f2c84a"],clear)}
+    ${SB.bird(620,120,1)}${SB.vignette("spr",.3)}`; },
+  kitchen(){ const r=rnd(11), dusk=!!flags.dusk;
+    const planks=[...Array(14)].map((_,k)=>{ const x=k*70-10; return `<rect x="${x}" y="0" width="70" height="300" fill="${shade("#8a6a46",.86+r()*.22)}"/><path d="M${x} 0 V300" stroke="#4a321e" stroke-width="2.5" opacity=".55"/>${[0,1,2].map(()=>{ const gx=x+10+r()*50; return `<path d="M${gx} ${r()*60} q${(r()-.5)*12} ${60+r()*60} ${(r()-.5)*8} ${140+r()*100}" stroke="#5a3e26" stroke-width="1.2" fill="none" opacity=".35"/>`; }).join("")}${r()<.5?`<ellipse cx="${x+18+r()*34}" cy="${40+r()*220}" rx="4" ry="7" fill="#5a3e26" opacity=".45"/>`:""}`; }).join("");
+    const herb=x=>`<path d="M${x} 34 V64" stroke="#6a5030" stroke-width="2"/><path d="M${x} 62 q-14 22 -8 46 M${x} 62 q0 26 0 50 M${x} 62 q14 22 8 46" stroke="#5f7f3a" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M${x} 62 q-8 22 -4 44 M${x} 62 q8 22 4 44" stroke="#8fae5a" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="${x-6}" y="58" width="12" height="7" fill="#b8844a" ${SW(1.2)}/>`;
+    const beam=`<rect x="0" y="0" width="960" height="34" fill="#4a3018" ${SW(3)}/><path d="M0 12 H960 M0 24 H960" stroke="#2e1c0c" stroke-width="1.5" opacity=".5"/>${herb(150)}${herb(210)}${herb(880)}
+      <path d="M270 34 V58" stroke="#6a5030" stroke-width="2"/>${[0,1,2,3].map(i=>`<ellipse cx="${270+(i%2?8:-8)}" cy="${66+i*14}" rx="9" ry="8" fill="#f0e6d0" ${SW(1.4)}/>`).join("")}
+      <path d="M600 34 V60" stroke="#3a2a1a" stroke-width="2"/><path d="M578 62 h44 l-4 30 q-18 8 -36 0z" fill="#c07a3a" ${SW(2)}/><path d="M584 66 v22" stroke="#f0b070" stroke-width="3" opacity=".6"/>
+      <path d="M650 34 V54" stroke="#3a2a1a" stroke-width="2"/><circle cx="650" cy="80" r="24" fill="#3a3a44" ${SW(2)}/><circle cx="650" cy="80" r="17" fill="#2a2a32"/>`;
+    const door=`<rect x="14" y="240" width="82" height="180" fill="#2e1e10"/><rect x="20" y="246" width="70" height="174" fill="#4a3018" ${SW(3)}/>${[1,2].map(k=>`<path d="M${20+k*23} 246 V420" stroke="#2e1c0c" stroke-width="1.6" opacity=".7"/>`).join("")}
+      <path d="M20 276 h52 M20 384 h52" stroke="#2a2a30" stroke-width="7"/><circle cx="26" cy="276" r="2.5" fill="#8a8a92"/><circle cx="26" cy="384" r="2.5" fill="#8a8a92"/><path d="M78 330 h8 v8 h-8z" fill="#2a2a30"/><circle cx="82" cy="334" r="3" fill="#c99a3c"/>
+      <path d="M108 250 v14" stroke="#3a2614" stroke-width="5" stroke-linecap="round"/><path d="M108 262 q-10 30 -4 70 l10 0 q4 -40 -2 -70z" fill="#4f7aa0" ${SW(1.6)}/><path d="M104 300 h12 M104 312 h12" stroke="#e8d8a8" stroke-width="2"/>`;
+    const win=`<defs><linearGradient id="sbKSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${dusk?"#4a3a6a":"#8ec4ec"}"/><stop offset="1" stop-color="${dusk?"#e89a6a":"#f6e2b0"}"/></linearGradient></defs>
+      <rect x="404" y="96" width="162" height="140" fill="#3a2614"/><rect x="420" y="110" width="130" height="110" fill="url(#sbKSky)"/>
+      <path d="M420 190 Q460 168 500 182 T550 176 V220 H420Z" fill="${dusk?"#5a5a4a":"#a8b870"}"/><path d="M420 204 Q470 192 550 200 V220 H420Z" fill="${dusk?"#4a4a3a":"#8a9a52"}"/>
+      ${[432,448,464,480,496,512,528,544].map(x=>`<path d="M${x} 214 v-12" stroke="#7a5a30" stroke-width="2"/>`).join("")}<path d="M420 206 H550" stroke="#7a5a30" stroke-width="2"/>
+      <circle cx="${dusk?445:520}" cy="${dusk?170:138}" r="12" fill="${dusk?"#ffb070":"#fff4c8"}" opacity=".85"/>
+      <path d="M485 110 V220 M420 165 H550" stroke="#4a2e16" stroke-width="5"/><rect x="420" y="110" width="130" height="110" fill="none" ${SW(4)}/><path d="M400 96 h170 v10 h-170z" fill="#6a4426" ${SW(2)}/>
+      <path d="M404 104 q24 50 6 132 l-14 -4 q-2 -70 -6 -128z" fill="#d8584a" ${SW(1.6)}/><path d="M566 104 q-24 50 -6 132 l14 -4 q2 -70 6 -128z" fill="#d8584a" ${SW(1.6)}/>
+      ${[0,1,2,3,4,5].map(i=>`<path d="M${398+i*2} ${116+i*20} h10 M${562-i*2} ${116+i*20} h10" stroke="#f6e6c8" stroke-width="3" opacity=".7"/>`).join("")}
+      <rect x="396" y="236" width="178" height="12" fill="#8a5a30" ${SW(2)}/><path d="M462 236 q-4 -22 10 -28 q14 6 10 28z" fill="#5f8f3a" ${SW(1.4)}/><path d="M458 236 h28 l-4 -10 h-20z" fill="#b8643a" ${SW(1.4)}/>`;
+    // grandmother's shelf, low enough to reach, under her portrait (N8, Dec 2)
+    const shelf=`<rect x="178" y="178" width="54" height="64" rx="4" fill="#7a4a26" ${SW(2.5)}/><rect x="186" y="186" width="38" height="48" rx="3" fill="#e8d8b8"/>
+      <circle cx="205" cy="204" r="9" fill="#86a352" ${SW(1.2)}/><path d="M192 234 q13 -26 26 0" fill="#a85a8a" ${SW(1.2)}/><path d="M194 199 q11 -10 22 0" fill="#c9c0a8" ${SW(1)}/>
+      <path d="M118 282 h168 l-6 12 h-156z" fill="#7a5030" ${SW(2.5)}/><path d="M128 294 l8 18 M276 294 l-8 18" stroke="${OL}" stroke-width="5"/><path d="M128 294 l8 18 M276 294 l-8 18" stroke="#7a5030" stroke-width="3"/>
+      ${["#c96b3a","#8fc274","#e8c260","#9a5ad0","#d8d0b8"].map((c,i)=>{ const x=128+i*31, h=34+(i%2)*8; return `<rect x="${x}" y="${282-h}" width="24" height="${h}" rx="5" fill="${c}" ${SW(1.6)}/><rect x="${x+3}" y="${276-h}" width="18" height="7" rx="2" fill="#8a6a46" ${SW(1.2)}/><rect x="${x+3}" y="${294-h}" width="18" height="11" fill="#f2e8d0" ${SW(.8)}/><path d="M${x+6} ${298-h} h12 M${x+6} ${301-h} h8" stroke="#6a4a2a" stroke-width="1"/><path d="M${x+5} ${286-h} v${h-10}" stroke="#fff" stroke-width="2" opacity=".35"/>`; }).join("")}`;
+    const wains=`<rect x="0" y="300" width="960" height="100" fill="#6a4a2c"/>${[0,1,2].map(k=>`<path d="M0 ${312+k*30} H960" stroke="#3e2814" stroke-width="2" opacity=".5"/>`).join("")}<rect x="0" y="292" width="960" height="12" fill="#9a6e40" ${SW(2)}/>`;
+    const floor=`<rect y="400" width="960" height="140" fill="#5a3e26"/>${[0,1,2,3,4].map(k=>{ const y=400+k*28; return `<path d="M0 ${y} H960" stroke="#3a2614" stroke-width="2" opacity=".55"/>`+[0,1,2,3,4,5].map(()=>`<path d="M${r()*960} ${y} v28" stroke="#3a2614" stroke-width="2" opacity=".45"/>`).join("")+`<path d="M0 ${y+4} H960" stroke="#7a5638" stroke-width="1.5" opacity=".35"/>`; }).join("")}<path d="M0 400 H960" stroke="#2e1c0c" stroke-width="5"/>
+      <ellipse cx="800" cy="484" rx="150" ry="34" fill="#a8483a" ${SW(2)}/><ellipse cx="800" cy="484" rx="122" ry="26" fill="#d8a050"/><ellipse cx="800" cy="484" rx="94" ry="19" fill="#5a7a9a"/><ellipse cx="800" cy="484" rx="64" ry="12" fill="#d8c8a0"/>
+      ${[...Array(18)].map((_,i)=>{ const a=i/18*Math.PI*2; return `<path d="M${800+Math.cos(a)*140} ${484+Math.sin(a)*31} l${Math.cos(a)*8} ${Math.sin(a)*3}" stroke="#7a2a20" stroke-width="2"/>`; }).join("")}`;
+    const table=`<ellipse cx="395" cy="432" rx="120" ry="12" fill="rgba(0,0,0,.25)"/>
+      <path d="M310 386 l-6 46 M480 386 l6 46 M330 386 l-2 40 M460 386 l2 40" stroke="${OL}" stroke-width="12" stroke-linecap="round"/><path d="M310 386 l-6 46 M480 386 l6 46 M330 386 l-2 40 M460 386 l2 40" stroke="#5a3a1e" stroke-width="8" stroke-linecap="round"/>
+      <path d="M294 366 h202 l4 18 h-210z" fill="#9a6a38" ${SW(2.5)}/><path d="M296 372 h200" stroke="#c08a50" stroke-width="2" opacity=".7"/><path d="M360 366 l-2 18 M430 366 l2 18" stroke="#5a3a1e" stroke-width="1.4"/>
+      <path d="M318 366 q4 -18 20 -20 h18 q16 2 20 20z" fill="#9a9488" ${SW(1.8)}/><path d="M326 358 q20 6 42 0" stroke="#6a6458" stroke-width="1.6" fill="none"/><path d="M356 344 l14 -28" stroke="${OL}" stroke-width="8" stroke-linecap="round"/><path d="M356 344 l14 -28" stroke="#b8b0a0" stroke-width="5" stroke-linecap="round"/>
+      <rect x="398" y="358" width="54" height="9" rx="2" fill="#c09060" ${SW(1.6)}/>${pack["Mapleweed"]&&!flags.salved?`<path d="M408 356 q8 -10 16 0 M424 356 q6 -8 12 0" stroke="#5f8f3a" stroke-width="4" stroke-linecap="round" fill="none"/>`:""}
+      <path d="M466 366 v-20 h12 v20z" fill="#e8dcc0" ${SW(1.4)}/><path d="M472 346 q-4 -8 0 -14 q4 6 0 14z" fill="#ffcf6a"/><circle cx="472" cy="338" r="14" fill="#ffcf6a" opacity=".18"/>`;
+    const stove=`<defs><radialGradient id="sbKFire"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient></defs><circle cx="690" cy="330" r="150" fill="url(#sbKFire)"/>
+      <rect x="740" y="34" width="24" height="230" fill="#33333c" ${SW(2.5)}/>${[90,160,230].map(y=>`<rect x="736" y="${y}" width="32" height="8" fill="#4a4a54" ${SW(1.6)}/>`).join("")}
+      <path d="M618 410 l-6 20 M762 410 l6 20" stroke="${OL}" stroke-width="10" stroke-linecap="round"/>
+      <rect x="606" y="262" width="168" height="150" rx="8" fill="#3a3a44" ${SW(3)}/><rect x="600" y="252" width="180" height="16" rx="4" fill="#4a4a56" ${SW(2.5)}/>
+      <rect x="618" y="282" width="68" height="56" rx="4" fill="#2a2a32" ${SW(2)}/><path d="M630 300 h44 M630 312 h44 M630 324 h44" stroke="#ff9a3a" stroke-width="4" opacity=".85"/><path d="M630 300 h44 M630 312 h44 M630 324 h44" stroke="#1a1418" stroke-width="2" stroke-dasharray="4 3"/>
+      <rect x="696" y="282" width="66" height="104" rx="4" fill="#30303a" ${SW(2)}/><rect x="742" y="322" width="12" height="26" rx="3" fill="#c99a3c" ${SW(1.4)}/>
+      <rect x="618" y="348" width="68" height="40" rx="4" fill="#1a1410" ${SW(2)}/><path d="M630 386 q12 -26 22 -2 q10 -30 22 2z" fill="#f0a040"/><path d="M640 386 q8 -14 14 0 q6 -16 12 0z" fill="#ffe08a"/>
+      <path d="M630 252 h70 l-6 -30 h-58z" fill="#5a5a66" ${SW(2)}/><path d="M628 222 h74" stroke="${OL}" stroke-width="5" stroke-linecap="round"/><path d="M640 230 v18" stroke="#8a8a98" stroke-width="3" opacity=".6"/>
+      <path d="M712 252 q0 -26 22 -26 q22 0 22 26z" fill="#c07a3a" ${SW(2)}/><path d="M756 238 q14 -4 18 -14" stroke="${OL}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M722 226 q12 -16 24 0" stroke="${OL}" stroke-width="3.5" fill="none"/>
+      ${flags.souped?`<path d="M675 218 q6 -14 0 -26 q-6 -12 0 -24 M700 218 q6 -14 0 -26 q-6 -12 0 -24" stroke="#efe0b8" stroke-width="3" fill="none" opacity=".75" stroke-linecap="round"/>`:""}
+      <g transform="translate(560 432)"><path d="M0 0 h40 v-36 h-40z" fill="#7a5030" ${SW(2)}/>${[0,1,2].map(i=>`<circle cx="${8+i*12}" cy="-42" r="7" fill="#a87a4a" ${SW(1.4)}/><circle cx="${8+i*12}" cy="-42" r="3" fill="#c8a070"/>`).join("")}</g>`;
+    return planks+wains+beam+door+win+shelf+floor+table+stove+cecilChairArt(860,488,!dusk)+`<rect width="960" height="540" fill="#1a0e06" opacity="${dusk?.18:.08}"/>`; },
+  garden(){ const clear=(x,y)=>x>360&&x<800&&y<480;
+    return `${SB.sky("gar","#3a2e5a","#8a5a7a","#e89a6a",780,140,"#ffd8a0")}
+    ${[...Array(24)].map((_,i)=>{ const r=rnd(70+i); return `<circle cx="${r()*960}" cy="${r()*150}" r="${.8+r()*1.2}" fill="#fff6e0" opacity="${.5+r()*.5}"/>`; }).join("")}
+    ${SB.far(71,292,"#5a4a6a","#4a4a5a","#3a4a3a")}
+    ${SB.ground("gar",300,"#5a6a44","#4a5a38","#2e3a24")}
+    <g><rect x="40" y="186" width="200" height="140" fill="#6a4a2e" ${SW(3)}/>${[...Array(8)].map((_,k)=>`<path d="M40 ${200+k*16} H240" stroke="#4a3018" stroke-width="2"/>`).join("")}
+      <path d="M20 192 L140 110 L260 192Z" fill="#5a2a1e" ${SW(3)}/><rect x="112" y="234" width="52" height="44" fill="#ffd27a" ${SW(2.5)}/><path d="M138 234 v44 M112 256 h52" stroke="#4a2e16" stroke-width="3"/><circle cx="138" cy="256" r="60" fill="#ffd27a" opacity=".16"/>
+      <rect x="182" y="250" width="34" height="76" fill="#3a2614" ${SW(2)}/><rect x="56" y="300" width="34" height="26" fill="#5a5a62" ${SW(1.6)}/></g>
+    ${SB.fence(270,920,330,36,"#6a5a40")}
+    ${[[380,430],[470,430],[600,430],[690,430]].map(([x,y],i)=>`<ellipse cx="${x+40}" cy="${y+14}" rx="56" ry="15" fill="#3a2414" ${SW(2)}/><path d="M${x-8} ${y+12} q48 -8 96 0" stroke="#5a3a20" stroke-width="2" fill="none"/>
+      ${i<2?[12,40,68].map(dx=>`<path d="M${x+dx} ${y+12} V${y-62}" stroke="${OL}" stroke-width="5"/><path d="M${x+dx} ${y+12} V${y-62}" stroke="#8a6a3a" stroke-width="3"/><path d="M${x+dx} ${y+8} q-10 -14 0 -24 q10 -14 0 -26 q-10 -12 0 -24" stroke="#4f7a34" stroke-width="4" fill="none"/>${[0,1,2].map(j=>`<path d="M${x+dx+(j%2?6:-6)} ${y-6-j*22} q${j%2?8:-8} -2 ${j%2?10:-10} -10" fill="#5f8f3a" ${SW(1)}/><path d="M${x+dx+(j%2?-4:4)} ${y-j*22} q0 8 2 12" stroke="#9ac25a" stroke-width="3" fill="none"/>`).join("")}`).join(""):stalks(x+8,x+76,y+12,false)+`<circle cx="${x+24}" cy="${y-18}" r="6" fill="#d02a6a" ${SW(1)}/><circle cx="${x+56}" cy="${y-22}" r="6" fill="#d02a6a" ${SW(1)}/><circle cx="${x+40}" cy="${y-30}" r="5" fill="#e84a8a" ${SW(1)}/>`}`).join("")}
+    ${flags.garden?"":[[330,470],[860,450],[560,500],[640,404],[420,398]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.8" fill="#ff4a30"/><circle cx="${x+8}" cy="${y}" r="2.8" fill="#ff4a30"/>`).join("")}
+    ${[...Array(10)].map((_,i)=>{ const r=rnd(90+i); return `<circle cx="${r()*960}" cy="${300+r()*200}" r="2.2" fill="#f8f0a0" opacity=".85"/><circle cx="${r()*960}" cy="${300+r()*200}" r="6" fill="#f8f0a0" opacity=".12"/>`; }).join("")}
+    ${SB.grass(77,410,535,50,"#3a4a2a","#6a7a44",clear)}
+    <rect width="960" height="540" fill="#1a0e2a" opacity=".18"/>${SB.vignette("gar",.45)}`; },
+  creek(){ return `${SB.sky("crk","#2a2444","#5a4058","#9a6a6a",820,120,"#ffd0b0")}
+    ${[...Array(20)].map((_,i)=>{ const r=rnd(30+i); return `<circle cx="${r()*960}" cy="${r()*170}" r="${.8+r()}" fill="#fff6e0" opacity="${.4+r()*.5}"/>`; }).join("")}
+    ${SB.far(81,280,"#4a3a4a","#3e3440","#2e3a2e")}
+    <path d="M0 300 Q480 280 960 300 V540 H0Z" fill="#5a4a40"/>
+    <path d="M0 330 Q240 316 480 334 T960 326 V360 Q700 350 480 366 T0 372Z" fill="#4a3c32" ${SW(2)}/>${[60,180,330,600,760,900].map((x,i)=>`<path d="M${x} ${336+i%2*6} q-4 14 -12 22 M${x} ${336+i%2*6} q6 12 4 24" stroke="#2e241c" stroke-width="2.5" fill="none"/>`).join("")}
+    <path d="M0 380 Q300 360 520 390 T960 380 V540 H0Z" fill="#8a7a62" ${SW(2)}/>
+    ${[[110,420],[230,470],[400,490],[560,470],[720,500],[860,450],[150,510],[640,520]].map(([x,y])=>`<path d="M${x} ${y} l18 6 l-8 10 l20 4 M${x+18} ${y+6} l14 -6" stroke="#5e5240" stroke-width="2" fill="none"/>`).join("")}
+    ${[[120,450],[240,500],[420,470],[600,510],[760,470],[880,500],[330,420],[50,480],[920,430]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${16+i%3*6}" ry="7" fill="#b4b0a0" ${SW(1.5)}/><ellipse cx="${x-3}" cy="${y-2}" rx="${8+i%3*3}" ry="2.5" fill="#d0ccbc" opacity=".7"/>`).join("")}
+    <ellipse cx="200" cy="470" rx="40" ry="8" fill="#6a7a3a" opacity=".55" ${SW(1)}/><circle cx="192" cy="468" r="2" fill="#9aaa4a"/>
+    ${[40,70,900,930].map((x,i)=>`<path d="M${x} ${400+i%2*10} q-2 -40 -8 -60 M${x+6} ${400+i%2*10} q2 -34 8 -50" stroke="#6a5a3a" stroke-width="3" fill="none"/><ellipse cx="${x-8}" cy="${340+i%2*10}" rx="3.5" ry="9" fill="#4a3220" ${SW(1)}/>`).join("")}
+    <rect x="300" y="420" width="220" height="26" rx="12" fill="#5a3e26" ${SW(2)}/><path d="M316 428 h180 M320 438 h170" stroke="#3e2814" stroke-width="1.5"/><circle cx="512" cy="433" r="12" fill="#7a5a34" ${SW(2)}/><circle cx="512" cy="433" r="6" fill="none" stroke="#4a3220" stroke-width="1.5"/><path d="M340 420 q4 -12 12 -10 M440 420 q-2 -10 6 -14" stroke="#4a7a2a" stroke-width="3" fill="none"/>
+    ${nestArt(620,450)}${flags.rotfang?"":rotfangArt(800,430,2.6)}
+    <rect width="960" height="540" fill="#140a1e" opacity=".22"/>${SB.vignette("crk",.5)}`; }
+};
+// Cecil resting in his rocking chair, bandaged foot up on a stool (the empty chair when he's out at dusk)
+function cecilChairArt(x,y,sitting){ const s=`stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"`;
+  const chair=`<ellipse cx="-4" cy="2" rx="62" ry="9" fill="rgba(0,0,0,.32)"/>
+    <path d="M-52 0 Q-6 14 44 -2" fill="none" stroke="${OL}" stroke-width="7" stroke-linecap="round"/><path d="M-52 0 Q-6 14 44 -2" fill="none" stroke="#7a4a26" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M30 -2 L36 -142 M-30 4 L-26 -48" stroke="${OL}" stroke-width="8" stroke-linecap="round"/><path d="M30 -2 L36 -142 M-30 4 L-26 -48" stroke="#8a5a30" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 -4 L18 -60 M-12 4 L-10 -48" stroke="${OL}" stroke-width="7" stroke-linecap="round"/><path d="M14 -4 L18 -60 M-12 4 L-10 -48" stroke="#8a5a30" stroke-width="4" stroke-linecap="round"/>
+    <path d="M36 -142 Q20 -150 6 -140" fill="none" stroke="${OL}" stroke-width="8" stroke-linecap="round"/><path d="M36 -142 Q20 -150 6 -140" fill="none" stroke="#9a6a3a" stroke-width="5" stroke-linecap="round"/>
+    ${[0,1,2].map(i=>`<path d="M${8+i*9} -138 L${12+i*7} -62" stroke="${OL}" stroke-width="5"/><path d="M${8+i*9} -138 L${12+i*7} -62" stroke="#8a5a30" stroke-width="3"/>`).join("")}
+    <path d="M-34 -50 L34 -56 L36 -46 L-32 -40Z" fill="#9a6a3a" ${s}/>
+    <path d="M-30 -50 L-28 -78 M-30 -78 h18" stroke="${OL}" stroke-width="6" stroke-linecap="round"/><path d="M-30 -50 L-28 -78 M-30 -78 h18" stroke="#8a5a30" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M-30 -60 Q-4 -66 30 -64 L30 -54 Q-4 -56 -30 -50Z" fill="#c98a4a" ${s} opacity=".95"/>`;
+  const stool=`<g transform="translate(-70 0)"><ellipse cx="0" cy="2" rx="22" ry="5" fill="rgba(0,0,0,.28)"/>
+    <path d="M-14 0 L-10 -26 M14 0 L10 -26 M0 2 L0 -26" stroke="${OL}" stroke-width="6" stroke-linecap="round"/><path d="M-14 0 L-10 -26 M14 0 L10 -26 M0 2 L0 -26" stroke="#7a4a26" stroke-width="3.5" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-28" rx="20" ry="6" fill="#9a6a3a" ${s}/><path d="M-12 -46 q12 -8 24 0 l2 14 q-14 6 -28 0z" fill="#a85a3a" ${s}/></g>`;
+  if(!sitting) return `<g transform="translate(${x} ${y})">${stool}${chair}<path d="M-26 -62 q20 -10 50 -4 l2 18 q-28 -4 -50 4z" fill="#5a7a9a" ${s}/><path d="M-20 -60 l40 -2 M-20 -54 l40 -2" stroke="#d8c8a0" stroke-width="2"/></g>`;
+  const head=`<path d="M-12 -82 Q-14 -104 2 -106 Q14 -106 18 -98 L30 -94 Q33 -88 27 -85 L6 -80 Q-8 -78 -12 -82Z" fill="#86a352" ${s}/>
+    <circle cx="-4" cy="-88" r="1.5" fill="#6a8440"/><circle cx="1" cy="-84" r="1.2" fill="#6a8440"/><circle cx="-7" cy="-95" r="1.3" fill="#6a8440"/>
+    <path d="M15 -88 L28 -89" stroke="${OL}" stroke-width="1.2"/><circle cx="28" cy="-92" r="1" fill="${OL}"/>
+    <circle cx="9" cy="-96" r="1.9" fill="#1b140c"/><path d="M5 -100 q4 -2 8 0" stroke="#6a8440" stroke-width="1.6" fill="none"/><path d="M10 -86 q5 3 10 1" stroke="${OL}" stroke-width="1.2" fill="none"/>
+    <ellipse cx="2" cy="-102" rx="26" ry="6" fill="#d8b65a" ${s}/><path d="M-11 -102 Q-10 -120 2 -120 Q14 -120 15 -102Z" fill="#e2c46a" ${s}/><path d="M-11 -106 h26" stroke="#8a3a2a" stroke-width="3"/>
+    <path d="M-20 -101 l4 2 M-10 -98 l2 3 M14 -98 l-1 3 M24 -101 l-4 2" stroke="#a8863a" stroke-width="1.2"/>`;
+  const body=`<path d="M14 -60 Q-6 -64 -26 -60 L-54 -64 L-56 -52 L-28 -46 Q-4 -42 16 -46Z" fill="#3e5a7a" ${s}/>
+    <path d="M-50 -66 Q-58 -66 -64 -60 L-66 -54 Q-70 -52 -84 -54 Q-88 -60 -84 -64 Q-70 -70 -50 -66Z" fill="#4a2e18" ${s}/>
+    <path d="M-58 -68 Q-50 -70 -46 -60 Q-50 -50 -58 -50 Q-64 -58 -58 -68Z" fill="#f1e8d4" ${s}/><path d="M-57 -66 l6 10 M-54 -68 l4 12 M-60 -58 l8 -4" stroke="#c9bca0" stroke-width="1.2"/>
+    <path d="M10 -56 Q12 -40 4 -18 L-6 -18 Q0 -38 -4 -54Z" fill="#3e5a7a" ${s}/><path d="M-8 -20 h12 q6 0 6 6 v4 h-20z" fill="#4a2e18" ${s}/>
+    <path d="M24 -120 Q30 -92 22 -58 L-8 -56 Q-14 -90 -6 -120 Q8 -126 24 -120Z" fill="#b84a3a" ${s}/>
+    <path d="M24 -106 h-30 M24 -92 h-32 M24 -78 h-32 M14 -122 v64 M2 -122 v64" stroke="#7a2a20" stroke-width="1.6" opacity=".7"/>
+    <path d="M18 -98 h-24 v40 h24z" fill="#4f6f8f" ${s}/><path d="M16 -98 L20 -120 M-4 -98 L-6 -120" stroke="#4f6f8f" stroke-width="4"/><rect x="0" y="-90" width="10" height="7" fill="#3e5a7a" ${s}/><circle cx="-2" cy="-96" r="1.6" fill="#d8b04a"/><circle cx="14" cy="-96" r="1.6" fill="#d8b04a"/>
+    <path d="M-4 -114 Q-18 -96 -30 -80" stroke="${OL}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M-4 -114 Q-18 -96 -30 -80" stroke="#b84a3a" stroke-width="6.5" stroke-linecap="round" fill="none"/><circle cx="-31" cy="-78" r="4.5" fill="#86a352" ${s}/>
+    <path d="M-42 -96 h16 l-2 20 h-12z" fill="#e8dcc0" ${s}/><path d="M-27 -92 q8 2 4 10 l-3 -1" fill="none" stroke="${OL}" stroke-width="2"/><path d="M-36 -100 q4 -8 0 -14 M-30 -100 q4 -8 0 -14" stroke="#efe0b8" stroke-width="2" fill="none" opacity=".8"/>
+    <g transform="translate(12 -36) scale(-1 1)">${head}</g>`;
+  return `<g transform="translate(${x} ${y})">${stool}${chair}${ART==="pixel"?"":body}</g>${ART==="pixel"?cecilPix(x,y):""}`; }
+
 const SCENES={
   clearing:{
 
     P:{bounds:[40,330,920,520],start:[300,440],
       over:()=>`<path d="M790 228 q14 -18 30 -4" stroke="#b0201a" stroke-width="5" fill="none" opacity="${flags.thread?0:1}"/>`,
       hot:{stones:[[320,160,320,140],[480,420]],thread:[[750,180,110,90],[780,400]],east:[[890,260,70,280],[930,420]]}},    name:"The old landing stones", bounds:[40,370,920,515], start:[300,460],
-    art:()=>`${defs("clr","#7fb6d6","#e8f2ea")}
-      <rect width="960" height="540" fill="url(#sky_clr)"/>
-      ${clouds(11)}
-      ${hills(260,"#86a6a8",.55,3)}${hills(300,"#6f9468",.85,7)}
-      <path d="M0 330 Q480 292 960 330 V540 H0Z" fill="url(#gA_clr)"/>
-      ${tree(60,385,"#2f5a2c",false,1.15)}${tree(180,362,"#35632f",false,.95)}
-      <path d="M0 395 Q480 372 960 398 V540 H0Z" fill="url(#gB_clr)"/>
-      ${tufts(21,0,960,400,530,70,"#3f6a2c","#7fa05a")}${flowers(5,380,520,24)}
-      <path d="M600 470 Q760 470 860 440 Q920 424 960 420 L960 452 Q900 460 860 470 Q760 500 610 492Z" fill="#b8a46a" opacity=".7"/>
-      ${stones(480,440)}
-      ${tree(770,470,"#7a6a3a",true,1.3)}
-      ${flags.thread?'':`<g transform="translate(800 306)"><path d="M-14 6 Q0 -6 20 2" stroke="#4a3018" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M2 0 Q8 10 4 22 L8 20 L9 28 L13 21 L16 25 Q16 12 12 0Z" fill="#a8241c" stroke="#3a0c08" stroke-width="1.4" stroke-linejoin="round"><animateTransform attributeName="transform" type="rotate" values="-6 8 0;8 8 0;-6 8 0" dur="2.6s" repeatCount="indefinite"/></path><path d="M6 4 Q9 12 7 18" stroke="#d8483a" stroke-width="1.5" fill="none" opacity=".8"/></g>`}
-      ${light("clr",780,90,"#fff2c8",.45)}`,
+    art:()=>SB.clearing(),
     hot:[
       {id:"stones",name:"Old landing stones",shape:`<rect x="360" y="380" width="240" height="90" fill="transparent"/>`,stand:[330,470],
         Look:()=>say("A ring of old standing stones, still faintly glowing where Wexler's beam set you down. The beam only works one way. To go home, break your Return Shard, or find an Icosa Crystal in a town."),
@@ -409,20 +642,7 @@ const SCENES={
     P:{bounds:[40,340,920,520],start:[70,440],
       over:()=>`<g>${[0,1,2,3,4].map(k=>`<path d="M${330+k*40} ${455+(k%2)*10} l-5 -6 m5 6 l0 -8 m0 8 l5 -6" stroke="#a3221c" stroke-width="3"/>`).join("")}</g>`,
       hot:{west:[[0,260,50,280],[40,440]],crops:[[0,180,580,70],[300,360]],scare:[[600,95,150,175],[660,370]],prints:[[310,440,220,40],[300,460]],east:[[890,260,70,280],[930,440]]}},    name:"Farm lane", bounds:[40,380,920,515], start:[70,450],
-    art:()=>`${defs("lane","#e9a868","#f7dfae")}
-      <rect width="960" height="540" fill="url(#sky_lane)"/>
-      <circle cx="820" cy="120" r="52" fill="#fff0c0" opacity=".9"/>
-      ${hills(250,"#c99a6a",.6,13)}${hills(285,"#a8905a",.85,17)}
-      <path d="M0 300 Q480 270 960 300 V540 H0Z" fill="url(#gA_lane)"/>
-      ${stalks(40,420,362,true)}${stalks(520,900,362,true)}
-      <path d="M100 330 h340 M100 345 h340 M520 330 h340 M520 345 h340" stroke="#5a3a1e" stroke-width="5" stroke-linecap="round"/>
-      ${[100,170,240,310,380,440,520,590,660,730,800,860].map(x=>`<rect x="${x-3}" y="318" width="6" height="36" fill="#4a2e18"/>`).join("")}
-      <path d="M0 400 Q480 380 960 400 V540 H0Z" fill="url(#gB_lane)"/>
-      <path d="M0 470 Q300 440 480 452 T960 462 V540 H0Z" fill="#a08658" opacity=".6"/>
-      ${tufts(31,0,960,405,530,45,"#7a6a3a","#b8a066")}
-      <g transform="translate(640 300)"><rect x="-3" y="0" width="6" height="70" fill="#5a3a1e"/><rect x="-28" y="12" width="56" height="6" fill="#5a3a1e"/><circle cx="0" cy="-6" r="12" fill="#e2c26a"/><ellipse cx="0" cy="-14" rx="20" ry="5" fill="#c9a24a"/><path d="M-14 18 L14 18 L19 50 L-19 50Z" fill="#8a5a2a"/><path d="M-26 14 l-6 8 M26 14 l6 8" stroke="#e2c26a" stroke-width="3"/></g>
-      <g>${[0,1,2,3,4].map(k=>{ const x=330+k*42, y=470+(k%2)*12; return `<g transform="translate(${x} ${y}) rotate(${80+k*3}) scale(1.1)"><ellipse cx="0" cy="2" rx="9" ry="6" fill="#e0352b" opacity=".25"/><ellipse cx="0" cy="2" rx="4.5" ry="3.4" fill="#231719" stroke="#0c0708" stroke-width="1"/>${[-35,0,35].map(a=>`<path d="M0 0 L0 -9" transform="rotate(${a})" stroke="#231719" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="-10" r="1.3" transform="rotate(${a})" fill="#e0352b"/>`).join("")}</g>`; }).join("")}</g>
-      ${light("lane",820,120,"#ffe0a0",.5)}`,
+    art:()=>SB.lane(),
     hot:[
       {id:"west",name:"Back to the clearing",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,450],exit:"clearing"},
       {id:"crops",name:"Dry Gorgrain field",shape:`<rect x="40" y="300" width="400" height="70" fill="transparent"/>`,stand:[240,420],
@@ -439,22 +659,9 @@ const SCENES={
   yard:{
 
     P:{bounds:[40,420,920,520],start:[70,470],
-      over:()=>`${flags.cleared?'':(ART==="pixel"?gremPix(800,392):gremlinArt(800,392))}${ART==="pixel"?cecilPix(680,450):cecilArt(680,450)}`,
+      over:()=>`${flags.cleared?'':(ART==="pixel"?gremPix(800,392):gremlinArt(800,392))}${flags.indoors&&!flags.dusk?'':ART==="pixel"?cecilPix(680,450):cecilArt(680,450)}`,
       hot:{west:[[0,300,50,240],[40,470]],house:[[20,60,330,320],[200,440]],well:[[460,175,170,225],[545,445]],cecil:[[645,330,70,125],[620,465]],shed:[[720,180,240,210],[820,440]]}},    name:"Farluck Farm", bounds:[40,400,920,515], start:[70,460],
-    art:()=>`${defs("yard","#f0b878","#fbe2b4")}
-      <rect width="960" height="540" fill="url(#sky_yard)"/>
-      ${clouds(41)}
-      ${hills(250,"#c2a070",.55,43)}
-      <path d="M0 300 Q480 280 960 300 V540 H0Z" fill="url(#gA_yard)"/>
-      ${house()}
-      <path d="M290 150 q-8 -20 6 -36 q-10 -18 2 -32" fill="none" stroke="#f6efe2" stroke-width="7" opacity=".55" stroke-linecap="round"/>
-      ${shed()}
-      ${flags.cleared?'':(ART==="pixel"?gremPix(735,372):gremlinArt(735,372))}
-      <path d="M0 400 Q480 385 960 400 V540 H0Z" fill="url(#gB_yard)"/>
-      ${tufts(47,0,960,405,530,40,"#6e6036","#a8935a")}
-      ${well(480,400)}
-      ${flags.souped&&!flags.dusk?"":ART==="pixel"?cecilPix(600,470):cecilArt(600,470)}
-      ${light("yard",300,60,"#ffe6b0",.4)}`,   /* Cecil stays in his kitchen after the soup, out again at dusk (N8, Nov 22) */
+    art:()=>SB.yard(),   /* Cecil rests in his kitchen from his ankle talk, out again at dusk (N8, Nov 22 and Dec 2) */
     hot:[
       {id:"west",name:"Back to the lane",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,460],exit:"lane"},
       {id:"house",name:"Farmhouse",shape:`<rect x="70" y="110" width="270" height="240" fill="transparent"/>`,stand:[205,440],
@@ -463,7 +670,7 @@ const SCENES={
       {id:"well",clue:true,name:"Well",shape:`<rect x="430" y="300" width="100" height="120" fill="transparent"/>`,stand:[470,460],
         Look:()=>{ say("You lean over the well. It's bone dry. From somewhere deep below comes a faint, steady hammering."); note("The well at Farluck Farm is dry, and something is hammering deep under it."); },
         Use:()=>say("You drop a pebble. Clack. No splash.")},
-      {id:"cecil",name:"Farmer",show:()=>!flags.souped||!!flags.dusk,shape:`<rect x="570" y="360" width="70" height="120" fill="transparent"/>`,stand:[555,470],
+      {id:"cecil",name:"Farmer",show:()=>!flags.indoors||!!flags.dusk,shape:`<rect x="570" y="360" width="70" height="120" fill="transparent"/>`,stand:[555,470],
         any:(v)=>{ if(v==="Take") return say("Best not."); talkCecil(); }},
       {id:"shed",name:"Seed shed",shape:`<rect x="680" y="165" width="210" height="210" fill="transparent"/>`,stand:[760,450],
         any:(v)=>{
@@ -477,20 +684,6 @@ const SCENES={
 };
 
 function shade(c,f){ const n=parseInt(c.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; r=Math.min(255,Math.round(r*f)); g=Math.min(255,Math.round(g*f)); b=Math.min(255,Math.round(b*f)); return "#"+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1); }
-function tree(x,y,c,wilt,sc){ sc=sc||1; const T=`<ellipse cx="${x+10}" cy="${y+2}" rx="${46*sc}" ry="${9*sc}" fill="#000" opacity=".22"/><path d="M${x-8*sc} ${y} Q${x-5*sc} ${y-70*sc} ${x-3*sc} ${y-140*sc} L${x+3*sc} ${y-140*sc} Q${x+5*sc} ${y-70*sc} ${x+8*sc} ${y}Z" fill="url(#trunk)"/>`;
-  if(wilt) return T+`<path d="M${x} ${y-140*sc} q-40 10 -46 50 M${x} ${y-120*sc} q40 10 44 52 M${x} ${y-100*sc} q-30 20 -30 50" stroke="${c}" stroke-width="${9*sc}" fill="none" stroke-linecap="round"/><path d="M${x} ${y-140*sc} q-40 10 -46 50 M${x} ${y-120*sc} q40 10 44 52" stroke="${shade(c,1.3)}" stroke-width="${3*sc}" fill="none" stroke-linecap="round" opacity=".6"/>${[[-44,-86],[42,-66],[-28,-48]].map(([dx,dy])=>`<path d="M${x+dx*sc} ${y+dy*sc} l-3 8 l4 -2 l2 8" stroke="#9a8e6a" stroke-width="2" fill="none"/>`).join("")}`;
-  const D=shade(c,.7), L=shade(c,1.35);
-  return T+`<g><circle cx="${x}" cy="${y-150*sc}" r="${48*sc}" fill="${D}"/><circle cx="${x-32*sc}" cy="${y-120*sc}" r="${34*sc}" fill="${D}"/><circle cx="${x+32*sc}" cy="${y-118*sc}" r="${36*sc}" fill="${D}"/>
-  <circle cx="${x-6*sc}" cy="${y-160*sc}" r="${40*sc}" fill="${c}"/><circle cx="${x-34*sc}" cy="${y-128*sc}" r="${26*sc}" fill="${c}"/><circle cx="${x+28*sc}" cy="${y-128*sc}" r="${28*sc}" fill="${c}"/>
-  <circle cx="${x-14*sc}" cy="${y-172*sc}" r="${20*sc}" fill="${L}" opacity=".7"/><circle cx="${x+18*sc}" cy="${y-142*sc}" r="${12*sc}" fill="${L}" opacity=".5"/></g>`; }
-function signpost(x,y,label,dir){ const w=Math.max(84,label.length*8.4+30);
-  // board reaches inward from the post; its point aims off-screen toward the next place
-  const pts=dir>0?[[-w+12,-74],[6,-74],[18,-62],[6,-50],[-w+12,-50]]:[[w-12,-74],[-6,-74],[-18,-62],[-6,-50],[w-12,-50]];
-  const tx=dir>0?(-w+12+6)/2:(w-12-6)/2;
-  return `<g transform="translate(${x} ${y})" pointer-events="none"><ellipse cx="0" cy="2" rx="16" ry="4" fill="#000" opacity=".25"/><rect x="-3.5" y="-78" width="7" height="80" fill="#6a4426" stroke="#1d140c" stroke-width="1.5"/>
-  <polygon points="${pts.map(p=>p.join(",")).join(" ")}" fill="#b8844a" stroke="#1d140c" stroke-width="1.6" stroke-linejoin="round"/>
-  <text x="${tx}" y="-57" text-anchor="middle" font-family="Alegreya SC,serif" font-size="13" fill="#2b1d10">${label}</text></g>`; }
-function fern(x,y){ return `<path d="M${x} ${y} q-30 -40 -50 -46 M${x} ${y} q-6 -50 4 -70 M${x} ${y} q30 -36 50 -40" stroke="#3f6b2f" stroke-width="7" fill="none" stroke-linecap="round"/>`; }
 /* ---------- scene setup ---------- */
 function load(id,keep){
   scene=SCENES[id]; scene.key=id; $("where").textContent=scene.name;
@@ -582,7 +775,7 @@ window.addEventListener("message",e=>{
     if(fightKind==="nest"){ flags.nestWon=1; load("cave-nest",true); renderFear(); return say("The little gremlins flee squeaking into cracks too small to follow. The nest is clear."); }
     flags.cloaksWon=1; load("cave-seal",true); renderFear(); say("The red cloaks fall to their knees. Their fire gutters out."); return cloakTalk(); }
   if(fightKind==="well"){ flags.wellWon=1; load("spring"); hero.x=hero.tx=470; hero.y=hero.ty=470; placeHero();
-    return say("The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming."); }
+    return say("The gremlins scatter into the brambles. One of them drops a soggy Jeewa pit. Charming."); }
   if(fightKind==="garden"){ flags.garden=1; const p=e.data.plots||[3,3,3,3], beans=p[0]+p[1], jeewa=p[2]+p[3];
     if(beans) addPack("Char Bean",beans); if(jeewa) addPack("Jeewa",jeewa); addPack("Char Bean seeds",1);
     note("The gremlins aren't just hungry. They're sick, and something upstream keeps them that way.");
@@ -627,7 +820,7 @@ function addPack(name,n){ pack[name]=(pack[name]||0)+n; buildBar(); }
    so they wait in the flags ("kept") and come back on the next trip. */
 const KEPT=["Bucket","Mapleweed","Snarp Root","Snarp Root Salve","Cecil's Charm","Trey's lantern","Trey's note"];
 function tripFlags(){ const kept=Object.fromEntries(KEPT.filter(k=>pack[k]).map(k=>[k,pack[k]])); return Object.keys(kept).length?{...flags,kept}:{...flags}; }
-function startFlags(f){ if(!f) return; const {kept,...rest}=f; Object.assign(flags,rest); TRIP_ONLY.forEach(k=>delete flags[k]); if(kept) for(const [k,n] of Object.entries(kept)) if(KEPT.includes(k)&&n>0) pack[k]=(pack[k]||0)+n; }
+function startFlags(f){ if(!f) return; const {kept,...rest}=f; Object.assign(flags,rest); if(flags.ankle) flags.indoors=1; TRIP_ONLY.forEach(k=>delete flags[k]); if(kept) for(const [k,n] of Object.entries(kept)) if(KEPT.includes(k)&&n>0) pack[k]=(pack[k]||0)+n; }
 function note(t){ if(!journal.includes(t)) journal.push(t); }
 let tt; function toast(t,s){ $("toastT").textContent=t; $("toastS").textContent=s; const el=$("toast"); el.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove("show"),3000); }
 
@@ -646,39 +839,22 @@ function nestArt(x,y){ return `<g transform="translate(${x} ${y})"><ellipse cx="
 function rotfangArt(x,y,s){ return `<g transform="translate(${x} ${y}) scale(${s})">${gremlinArt(0,0).replace(/fill="#231719"/g,'fill="#3a2226"').replace('<g transform="translate(0 0)">','<g>')}<path d="M-8 -26 q8 -6 16 0" stroke="#7a5a2a" stroke-width="2" fill="none"/></g>`; }
 Object.assign(SCENES,{
   orchard:{ name:"The orchard path", bounds:[40,390,920,515], start:[70,460],
-    art:()=>`${defs("orch","#f0c27a","#fbe6b8")}<rect width="960" height="540" fill="url(#sky_orch)"/>${clouds(51)}${hills(250,"#b89a68",.55,53)}
-      <path d="M0 300 Q480 285 960 305 V540 H0Z" fill="url(#gA_orch)"/>
-      ${[[150,372],[300,360],[620,372],[790,360]].map(([x,y],i)=>tree(x,y,"#4f7a34",i%2===1,.72)).join("")}
-      ${[[160,300],[310,292],[640,296]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6" fill="#c8402a" stroke="${OL}" stroke-width="1.5"/>`).join("")}
-      <path d="M0 400 Q480 388 960 402 V540 H0Z" fill="url(#gB_orch)"/>
-      ${brambles(475,425)}${flags.bucketA?"":bucketArt(468,428)}
-      <path d="M720 420 h180 M720 440 h180" stroke="#5a3a1e" stroke-width="4"/>${[730,790,850].map(x=>`<rect x="${x-3}" y="408" width="6" height="40" fill="#4a2e18"/>`).join("")}
-      ${flags.maple?"":[750,780,812,846].map(x=>`<path d="M${x} 470 q-10 -16 0 -26 q10 10 0 26z" fill="#8fc274" stroke="#2a3a1a" stroke-width="1.4"/>`).join("")}
-      <path d="M600 540 Q760 470 960 450 L960 480 Q800 500 680 540Z" fill="#b8a46a" opacity=".6"/>
-      ${tufts(57,0,960,405,530,40,"#6e6036","#a8935a")}${light("orch",800,100,"#ffe6b0",.4)}`,
+    art:()=>SB.orchard(),
     hot:[
       {id:"west",name:"Back to the farmyard",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,460],exit:"yard"},
-      {id:"trees",name:"Apple trees",shape:`<rect x="100" y="200" width="260" height="190" fill="transparent"/>`,stand:[230,450],
-        Look:()=>say("Little apple trees, most of them chewed bare. A few stubborn apples hang on near the top."),
+      {id:"trees",name:"Jeewa trees",shape:`<rect x="100" y="200" width="260" height="190" fill="transparent"/>`,stand:[230,450],
+        Look:()=>say("Little Jeewa trees, most of them chewed bare. A few stubborn pink Jeewa hang on near the top."),
         Take:()=>say("Too high to reach. Maybe later, with a ladder.")},
       {id:"brambles",name:"Bramble patch",shape:`<rect x="390" y="370" width="170" height="90" fill="transparent"/>`,stand:[470,480],
-        Look:()=>say(flags.bucketA?"Just brambles now, and a few scratches on your hands to remember them by.":"Something round and wooden is stuck deep in the brambles."),
-        Take:()=>{ if(flags.bucketA) return say("Nothing else in there but thorns."); flags.bucketA=1; addPack("Bucket",1); load("orchard",true); say("You work the bucket free. Your hands get scratched, and the bucket gets free."); }},
+        Look:()=>{ if(flags.bucketA) return say("Just brambles now, and a few scratches on your hands to remember them by."); flags.brambleSeen=1; say("Thorns and dark berries. When the wind blows, something wooden knocks, deep in the middle."); },
+        Take:()=>{ if(flags.bucketA) return say("Nothing else in there but thorns."); if(!flags.brambleSeen) return say("You'd rather not reach into a bramble patch for nothing. Have a good look first."); flags.bucketA=1; addPack("Bucket",1); load("orchard",true); say("You work the bucket free. Your hands get scratched, and the bucket gets free."); }},
       {id:"maple",name:"Soft leaves by the fence",show:()=>!flags.maple,shape:`<rect x="730" y="430" width="140" height="50" fill="transparent"/>`,stand:[790,490],
         Look:()=>say("Mapleweed, the soft leaves that are good on a cut."),
         Take:()=>{ flags.maple=1; addPack("Mapleweed",FEAT==="Organic"?2:1); load("orchard",true); say(FEAT==="Organic"?"You pick a handful of Mapleweed, and your forager's eye finds a second patch.":"You pick a handful of Mapleweed."); }},
       {id:"east",name:"On to the spring well",shape:`<rect x="880" y="300" width="80" height="230" fill="transparent"/>`,stand:[930,460],exit:"spring"}
     ]},
   spring:{ name:"The spring well", bounds:[40,400,900,515], start:[70,465],
-    art:()=>`${defs("spr","#e8b878","#f8dcb0")}<rect width="960" height="540" fill="url(#sky_spr)"/>${clouds(61)}${hills(255,"#a8906a",.55,63)}
-      <path d="M0 305 Q480 290 960 310 V540 H0Z" fill="url(#gA_spr)"/>
-      ${tree(250,410,"#3f6a2c",false,1.5)}
-      ${flags.bucketB?"":`<path d="M330 205 v26" stroke="#5a5a62" stroke-width="2"/>${bucketArt(330,256)}`}
-      <path d="M0 405 Q480 392 960 405 V540 H0Z" fill="url(#gB_spr)"/>
-      <path d="M720 540 Q780 440 960 410 L960 445 Q830 462 800 540Z" fill="#9a8a6a" stroke="#5e5040" stroke-width="2"/>
-      ${[[790,500],[850,470],[910,440],[820,520]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="14" ry="6" fill="#b4b0a0" stroke="#5e5a4e" stroke-width="1.5"/>`).join("")}
-      ${well(480,425)}${flags.rotfang?'<ellipse cx="480" cy="395" rx="30" ry="7" fill="#7fc8ff" opacity=".7"/>':'<ellipse cx="480" cy="395" rx="30" ry="7" fill="#4a5a2a" opacity=".6"/>'}
-      ${tufts(67,0,960,410,530,40,"#6e6036","#a8935a")}${light("spr",300,80,"#ffe6b0",.4)}`,
+    art:()=>SB.spring(),
     hot:[
       {id:"west",name:"Back along the orchard path",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,465],exit:"orchard"},
       {id:"well",clue:true,name:"Spring well",shape:`<rect x="430" y="300" width="100" height="130" fill="transparent"/>`,stand:[470,470],
@@ -687,25 +863,15 @@ Object.assign(SCENES,{
           if(!flags.wellWon) return startBattle("well");
           if(flags.hauled) return say("You've got all the water you can carry. Take it home to Cecil.");
           flags.hauled=1; say("You swing the bucket down on its rope and haul it up, full and heavy."); }},
-      {id:"oakbucket",name:"Bucket on a branch",show:()=>!flags.bucketB,shape:`<rect x="300" y="200" width="70" height="80" fill="transparent"/>`,stand:[330,470],
-        Look:()=>say("A gremlin hung your second bucket on a branch, like a prize."),
-        Take:()=>{ flags.bucketB=1; addPack("Bucket",1); load("spring",true); say("A gremlin hung your second bucket on a branch, like a prize. You take it back."); }},
+      {id:"oakbucket",name:"The old oak",show:()=>!flags.bucketB,shape:`<rect x="160" y="110" width="190" height="190" fill="transparent"/>`,stand:[300,470],
+        Look:()=>{ flags.oakSeen=1; say("A big old oak. High in the leaves, something sways and creaks. A bucket handle!"); },
+        Take:()=>{ if(!flags.oakSeen) return say("It's a fine old oak. You're not sure what you'd take from it. Have a good look first.");
+          flags.bucketB=1; addPack("Bucket",1); load("spring",true); say("You climb up into the branches. A gremlin hung your second bucket up here, like a prize. You take it back."); }},
       {id:"creekbed",name:"The dry creek bed",shape:`<rect x="760" y="390" width="200" height="150" fill="transparent"/>`,stand:[860,480],
         any:()=>{ if(!flags.garden) return say("The creek bed is dry and stony. Something big has been dragging itself along it."); load("creek"); }}
     ]},
   kitchen:{ name:"Cecil's kitchen", bounds:[90,420,900,515], start:[130,470],
-    art:()=>`<defs><linearGradient id="kWall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a46"/><stop offset="1" stop-color="#6a4e32"/></linearGradient><radialGradient id="kFire"><stop offset="0" stop-color="#ffd27a" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient></defs>
-      <rect width="960" height="540" fill="url(#kWall)"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>`<line x1="${k*80+40}" y1="0" x2="${k*80+40}" y2="400" stroke="#5a3e26" stroke-width="2" opacity=".4"/>`).join("")}
-      <rect y="400" width="960" height="140" fill="#5a3e26"/><path d="M0 400 H960" stroke="#3a2614" stroke-width="4"/>${[0,1,2,3].map(k=>`<line x1="0" y1="${430+k*28}" x2="960" y2="${430+k*28}" stroke="#3a2614" stroke-width="2" opacity=".4"/>`).join("")}
-      <rect x="20" y="250" width="70" height="160" fill="#3b2a1a" stroke="#22160c" stroke-width="3"/><circle cx="78" cy="330" r="3" fill="#c99a3c"/>
-      <rect x="420" y="110" width="130" height="110" fill="${flags.dusk?"#c07a5a":"#9ac8e8"}" stroke="#4a2e16" stroke-width="4"/><path d="M485 110 V220 M420 165 H550" stroke="#4a2e16" stroke-width="3"/>
-      <rect x="120" y="180" width="150" height="10" fill="#5a3a1e"/>${[135,165,195,230].map((x,i)=>`<rect x="${x}" y="${150-i%2*8}" width="22" height="${30+i%2*8}" rx="4" fill="${["#c96b3a","#8fc274","#e8c260","#9a5ad0"][i]}" stroke="${OL}" stroke-width="1.5"/>`).join("")}
-      <rect x="300" y="370" width="190" height="14" fill="#8a5e30" stroke="${OL}" stroke-width="2"/><rect x="310" y="384" width="10" height="46" fill="#5a3a1e"/><rect x="470" y="384" width="10" height="46" fill="#5a3a1e"/>
-      ${pack["Mapleweed"]&&!flags.salved?'<path d="M340 368 q-8 -10 0 -16 q8 6 0 16z" fill="#8fc274" stroke="#2a3a1a" stroke-width="1.2"/>':""}
-      <circle cx="690" cy="330" r="110" fill="url(#kFire)"/><rect x="610" y="260" width="160" height="150" rx="6" fill="#3a3a44" stroke="${OL}" stroke-width="3"/><rect x="640" y="320" width="100" height="60" rx="4" fill="#1a1410"/>
-      <path d="M660 380 q15 -30 30 0 q15 -36 30 0z" fill="#f0a040"/><rect x="740" y="140" width="22" height="120" fill="#3a3a44" stroke="${OL}" stroke-width="2"/>
-      <path d="M650 260 h80 l-8 -30 h-64z" fill="#5a5a66" stroke="${OL}" stroke-width="2"/>${flags.souped?'<path d="M675 226 q6 -14 0 -26 M700 226 q6 -14 0 -26" stroke="#efe0b8" stroke-width="2.5" fill="none" opacity=".8"/>':""}
-      ${ART==="pixel"?cecilPix(820,470):cecilArt(820,470)}<rect width="960" height="540" fill="#1a0e06" opacity=".12"/>`,
+    art:()=>SB.kitchen(),
     hot:[
       {id:"door",name:"Back out to the yard",shape:`<rect x="20" y="250" width="70" height="170" fill="transparent"/>`,stand:[110,470],exit:"yard"},
       {id:"stove",name:"Stove",shape:`<rect x="610" y="230" width="160" height="180" fill="transparent"/>`,stand:[640,480],
@@ -719,20 +885,13 @@ Object.assign(SCENES,{
           if(!pack["Mapleweed"]||!pack["Snarp Root"]) return say("A salve for Cecil's ankle needs Mapleweed from the orchard and Snarp Root from the yard's soft corner.");
           take("Mapleweed"); take("Snarp Root"); addPack("Snarp Root Salve",1); load("kitchen",true);
           say("You mash the Snarp Root with the Mapleweed. It smells awful and green, the way medicine should."); }},
-      {id:"shelf",name:"Grandmother's shelf",shape:`<rect x="120" y="140" width="150" height="60" fill="transparent"/>`,stand:[190,470],
+      {id:"shelf",name:"Grandmother's shelf",shape:`<rect x="118" y="176" width="172" height="124" fill="transparent"/>`,stand:[200,470],
         Look:()=>say("Jars of dried beans and herbs, each labeled in careful old handwriting.")},
-      {id:"kcecil",name:"Cecil",shape:`<rect x="790" y="360" width="70" height="120" fill="transparent"/>`,stand:[760,480],
+      {id:"kcecil",name:"Cecil",show:()=>!flags.dusk,shape:`<rect x="770" y="340" width="130" height="150" fill="transparent"/>`,stand:[700,480],
         any:(v)=>{ if(v==="Take") return say("Best not."); kitchenCecil(); }}
     ]},
   garden:{ name:"The garden", bounds:[40,410,920,515], start:[70,470],
-    art:()=>`${defs("gar","#4a3a6a","#e89a6a")}<rect width="960" height="540" fill="url(#sky_gar)"/>
-      <circle cx="780" cy="140" r="40" fill="#ffd8a0" opacity=".8"/>${hills(260,"#6a4a5a",.7,71)}
-      <path d="M0 300 Q480 288 960 302 V540 H0Z" fill="url(#gA_gar)"/>
-      <rect x="40" y="180" width="200" height="140" fill="#5a3e26" stroke="#2e1c10" stroke-width="3"/><path d="M20 185 L140 110 L260 185Z" fill="#4a2a1a" stroke="#2e1c10" stroke-width="3"/><rect x="120" y="240" width="40" height="34" fill="#ffd27a"/>
-      <path d="M0 400 Q480 390 960 404 V540 H0Z" fill="url(#gB_gar)"/>
-      ${[[380,430],[470,430],[600,430],[690,430]].map(([x,y],i)=>`<ellipse cx="${x+40}" cy="${y+14}" rx="52" ry="14" fill="#3a2414" stroke="#1d140c" stroke-width="2"/>${stalks(x+8,x+76,y+12,false)}${i>1?`<circle cx="${x+24}" cy="${y-18}" r="5" fill="#d02a6a"/><circle cx="${x+56}" cy="${y-22}" r="5" fill="#d02a6a"/>`:""}`).join("")}
-      ${flags.garden?"":[[330,470],[860,450],[560,500]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="#ff4a30"/><circle cx="${x+8}" cy="${y}" r="2.5" fill="#ff4a30"/>`).join("")}
-      <rect width="960" height="540" fill="#1a0e2a" opacity=".22"/>${light("gar",780,140,"#ffd0a0",.3)}`,
+    art:()=>SB.garden(),
     hot:[
       {id:"west",name:"Back to the farmyard",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,470],exit:"yard"},
       {id:"plots",name:"Bean and Jeewa plots",shape:`<rect x="370" y="390" width="440" height="80" fill="transparent"/>`,stand:[340,480],
@@ -742,13 +901,7 @@ Object.assign(SCENES,{
     ]},
   creek:{ name:"The creek bed", bounds:[40,410,920,515], start:[70,470],
     enter:()=>{ if(!flags.creekSeen){ flags.creekSeen=1; say("The creek bed is stones and cracked mud. At the bend, something big snores. The air smells sour, the way the spring well did."); } },
-    art:()=>`${defs("crk","#3a3050","#9a6a6a")}<rect width="960" height="540" fill="url(#sky_crk)"/>${hills(240,"#4a3a4a",.8,81)}
-      <path d="M0 300 Q480 280 960 300 V540 H0Z" fill="#5a4a40"/><path d="M0 380 Q300 360 520 390 T960 380 V540 H0Z" fill="#8a7a62" stroke="#4e4436" stroke-width="2"/>
-      ${[[120,450],[240,500],[420,470],[600,510],[760,470],[880,500],[330,420]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${16+i%3*6}" ry="7" fill="#b4b0a0" stroke="#5e5a4e" stroke-width="1.5"/>`).join("")}
-      ${[[200,440],[520,455],[700,430]].map(([x,y])=>`<path d="M${x} ${y} l20 6 l-10 8 l18 4" stroke="#4e4436" stroke-width="2" fill="none"/>`).join("")}
-      <rect x="300" y="420" width="220" height="26" rx="12" fill="#5a3e26" stroke="${OL}" stroke-width="2"/><circle cx="512" cy="433" r="12" fill="#7a5a34" stroke="${OL}" stroke-width="2"/>
-      ${nestArt(620,450)}${flags.rotfang?"":rotfangArt(800,430,2.6)}
-      <rect width="960" height="540" fill="#140a1e" opacity=".25"/>${light("crk",820,120,"#ffc0a0",.2)}`,
+    art:()=>SB.creek(),
     hot:[
       {id:"west",name:"Back to the spring well",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,470],exit:"spring"},
       {id:"log",name:"Fallen log",shape:`<rect x="300" y="410" width="230" height="40" fill="transparent"/>`,stand:[300,480],
@@ -770,7 +923,7 @@ SCENES.yard.hot.push(
 SCENES.yard.enter=()=>{
   if(flags.hauled && !flags.carried){ // step 6: carry the water home
     flags.carried=1; const c=check("S",10); flags.water=c.pass?2:1;
-    say(c.pass?`${c.text} You carry both buckets home without spilling a drop.`:`${c.text} A root catches your boot. Splash. One bucket is half empty.`); return; }
+    say(c.pass?`${c.text} You carry both buckets home without spilling a drop. "In here, by the stove!" Cecil calls.`:`${c.text} A root catches your boot. Splash. One bucket is half empty. "In here, by the stove!" Cecil calls.`); return; }
   if(flags.rotfang && !flags.yardBack){ flags.yardBack=1; say("Cecil fills a bucket from the spring and laughs. Then he looks at the creek bed. Still dry, stones and cracked mud."); }
 };
 function take(name){ pack[name]--; if(!pack[name]) delete pack[name]; buildBar(); }
@@ -787,7 +940,7 @@ function cecilLater(){
       ["\"A gremlin bit you? Rude. I'll have words with it.\"","Silly"],
       ["(Gently help him onto the porch step.)","Shy",null,true],
       ["\"Buckets? Easy. Gremlins can't hide from me.\"","Smug"]],
-      ()=>{ say("\"Past the orchard, by the old oak,\" Cecil says, rubbing his ankle. \"Mind the brambles.\""); note("Cecil's buckets are somewhere past the orchard, by the old oak. The spring well there still has water."); }); }
+      ()=>{ flags.indoors=1; load("yard",true); say("\"Past the orchard, by the old oak,\" Cecil says, rubbing his ankle. \"Mind the brambles. I'll be resting this foot in the kitchen.\" He limps inside."); note("Cecil's buckets are somewhere past the orchard, by the old oak. The spring well there still has water."); }); }
   if(flags.rotfang && !flags.done) return finale();
   if(flags.caveDone&&!flags.toldCecil) return treyScene();
   if(flags.caveDone) return say("\"Trey's lantern suits you,\" Cecil says softly. \"Keep it lit.\"");
@@ -798,7 +951,7 @@ function cecilLater(){
   say("\"The spring well's past the orchard,\" Cecil says. \"Buckets first, then water.\"");
 }
 function kitchenCecil(){
-  if(!flags.souped) return say(flags.water?"\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"":"\"No water, no soup,\" Cecil sighs.");
+  if(!flags.souped) return say(flags.water?"\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"":"\"The spring well's past the orchard, by the old oak,\" Cecil says, foot up on a stool. \"Buckets first, then water.\"");
   if(!flags.salved){
     if(!pack["Snarp Root Salve"]) return say("\"Could you make my grandmother's salve? Mapleweed from the orchard and a Snarp Root from the yard's soft corner, mashed on the table.\"");
     return ask("Cecil","\"Rub it on my ankle? Thank you, friend.\"",[["(Rub the salve on gently.)","",()=>{ take("Snarp Root Salve"); flags.salved=1; addPack("Recipe: Snarp Root Salve",1);

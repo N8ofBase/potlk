@@ -468,7 +468,7 @@ function shade(c,f){ const n=parseInt(c.slice(1),16); let r=n>>16,g=n>>8&255,b=n
 const OL="#1d140c";
 /* opt: extra (hats, specs: drawn after the head), body (clothing over the tunic: see WEAR), noFolkWear (plain tunic instead of
    the Lifeform's townsfolk wear), noCrest (a Lizerus with the head crest off, for hats), noProp. */
-function charSVG(L, opt = {}){
+function charSVGBase(L, opt = {}){
   const lf=L.lf, role=L.role, sk=L.skin, skD=shade(sk,.72), skL=shade(sk,1.18);
   const cl=L.cloak, clD=shade(cl,.62), clL=shade(cl,1.3);
   const folk=role==="Folk", robe=role==="Soul Seer"||(folk&&lf==="Dimoneesh"), hooded=role==="Whisper"||role==="Soul Seer", armored=role==="Champion", brawl=role==="Brawler";
@@ -546,6 +546,27 @@ function charSVG(L, opt = {}){
 }
 
 
+/* ---------- the Storybook figure (N8, Dec 2): charSVGBase with bolder lines, a heavy ink line round the whole figure, crisp
+   shading down the back, under the chin, below the belt and on the boots, stitched hems, a cuff, laced boots and soles. No shine
+   (N8 turned the light streaks down). The shading is masked to the figure's own shape, so it fits every Lifeform, Role and outfit. */
+const SB_INK = '<filter id="sbInk" x="-20%" y="-20%" width="140%" height="140%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.3" result="D"/><feFlood flood-color="#1d140c"/><feComposite in2="D" operator="in" result="ink"/><feMerge><feMergeNode in="ink"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';
+let sbFig = 0;
+function charSVG(L, opt = {}) {
+  const id = "sbF" + (++sbFig), swap = (t, a, b) => t.split(a).join(b);
+  let s = swap(swap(swap(charSVGBase(L, opt), 'stroke-width="1.6"', 'stroke-width="2.1"'), 'stroke-width="9.5"', 'stroke-width="10.5"'), 'stroke-width="8.5"', 'stroke-width="9.5"');
+  s = swap(s, '<ellipse cx="0" cy="0" rx="24" ry="6.5" fill="rgba(0,0,0,.35)"/>', "");
+  const robe = L.role === "Soul Seer" || (L.role === "Folk" && L.lf === "Dimoneesh");
+  const shadeArt = '<path d="M-44 -132 H-1 Q-9 -112 -3 -96 Q-10 -84 -4 -76 Q-11 -52 -6 -32 Q-12 -16 -8 4 H-44Z" fill="#1a0f24" opacity=".24"/>' +
+    '<path d="M-16 -79 Q2 -70 18 -79 L18 -73 Q2 -64 -16 -73Z" fill="#1a0f24" opacity=".22"/>' +
+    '<path d="M-16 -36 H18 V-31 H-16Z" fill="#1a0f24" opacity=".14"/><path d="M-12 -10 H12 V2 H-12Z" fill="#1a0f24" opacity=".16"/>';
+  const detail = (robe ? '<path d="M-14 -9 Q2 -4 18 -9" stroke="#fff4d0" stroke-width="1" stroke-dasharray="2.4 2" fill="none" opacity=".55"/>'
+      : '<path d="M-12 -28 Q1 -25 13 -28" stroke="#fff4d0" stroke-width="1" stroke-dasharray="2.4 2" fill="none" opacity=".5"/>') +
+    '<path d="M9 -53 q3 -3 6 1" stroke="#1d140c" stroke-width="1.3" fill="none"/>' +
+    '<path d="M-9 -9 l3 -2.5 M-9 -6 l3 -2.5 M1 -9 l3 -2.5 M1 -6 l3 -2.5" stroke="#d8b878" stroke-width="1" opacity=".9"/><path d="M-10 -1 h9 M0 -1 h10" stroke="#8a6a3a" stroke-width="1.2" opacity=".7"/>';
+  return `<g><defs>${SB_INK}<mask id="${id}" mask-type="alpha">${s}</mask></defs><g transform="scale(${L.size})"><ellipse cx="0" cy="0" rx="25" ry="6" fill="#000" opacity=".3"/><ellipse cx="0" cy="-.5" rx="13" ry="3" fill="#000" opacity=".25"/></g>` +
+    `<g filter="url(#sbInk)">${s}<g mask="url(#${id})"><g transform="scale(${L.size})">${shadeArt}${detail}</g></g></g></g>`;
+}
+
 /* ---------- classic character art (heroSVG from farluck-adventure.html, copied as is and given a look to draw).
    N8's art rules: pigmented skin only (greenish is fine for Leyf and Lizerus), no tails. (Hoods and masks are drawn empty here because the SVG versions looked bad; they are allowed in the real art.) */
 const SKIN = {Leyf:"#7fa36a",Sapien:"#8a5e3c",Lizerus:"#8fae5a",Melkin:"#c9a0d8",Dimoneesh:"#8fa8d0"};
@@ -582,7 +603,7 @@ const FOLK_WEAR = {
 const specs = `<circle cx="11" cy="-93" r="5" fill="none" stroke="#c99a3c" stroke-width="1.6"/><path d="M5 -93 h-8" stroke="#c99a3c" stroke-width="1.4"/>`;
 /* The castle folk. Lifeforms from the book where it says (Bruxanna is a Melkin, Wexler a Dimoneesh); the rest are my placeholders. */
 const CAST = {
-  bruxanna: { lf: "Melkin", role: "Folk", cloak: "#6a3d8f", body: WEAR.coat("#4a2a6a") + WEAR.sash("#e8c260"), noFolkWear: true, noProp: true },
+  bruxanna: { lf: "Melkin", role: "Folk", cloak: "#6a3d8f", body: WEAR.coat("#4a2a6a") + WEAR.sash("#e8c260") + `<path d="M-13 -78 L-2 -77 M6 -77 L14 -78" stroke="#e8c260" stroke-width="1.2"/><path d="M-1.5 -76 L0 -13 M6.5 -76 L6.5 -13" stroke="#e8c260" stroke-width="1" opacity=".8"/><path d="M-14 -26 h9 v6 h-9z M8 -26 h8 v6 h-8z" fill="#3a1f52" ${WS}/><path d="M3 -58 l1.2 2.6 l2.8 .3 l-2.1 1.9 l.6 2.8 l-2.5 -1.4 l-2.5 1.4 l.6 -2.8 l-2.1 -1.9 l2.8 -.3z" fill="#fff4c8" stroke="#a8821f" stroke-width=".8"/>`, noFolkWear: true, noProp: true },
   wexler:   { lf: "Dimoneesh", role: "Folk", cloak: "#2f5d6e", body: WEAR.robe("#2f5d6e") + WEAR.rope() + WEAR.satchel(), extra: specs, noFolkWear: true, noProp: true },
   shnee:    { lf: "Leyf", role: "Folk", cloak: "#6a5a3a", body: WEAR.smock("#8a7a5a") + WEAR.tools(), noFolkWear: true, noProp: true },
   faux:     { lf: "Lizerus", role: "Folk", cloak: "#4f6b3a", body: WEAR.smock("#4f6b3a", "#c9a36b") + WEAR.satchel("#a8763a"), noFolkWear: true, noProp: true },
@@ -624,66 +645,312 @@ const floorBand = (c1, c2) => `<rect y="220" width="800" height="80" fill="${c1}
 function torchAt(x, y) { return `<rect x="${x - 4}" y="${y}" width="8" height="22" fill="#5a3e26" ${OLs}/><path d="M${x} ${y - 22} q10 10 0 22 q-10 -12 0 -22z" fill="#f0a040"/><circle cx="${x}" cy="${y - 8}" r="22" fill="#f0c04f" opacity=".15"/>`; }
 /* point and click: a hotspot presses the matching button under the scene */
 const hot = (btn, label, svg) => `<g class="hot" data-btn="${btn}" tabindex="0" role="button" aria-label="${label}">${svg}</g>`;
+/* ---------- Storybook castle (N8, Dec 2): the rooms drawn like Farluck's Storybook farm. Same outlined style, much more detail;
+   every clickable thing keeps its old spot (hotspots.json is measured from these drawings). */
+const SBC = {
+  W: (w = 2) => `stroke="#1d140c" stroke-width="${w}" stroke-linejoin="round"`,
+  rnd(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  /** uneven stone blocks, each lit on top and shaded below */
+  stones(seed, base, rows = 7, h = 32, y0 = 0, wide = 800) {
+    const r = SBC.rnd(seed), W = SBC.W; let g = "";
+    for (let row = 0; row < rows; row++) { let x = -30 + (row % 2) * 34;
+      while (x < wide + 20) { const w = 54 + r() * 46, y = y0 + row * h, c = shade(base, 0.9 + r() * 0.18);
+        g += `<rect x="${x.toFixed(1)}" y="${y}" width="${(w - 4).toFixed(1)}" height="${h - 4}" rx="5" fill="${c}" ${W(1.4)}/><path d="M${(x + 4).toFixed(1)} ${y + 4} h${(w - 14).toFixed(1)}" stroke="${shade(c, 1.25)}" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M${(x + 6).toFixed(1)} ${y + h - 7} h${(w - 16).toFixed(1)}" stroke="${shade(c, .7)}" stroke-width="2" stroke-linecap="round" opacity=".6"/>`;
+        if (r() < .18) g += `<path d="M${(x + w * .4).toFixed(1)} ${y + 8} l6 7 l-3 6" stroke="${shade(c, .6)}" stroke-width="1.2" fill="none"/>`;
+        x += w; } }
+    return g;
+  },
+  beams(c = "#4a3220") { const W = SBC.W; return `<rect x="0" y="0" width="800" height="22" fill="${c}" ${W()}/><path d="M0 18 H800" stroke="#2b1d10" stroke-width="3"/>` +
+    [70, 330, 590].map(x => `<path d="M${x} 22 l22 0 l-6 18 l-10 0z" fill="${shade(c, 1.2)}" ${W(1.6)}/>`).join("") + `<path d="M10 9 H790" stroke="${shade(c, 1.4)}" stroke-width="2" opacity=".6"/>`; },
+  /** a plank floor from y 220 with grain */
+  planks(seed, c = "#6a4a2e") { const r = SBC.rnd(seed); let g = `<rect y="220" width="800" height="80" fill="${c}"/><path d="M0 220 H800" stroke="#1d140c" stroke-width="3"/><rect y="220" width="800" height="8" fill="#2b1d10" opacity=".45"/>`;
+    for (let i = 0; i < 5; i++) g += `<path d="M0 ${236 + i * 16} H800" stroke="${shade(c, .7)}" stroke-width="2"/>`;
+    for (let i = 0; i < 26; i++) { const x = r() * 800, y = 228 + Math.floor(r() * 5) * 16; g += `<path d="M${x.toFixed(0)} ${y} v14" stroke="${shade(c, .7)}" stroke-width="2"/>`; if (r() < .5) g += `<path d="M${(x + 10).toFixed(0)} ${y + 6} q14 -3 26 0" stroke="${shade(c, .85)}" stroke-width="1.2" fill="none"/>`; }
+    return g; },
+  /** flagstones from y0 down */
+  flags(seed, y0, c = "#8d8aa0") { const r = SBC.rnd(seed), W = SBC.W; let g = "";
+    for (let row = 0; row < 6; row++) { const y = y0 + row * 22, hh = 20; let x = -20 + (row % 2) * 30;
+      while (x < 820) { const w = 40 + r() * 34, cc = shade(c, .88 + r() * .2); g += `<rect x="${x.toFixed(0)}" y="${y}" width="${(w - 3).toFixed(0)}" height="${hh}" rx="4" fill="${cc}" ${W(1.2)}/><path d="M${(x + 4).toFixed(0)} ${y + 3} h${(w - 12).toFixed(0)}" stroke="${shade(cc, 1.2)}" stroke-width="1.5" opacity=".6"/>`; x += w; } }
+    return g; },
+  torch(x, y) { const W = SBC.W; return `<circle cx="${x}" cy="${y - 10}" r="70" fill="#f0b040" opacity=".08"/><circle cx="${x}" cy="${y - 10}" r="38" fill="#f0c04f" opacity=".14"/>
+    <path d="M${x - 10} ${y + 22} h20 M${x} ${y + 22} v8" stroke="#2a2420" stroke-width="3"/><path d="M${x - 6} ${y} h12 l-3 22 h-6z" fill="#5a3e26" ${W(1.6)}/><path d="M${x - 7} ${y + 2} h14" stroke="#3a3a3a" stroke-width="3"/>
+    <path d="M${x} ${y - 30} q14 14 3 30 h-6 q-12 -14 3 -30z" fill="#f08a30" ${W(1.4)}/><path d="M${x} ${y - 18} q7 8 1 18 h-3 q-5 -8 2 -18z" fill="#f8d060"/>`; },
+  rug(cx, cy, rx, ry, c, trim = "#e8c260") { const W = SBC.W; return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}" ${W(2)}/><ellipse cx="${cx}" cy="${cy}" rx="${rx - 20}" ry="${ry - 6}" fill="none" stroke="${trim}" stroke-width="2" stroke-dasharray="6 5"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * .64}" ry="${ry * .5}" fill="${shade(c, 1.2)}"/>
+    ${[-60, -30, 0, 30, 60].map(d => `<path d="M${cx + d * rx / 150} ${cy - 8} l4 8 l-4 8 l-4 -8z" fill="${trim}" opacity=".8"/>`).join("")}`; },
+  motes(seed, x0, y0, w, h, n = 14, c = "#fff4c8") { const r = SBC.rnd(seed); let g = ""; for (let i = 0; i < n; i++) g += `<circle cx="${(x0 + r() * w).toFixed(0)}" cy="${(y0 + r() * h).toFixed(0)}" r="${(0.8 + r() * 1.2).toFixed(1)}" fill="${c}" opacity="${(0.3 + r() * .4).toFixed(2)}"/>`; return g; },
+  vignette(id) { return `<defs><radialGradient id="sbVig_${id}" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs><rect width="800" height="300" fill="url(#sbVig_${id})"/>`; },
+  sky(id, top, bot) { return `<defs><linearGradient id="sbSky_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs><rect width="800" height="300" fill="url(#sbSky_${id})"/>`; },
+  stars(seed, n, h = 160) { const r = SBC.rnd(seed); let g = ""; for (let i = 0; i < n; i++) { const x = r() * 800, y = r() * h, s = .6 + r() * 1.4; g += r() < .12 ? `<path d="M${x.toFixed(0)} ${(y - s * 3).toFixed(1)} v${(s * 6).toFixed(1)} M${(x - s * 3).toFixed(1)} ${y.toFixed(0)} h${(s * 6).toFixed(1)}" stroke="#fff8e0" stroke-width="1" opacity=".8"/>` : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${s.toFixed(1)}" fill="#fff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`; } return g; },
+  /** Talus, big in the sky (the castle sails above it) */
+  talus(x, y, R, id) { const W = SBC.W; return `<defs><radialGradient id="sbT_${id}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".7" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient><clipPath id="sbTc_${id}"><circle cx="${x}" cy="${y}" r="${R}"/></clipPath></defs>
+    <circle cx="${x}" cy="${y}" r="${R + 8}" fill="#7fc8ff" opacity=".16"/><circle cx="${x}" cy="${y}" r="${R}" fill="url(#sbT_${id})" ${W(2)}/>
+    <g clip-path="url(#sbTc_${id})"><path d="M${x - R * .7} ${y - R * .2} q${R * .3} -${R * .4} ${R * .6} -${R * .2} q${R * .2} ${R * .3} -${R * .1} ${R * .5}Z" fill="#6f9a44"/><path d="M${x + R * .1} ${y + R * .3} q${R * .4} -${R * .2} ${R * .6} ${R * .1} q-${R * .1} ${R * .4} -${R * .5} ${R * .3}Z" fill="#8aa05a"/><circle cx="${x + R * .5}" cy="${y + R * .5}" r="${R}" fill="#000" opacity=".4"/></g>`; },
+  shelfJars(x, y, w, cols, seed) { const W = SBC.W, r = SBC.rnd(seed); let g = `<rect x="${x}" y="${y}" width="${w}" height="10" fill="#7a5634" ${W(1.6)}/><path d="M${x + 10} ${y + 10} l8 12 M${x + w - 10} ${y + 10} l-8 12" stroke="#5a3e26" stroke-width="4"/>`;
+    let cx = x + 8; for (const c of cols) { const h = 18 + r() * 14, jw = 16 + r() * 8; g += `<rect x="${cx.toFixed(0)}" y="${(y - h).toFixed(0)}" width="${jw.toFixed(0)}" height="${h.toFixed(0)}" rx="4" fill="${c}" ${W(1.4)}/><rect x="${(cx + 2).toFixed(0)}" y="${(y - h - 4).toFixed(0)}" width="${(jw - 4).toFixed(0)}" height="5" rx="1" fill="#8a6038" ${W(1.2)}/><rect x="${(cx + 3).toFixed(0)}" y="${(y - h * .6).toFixed(0)}" width="${(jw - 6).toFixed(0)}" height="7" fill="#efe0b8" opacity=".85"/>`; cx += jw + 6; }
+    return g; },
+
+  scrap() {
+    const W = SBC.W, r = SBC.rnd(21);
+    // night over the fallen wing: stars, Talus low on the left, broken walls with an arch, rubble to dig
+    let g = SBC.sky("scrap", "#0d1030", "#2f2a52") + SBC.stars(22, 70, 170) + SBC.talus(120, 60, 46, "scrap");
+    const ruin = (pts, c, id) => `<clipPath id="sbR_${id}"><path d="${pts}"/></clipPath><path d="${pts}" fill="${c}" ${W(2.2)}/><g clip-path="url(#sbR_${id})">${SBC.stones(id === "a" ? 23 : 24, c, 10, 26, 0)}</g><path d="${pts}" fill="none" ${W(2.4)}/>`;
+    g += ruin("M0 96 L60 80 L96 104 L130 70 L170 112 L230 84 L262 132 L300 120 L330 160 L330 300 L0 300Z", "#4f4766", "a");
+    g += ruin("M800 110 L744 78 L716 120 L668 96 L626 140 L590 122 L560 168 L560 300 L800 300Z", "#463f5e", "b");
+    // a broken arch in the middle distance
+    g += `<path d="M380 220 V120 q50 -56 100 -6 l-8 14 l-10 -6 l-6 12 q-26 -26 -56 0 V220Z" fill="#5a5274" ${W(2)}/><path d="M394 130 q36 -36 70 -4" stroke="#7a7298" stroke-width="2" fill="none"/>`;
+    // ground: packed dirt with pebbles and scattered stones
+    g += `<path d="M0 220 Q400 204 800 220 V300 H0Z" fill="#5a4a34"/><path d="M0 220 Q400 204 800 220" stroke="#1d140c" stroke-width="3" fill="none"/>`;
+    for (let i = 0; i < 40; i++) { const x = r() * 800, y = 228 + r() * 66; g += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(3 + r() * 6).toFixed(1)}" ry="${(2 + r() * 3).toFixed(1)}" fill="${r() < .5 ? "#7a6a52" : "#3f3426"}" opacity=".8"/>`; }
+    // a lantern on a post, a broken cart wheel, a pick leaning on a stone
+    g += `<g transform="translate(560 220)"><rect x="-3" y="-90" width="6" height="90" fill="#5a3e26" ${W(1.6)}/><path d="M0 -90 h18" stroke="#3a2a1a" stroke-width="4"/><circle cx="16" cy="-60" r="30" fill="#f0c04f" opacity=".12"/><path d="M10 -82 h12 l2 18 h-16z" fill="#f8d060" ${W(1.6)}/><path d="M9 -84 h14" stroke="#2a2420" stroke-width="3"/></g>`;
+    g += `<g transform="translate(90 250) rotate(-20)"><circle r="22" fill="none" stroke="#1d140c" stroke-width="7"/><circle r="22" fill="none" stroke="#7a5634" stroke-width="4"/>${[0, 60, 120].map(a => `<path d="M0 0 L${(Math.cos(a * Math.PI / 180) * 22).toFixed(1)} ${(Math.sin(a * Math.PI / 180) * 22).toFixed(1)}" stroke="#7a5634" stroke-width="3"/>`).join("")}<circle r="5" fill="#5a3e26" ${W(1.4)}/></g>`;
+    g += `<g transform="translate(724 244)"><path d="M-20 10 q20 -24 44 0z" fill="#7a7298" ${W(1.8)}/><path d="M-4 -46 L10 6" stroke="#1d140c" stroke-width="6"/><path d="M-4 -46 L10 6" stroke="#8a6038" stroke-width="3.6"/><path d="M-20 -40 q16 -16 34 -2 l-4 4 q-12 -8 -28 2z" fill="#a8a6bd" ${W(1.6)}/></g>`;
+    // rubble piles (the dig): stones with lit tops, planks and a lost bit of salvage
+    const pile = (x, y, w, seed) => { const q = SBC.rnd(seed); let p = `<path d="M${x - w} ${y} q${w / 2} -${w * .7} ${w} -${w * .5} q${w / 2} -${w * .2} ${w} ${w * .5}z" fill="#6c6f8f" ${W(2)}/>`;
+      for (let i = 0; i < 6; i++) { const sx = x - w * .7 + q() * w * 1.4, sy = y - 6 - q() * w * .35, sr = 6 + q() * 8; p += `<ellipse cx="${sx.toFixed(0)}" cy="${sy.toFixed(0)}" rx="${sr.toFixed(0)}" ry="${(sr * .7).toFixed(0)}" fill="${shade("#8a8aa8", .85 + q() * .25)}" ${W(1.4)}/><path d="M${(sx - sr * .5).toFixed(0)} ${(sy - sr * .4).toFixed(0)} q${(sr * .5).toFixed(0)} -3 ${sr.toFixed(0)} 0" stroke="#c8c4d8" stroke-width="1.5" fill="none" opacity=".7"/>`; }
+      p += `<rect x="${x - 14}" y="${y - w * .4}" width="26" height="8" fill="#7a5634" ${W(1.4)} transform="rotate(-16 ${x} ${y})"/><circle cx="${x + w * .3}" cy="${y - w * .25}" r="3" fill="#e8c260" ${W(1)}/>`;
+      return p; };
+    g += hot("play", "Dig the rubble", [[160, 236, 70, 1], [330, 250, 50, 2], [470, 240, 64, 3], [640, 252, 46, 4]].map(([x, y, w, s]) => pile(x, y, w, s)).join(""));
+    return g + SBC.motes(25, 0, 0, 800, 200, 10, "#bfe4ff") + SBC.vignette("scrap");
+  },
+
+  farm() {
+    const W = SBC.W, r = SBC.rnd(31), wet = lvl("farm") >= 3;
+    let g = SBC.sky("farm", "#24456a", "#7fa8c0") + SBC.stars(32, 24, 80) + `<circle cx="660" cy="60" r="56" fill="#bfe4ff" opacity=".18"/><circle cx="660" cy="60" r="34" fill="#dff2ff" ${W(1.6)}/><circle cx="650" cy="52" r="6" fill="#bfd8ea"/><circle cx="670" cy="70" r="4" fill="#bfd8ea"/>`;
+    // far hills with little trees, then the near field
+    g += `<path d="M0 140 Q120 104 260 126 T540 116 T800 124 V170 H0Z" fill="#4f7a52" opacity=".8"/>`;
+    for (let i = 0; i < 8; i++) { const x = 40 + i * 100 + (r() - .5) * 30, y = 128 + (r() - .5) * 10; g += `<rect x="${(x - 2).toFixed(0)}" y="${y.toFixed(0)}" width="4" height="9" fill="#4a3a28"/><circle cx="${x.toFixed(0)}" cy="${(y - 6).toFixed(0)}" r="${(9 + r() * 5).toFixed(0)}" fill="#5f8a4a"/>`; }
+    g += `<path d="M0 150 Q200 122 400 140 T800 130 V300 H0Z" fill="#4f8040" ${W(2)}/>`;
+    // the back fence
+    g += `<path d="M0 158 Q400 140 800 150" stroke="#1d140c" stroke-width="6" fill="none"/><path d="M0 158 Q400 140 800 150" stroke="#9a7444" stroke-width="3.6" fill="none"/>` + [...Array(17)].map((_, i) => { const x = i * 50, y = 158 - Math.sin(i / 16 * Math.PI) * 14 - (i / 16) * 8; return `<rect x="${x - 3}" y="${(y - 14).toFixed(0)}" width="6" height="24" rx="1" fill="#8a6038" ${W(1.3)}/>`; }).join("");
+    // the channel from the ice spring: dry stones, or running water
+    g += `<path d="M0 190 Q200 170 400 186 T800 178 V206 Q600 196 400 214 T0 220Z" fill="${wet ? "#3f7fa6" : "#7a6248"}" ${W(2)}/>`;
+    if (wet) g += [60, 190, 330, 470, 610, 740].map((x, i) => `<path d="M${x} ${198 + (i % 2) * 6} q12 -4 24 0 M${x + 30} ${204 - (i % 2) * 4} q10 -3 20 0" stroke="#bfe4ff" stroke-width="2" fill="none" opacity=".8"/>`).join("");
+    else g += [60, 150, 250, 340, 450, 530, 640, 730].map((x, i) => `<ellipse cx="${x}" cy="${200 + (i % 3) * 4}" rx="${10 + (i % 2) * 6}" ry="5" fill="#a8a6bd" ${W(1.4)}/><path d="M${x - 6} ${197 + (i % 3) * 4} q6 -2 12 0" stroke="#d8d6e8" stroke-width="1.4" fill="none"/>`).join("") +
+      `<g transform="translate(740 196)"><rect x="-22" y="-30" width="44" height="30" rx="4" fill="#8d8aa0" ${W(1.8)}/>${[-14, 0, 14].map(x => `<path d="M${x - 6} -24 h12 M${x - 4} -14 h10" stroke="#6c6a80" stroke-width="1.4"/>`).join("")}<path d="M-26 -30 h52 M-20 -30 V-58 M20 -30 V-58" stroke="#1d140c" stroke-width="7"/><path d="M-26 -30 h52 M-20 -30 V-58 M20 -30 V-58" stroke="#7a5634" stroke-width="4.5"/><path d="M-30 -56 L0 -72 L30 -56Z" fill="#8a3a2a" ${W(1.8)}/><rect x="-6" y="-50" width="12" height="12" fill="#7a5634" ${W(1.4)}/></g>`;
+    // the yard below: tilled earth, a wheelbarrow, a watering can, crystal flowers by the fence
+    g += `<path d="M0 220 Q400 210 800 220 V300 H0Z" fill="#6a4a2e"/><path d="M0 220 Q400 210 800 220" stroke="#1d140c" stroke-width="3" fill="none"/>`;
+    for (let i = 0; i < 30; i++) { const x = r() * 800, y = 230 + r() * 64; g += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} q6 -2 12 0" stroke="#4a3220" stroke-width="1.6" fill="none"/>`; }
+    for (let i = 0; i < 26; i++) { const x = r() * 800, y = 150 + r() * 30; if (y > 186) continue; g += `<path d="M${x.toFixed(0)} ${(y + 8).toFixed(0)} l-2 -8 M${x.toFixed(0)} ${(y + 8).toFixed(0)} l2 -9" stroke="#3a6a2e" stroke-width="1.6"/>`; }
+    g += [[300, 172], [470, 168], [520, 176]].map(([x, y]) => `<path d="M${x} ${y} v-12" stroke="#3a6a2e" stroke-width="2"/><path d="M${x} ${y - 20} l4 6 l-4 6 l-4 -6z" fill="#82cbd9" ${W(1)}/>`).join("");
+    g += `<g transform="translate(400 286)"><path d="M-30 -22 h44 l-6 16 h-36z" fill="#7a5634" ${W(1.6)}/><circle cx="20" cy="-4" r="7" fill="#5a3e26" ${W(1.4)}/><path d="M-30 -22 l-14 -8" stroke="#5a3e26" stroke-width="3.5"/></g>`;
+    g += `<g transform="translate(330 214)"><path d="M-10 0 h20 l-2 -16 h-16z" fill="#8a9ab0" ${W(1.4)}/><path d="M10 -12 l12 -8" stroke="#1d140c" stroke-width="4"/><path d="M10 -12 l12 -8" stroke="#8a9ab0" stroke-width="2.4"/><path d="M-10 -14 q-8 -8 0 -12" stroke="#1d140c" stroke-width="2" fill="none"/></g>`;
+    // the plots (Tend the plots): tilled rows with sprouts
+    g += hot("play", "Tend the plots", [100, 230, 560, 690].map(x => `<ellipse cx="${x}" cy="252" rx="56" ry="16" fill="#3a2414" ${W(2)}/>${[-8, 0, 8].map(d => `<path d="M${x - 46} ${252 + d} q46 -4 92 0" stroke="#5a3a20" stroke-width="2" fill="none"/>`).join("")}` +
+      [-30, -10, 10, 30].map(d => `<path d="M${x + d} 250 v-12" stroke="#2a5a1e" stroke-width="2"/><path d="M${x + d} 242 q-9 -6 -12 2 q8 3 12 -2z M${x + d} 240 q8 -8 12 0 q-7 4 -12 0z" fill="#8fc274" stroke="#1d3a14" stroke-width="1"/>`).join("")).join(""));
+    return g + SBC.vignette("farm");
+  },
+
+  kitchen() {
+    const W = SBC.W, r = SBC.rnd(41);
+    let g = `<rect width="800" height="300" fill="#4a3226"/>` + SBC.stones(42, "#7a5a44") + SBC.beams("#4a3220");
+    // hanging copper pans, herbs and onion strings from the beam
+    g += [[90, 40], [130, 46], [170, 38]].map(([x, l], i) => `<path d="M${x} 22 v${l}" stroke="#2a2420" stroke-width="1.6"/><circle cx="${x}" cy="${22 + l + 12}" r="${12 - i * 2}" fill="#c96b3a" ${W(1.6)}/><path d="M${x} ${22 + l} v6" stroke="#1d140c" stroke-width="3"/><path d="M${x - 5} ${22 + l + 8} q4 -3 8 0" stroke="#f0a070" stroke-width="1.6" fill="none"/>`).join("") +
+      [380, 420, 460].map((x, i) => `<path d="M${x} 22 v18" stroke="#6a5a3a" stroke-width="1.4"/>${[0, 1, 2].map(k => `<ellipse cx="${x + (k % 2 ? 3 : -3)}" cy="${46 + k * 11}" rx="5" ry="6" fill="${i === 1 ? "#6f9a44" : "#e8d8a8"}" ${W(1.2)}/>`).join("")}`).join("");
+    // shelf of jars and the old one with bowls
+    g += SBC.shelfJars(60, 100, 200, ["#c96b3a", "#8fc274", "#e8c260", "#9a5ad0", "#82cbd9", "#c94a4a"], 43);
+    g += `<rect x="280" y="128" width="120" height="8" fill="#7a5634" ${W(1.4)}/>${[300, 334, 368].map(x => `<path d="M${x - 12} 126 q12 10 24 0z" fill="#efe0b8" ${W(1.2)}/>`).join("")}`;
+    g += SBC.planks(45, "#6a4a2e") + SBC.rug(400, 268, 130, 20, "#5a7a3a", "#e8c260");
+    // the hearth (Cook a dish): a stone chimney breast, a fire, a black pot bubbling
+    let hs = ""; { const q = SBC.rnd(44); for (let row = 0; row < 6; row++) { let x = 500 + (row % 2) * 14; while (x < 718) { const w = 26 + q() * 18; hs += `<rect x="${x.toFixed(0)}" y="${80 + row * 26}" width="${Math.min(w - 3, 720 - x).toFixed(0)}" height="23" rx="3" fill="${shade("#8d8aa0", .85 + q() * .25)}" ${W(1.2)}/>`; x += w; } } }
+    g += hot("play", "Cook a dish", `<path d="M500 80 h220 v156 h-220z" fill="#6c6f8f" ${W(2)}/>${hs}<rect x="490" y="70" width="240" height="14" rx="3" fill="#7a5634" ${W(1.8)}/>` +
+      `<path d="M540 236 v-90 q70 -50 140 0 v90z" fill="#201810" ${W(2)}/><path d="M548 236 v-84 q62 -42 124 0 v84" fill="none" stroke="#3a2a1e" stroke-width="3"/>` +
+      `<path d="M570 236 h80" stroke="#5a3a1e" stroke-width="8" stroke-linecap="round"/><path d="M580 236 q30 -60 60 0z" fill="#e2714b"/><path d="M596 236 q14 -36 28 0z" fill="#f0c04f"/><circle cx="610" cy="214" r="40" fill="#f08a30" opacity=".14"/>` +
+      `<path d="M564 150 h92" stroke="#2a2420" stroke-width="3"/><path d="M610 150 v14" stroke="#2a2420" stroke-width="2"/>` +
+      `<path d="M570 170 h80 l-8 40 h-64z" fill="#2a2620" ${W(2)}/><path d="M572 172 h76" stroke="#5a564e" stroke-width="2"/><ellipse cx="610" cy="170" rx="40" ry="6" fill="#c9a36b" ${W(1.6)}/>${[[596, 168], [612, 171], [626, 168]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#e8d8a8" ${W(1)}/>`).join("")}` +
+      `<path d="M598 160 q6 -14 0 -26 M620 160 q6 -14 0 -26 M640 158 q4 -10 0 -18" stroke="#efe0b8" stroke-width="2.2" fill="none" opacity=".6" stroke-linecap="round"/>` +
+      `<path d="M690 236 v-26 h16 v26" fill="#7a5634" ${W(1.4)}/>${[0, 1, 2].map(k => `<rect x="${688 + k * 2}" y="${200 - k * 8}" width="${22 - k * 4}" height="8" rx="2" fill="#8a6038" ${W(1)}/>`).join("")}`);
+    // the planks floor and the work table with a board, bread, a squash and a knife
+    g += `<rect x="76" y="192" width="228" height="16" rx="2" fill="#8a6038" ${W(2)}/><path d="M80 196 h220" stroke="#a87a48" stroke-width="2"/>${[88, 286].map(x => `<path d="M${x} 208 h12 l-2 30 h-8z" fill="#6a4426" ${W(1.6)}/>`).join("")}` +
+      `<rect x="140" y="184" width="70" height="9" rx="3" fill="#c9a36b" ${W(1.4)}/><path d="M150 184 l34 -6 l3 4 l-34 6z" fill="#d8dae2" ${W(1.2)}/>` +
+      `<circle cx="120" cy="184" r="10" fill="#e8c260" ${W(1.6)}/><path d="M120 174 q3 -6 7 -6" stroke="#3a6a2e" stroke-width="2" fill="none"/>` +
+      `<path d="M230 192 q4 -18 32 -18 q28 0 32 18z" fill="#d8a060" ${W(1.6)}/>${[244, 260, 276].map(x => `<path d="M${x} 180 l6 6" stroke="#a87038" stroke-width="2"/>`).join("")}`;
+    return g + SBC.motes(46, 540, 40, 160, 120, 10, "#ffe0b0") + SBC.vignette("kitchen");
+  },
+
+  training() {
+    const W = SBC.W, r = SBC.rnd(51);
+    let g = SBC.sky("train", "#1d1838", "#4a3a66") + SBC.stars(52, 50, 120);
+    // the back wall with pennants and a weapons rack
+    g += `<rect y="100" width="800" height="62" fill="#5a4a6a" ${W(2)}/>` + `<g>${SBC.stones(53, "#6a5a7a", 2, 30, 102)}</g><path d="M0 100 H800" stroke="#1d140c" stroke-width="3"/>` +
+      [...Array(16)].map((_, i) => `<rect x="${i * 52 + 4}" y="88" width="30" height="14" fill="#6a5a7a" ${W(1.6)}/>`).join("") +
+      `<path d="M0 60 Q400 84 800 60" stroke="#2a2420" stroke-width="1.6" fill="none"/>` + [...Array(15)].map((_, i) => { const x = 26 + i * 52, y = 60 + Math.sin((i + .5) / 15 * Math.PI) * 22; return `<path d="M${x - 8} ${y.toFixed(0)} h16 l-8 14z" fill="${["#e2714b", "#e8c260", "#5a4a8a", "#3f6b45"][i % 4]}" ${W(1)}/>`; }).join("");
+    g += `<g transform="translate(400 160)"><rect x="-60" y="-50" width="120" height="8" fill="#7a5634" ${W(1.6)}/><rect x="-60" y="-12" width="120" height="8" fill="#7a5634" ${W(1.6)}/>${[-60, 52].map(x => `<rect x="${x}" y="-56" width="8" height="58" fill="#5a3e26" ${W(1.4)}/>`).join("")}` +
+      `<path d="M-38 -60 v56" stroke="#1d140c" stroke-width="5"/><path d="M-38 -60 v56" stroke="#8a6038" stroke-width="3"/><path d="M-44 -64 l6 -10 l6 10z" fill="#d8dae2" ${W(1.2)}/>` +
+      `<path d="M-14 -62 v58" stroke="#1d140c" stroke-width="4"/><path d="M-14 -62 v58" stroke="#d8dae2" stroke-width="2.4"/><path d="M-20 -18 h12" stroke="#7a5634" stroke-width="4"/>` +
+      `<path d="M12 -66 q12 30 0 60" stroke="#1d140c" stroke-width="4" fill="none"/><path d="M12 -66 q12 30 0 60" stroke="#9a6a34" stroke-width="2.4" fill="none"/><path d="M12 -66 v60" stroke="#efe6cc" stroke-width="1"/>` +
+      `<path d="M34 -60 v56" stroke="#1d140c" stroke-width="5"/><path d="M34 -60 v56" stroke="#6b4a2a" stroke-width="3"/><path d="M34 -66 l4 6 l-4 6 l-4 -6z" fill="#bfe4ff" ${W(1)}/></g>`;
+    // the sand floor with footprints and raked rings
+    g += `<path d="M0 160 H800 V300 H0Z" fill="#d9b878" ${W(2)}/>`;
+    for (let i = 0; i < 4; i++) g += `<ellipse cx="400" cy="250" rx="${120 + i * 70}" ry="${24 + i * 14}" fill="none" stroke="#c8a060" stroke-width="1.6" opacity=".7"/>`;
+    for (let i = 0; i < 30; i++) { const x = r() * 800, y = 172 + r() * 120; g += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(2 + r() * 3).toFixed(1)}" ry="${(1.2 + r() * 1.4).toFixed(1)}" fill="#b89458" opacity=".7"/>`; }
+    // training dummies: straw bodies tied with rope, a painted target
+    g += [110, 660].map(x => `<rect x="${x - 4}" y="150" width="8" height="90" fill="#7a5634" ${W(1.6)}/><rect x="${x - 26}" y="176" width="52" height="6" fill="#7a5634" ${W(1.4)}/>` +
+      `<ellipse cx="${x}" cy="168" rx="22" ry="30" fill="#d8b478" ${W(2)}/>${[-12, -4, 4, 12].map(d => `<path d="M${x + d} 142 q${d / 3} 26 0 52" stroke="#b08a4a" stroke-width="1.4" fill="none"/>`).join("")}` +
+      `<circle cx="${x}" cy="168" r="12" fill="#efe0b8" ${W(1.4)}/><circle cx="${x}" cy="168" r="7" fill="#c94a3a" ${W(1)}/><circle cx="${x}" cy="168" r="2.5" fill="#efe0b8"/>` +
+      `<circle cx="${x}" cy="128" r="14" fill="#d8b478" ${W(2)}/><path d="M${x - 8} 118 l-4 -8 M${x} 116 v-9 M${x + 8} 118 l4 -8" stroke="#b08a4a" stroke-width="2"/><path d="M${x - 22} 150 h44 M${x - 22} 186 h44" stroke="#7a2e1c" stroke-width="4"/>`).join("");
+    // hay bales
+    g += [220, 560].map(x => `<rect x="${x - 34}" y="214" width="68" height="34" rx="6" fill="#e2c46a" ${W(2)}/><path d="M${x - 30} 222 h60 M${x - 30} 231 h60 M${x - 30} 240 h60" stroke="#c8a040" stroke-width="1.6"/><path d="M${x - 14} 214 v34 M${x + 14} 214 v34" stroke="#7a5634" stroke-width="3"/>${[-26, -10, 6, 22].map(d => `<path d="M${x + d} 214 l-3 -5 M${x + d + 4} 214 l2 -6" stroke="#e2c46a" stroke-width="1.6"/>`).join("")}`).join("");
+    return g + SBC.torch(40, 130) + SBC.torch(760, 130) + SBC.vignette("train");
+  },
+
+  yard() {
+    const W = SBC.W, r = SBC.rnd(61), cx = 400, cy = 236, k = 1;
+    let g = SBC.sky("yard", "#0d1030", "#3a3466") + SBC.stars(62, 70, 170) + SBC.talus(640, 70, 70, "yard") +
+      `<circle cx="150" cy="56" r="34" fill="#e88a3a" opacity=".14"/><circle cx="150" cy="56" r="20" fill="#e88a3a" ${W(2)}/><path d="M138 50 q10 -6 20 2" stroke="#f8b070" stroke-width="2" fill="none"/><ellipse cx="150" cy="56" rx="34" ry="6" fill="none" stroke="#e8c260" stroke-width="2.5"/>`;
+    // the walls with crenels, stone courses and glowing slits; towers with banners
+    const wall = (d, id) => `<clipPath id="sbYw_${id}"><path d="${d}"/></clipPath><path d="${d}" fill="#5d5b72" ${W(2)}/><g clip-path="url(#sbYw_${id})">${SBC.stones(id === "l" ? 63 : 64, "#666480", 4, 18, 104)}</g><path d="${d}" fill="none" ${W(2.2)}/>`;
+    g += wall("M0 170 V120 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 V170Z", "l") + wall("M640 170 V128 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 V170Z", "r");
+    const tower = (x, y, w, h, id) => `<clipPath id="sbYt_${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#6a6880" ${W(2)}/><g clip-path="url(#sbYt_${id})">${SBC.stones(id === "a" ? 65 : 66, "#74728c", 6, 18, y)}</g><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" ${W(2.2)}/>` +
+      `<path d="M${x - 6} ${y + 2} L${x + w / 2} ${y - 40} L${x + w + 6} ${y + 2}Z" fill="#3a3a5a" ${W(2)}/>${[1, 2, 3].map(k => `<path d="M${x + w / 2 - k * 7} ${y - 40 + k * 12} h${k * 14}" stroke="#4e4e72" stroke-width="2"/>`).join("")}` +
+      `<path d="M${x + w / 2} ${y - 40} V${y - 58}" stroke="#1d140c" stroke-width="2"/><path d="M${x + w / 2} ${y - 58} l16 5 l-16 6z" fill="#c99a3c" ${W(1)}/>` +
+      `<rect x="${x + w / 2 - 6}" y="${y + 26}" width="12" height="18" rx="6" fill="#ffd27a" ${W(1.4)}/><circle cx="${x + w / 2}" cy="${y + 35}" r="16" fill="#ffd27a" opacity=".14"/>`;
+    g += tower(20, 70, 44, 100, "a") + tower(736, 80, 40, 90, "b");
+    // flagstones, planters with flowers, lamps
+    g += `<path d="M0 170 Q400 150 800 170 V300 H0Z" fill="#a8a6bd" ${W(2)}/><clipPath id="sbYf"><path d="M0 170 Q400 150 800 170 V300 H0Z"/></clipPath><g clip-path="url(#sbYf)">${SBC.flags(67, 160, "#9a98b0")}</g><path d="M0 170 Q400 150 800 170" stroke="#1d140c" stroke-width="2.4" fill="none"/>`;
+    g += [130, 690].map(x => `<rect x="${x - 26}" y="214" width="52" height="22" rx="3" fill="#7a5634" ${W(1.8)}/><path d="M${x - 24} 220 h48" stroke="#5a3e26" stroke-width="2"/>` +
+      `<path d="M${x - 16} 214 q4 -16 0 -22 M${x} 214 q-4 -18 2 -26 M${x + 14} 214 q4 -12 -2 -18" stroke="#6f9a44" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+      [[-16, 190, "#e88aa8"], [2, 186, "#e8c260"], [12, 194, "#82cbd9"]].map(([d, y, c]) => `<circle cx="${x + d}" cy="${y}" r="5" fill="${c}" ${W(1.2)}/><circle cx="${x + d}" cy="${y}" r="1.6" fill="#fff4c8"/>`).join("")).join("");
+    // the crystal dais: the Teleportation Station
+    g += `<path d="M${cx - 90} ${cy} L${cx - 40} ${cy - 200} L${cx + 40} ${cy - 200} L${cx + 90} ${cy}Z" fill="#bff0ff" opacity=".10"/>` + SBC.motes(68, cx - 70, 40, 140, 180, 16, "#dff8ff");
+    g += hot("tdown", "The Teleportation Station", `<ellipse cx="${cx}" cy="${cy + 6}" rx="150" ry="30" fill="#3a3c58" ${W(2)}/><ellipse cx="${cx}" cy="${cy}" rx="150" ry="30" fill="#8d8aa0" ${W(2)}/>` +
+      [...Array(12)].map((_, i) => { const a = i * Math.PI / 6; return `<path d="M${(cx + 118 * Math.cos(a)).toFixed(1)} ${(cy + 22 * Math.sin(a)).toFixed(1)} L${(cx + 150 * Math.cos(a)).toFixed(1)} ${(cy + 30 * Math.sin(a)).toFixed(1)}" stroke="#6c6f8f" stroke-width="1.6"/>`; }).join("") +
+      `<ellipse cx="${cx}" cy="${cy}" rx="118" ry="22" fill="#6c6f8f" ${W(1.4)}/><ellipse cx="${cx}" cy="${cy}" rx="96" ry="17" fill="none" stroke="#82cbd9" stroke-width="3" opacity=".9"/><ellipse cx="${cx}" cy="${cy}" rx="60" ry="10" fill="none" stroke="#bff0ff" stroke-width="2" stroke-dasharray="6 5"/>` +
+      [...Array(8)].map((_, i) => { const a = i * Math.PI / 4 - Math.PI / 2; return [cx + 128 * Math.cos(a), cy + 24 * Math.sin(a)]; }).sort((a, b) => a[1] - b[1])
+        .map(([x, y]) => `<path d="M${(x - 7).toFixed(1)} ${y.toFixed(1)} L${(x - 4).toFixed(1)} ${(y - 48).toFixed(1)} L${x.toFixed(1)} ${(y - 62).toFixed(1)} L${(x + 4).toFixed(1)} ${(y - 48).toFixed(1)} L${(x + 7).toFixed(1)} ${y.toFixed(1)}Z" fill="#82cbd9" ${W(2)}/><path d="M${x.toFixed(1)} ${(y - 60).toFixed(1)} L${(x + 3).toFixed(1)} ${(y - 48).toFixed(1)} L${(x + 5).toFixed(1)} ${(y - 2).toFixed(1)}" fill="#bff0ff" opacity=".6"/><path d="M${(x - 1).toFixed(1)} ${(y - 50).toFixed(1)} L${x.toFixed(1)} ${(y - 60).toFixed(1)}" stroke="#e8f8ff" stroke-width="2"/>`).join(""));
+    return g + SBC.vignette("yard");
+  },
+
+  /** the section rooms: each one's own things, in that person's color */
+  section(id) {
+    const W = SBC.W, p = (typeof PEOPLE !== "undefined" && PEOPLE[id]) || { hue: "#c99a3c" }, c = p.hue;
+    const wallC = { georgia: "#6a4a3a", tata: "#6a5040", meya: "#4a4066", sloan: "#4a5a70", bruxanna: "#5a4a5a" }[id] || "#4a4060";
+    let g = `<rect width="800" height="300" fill="${shade(wallC, .6)}"/>` + SBC.stones(70 + id.length, wallC) + SBC.beams("#4a3220");
+    const banner = `<g transform="translate(340 28)"><path d="M0 0 h120 v108 l-60 -24 l-60 24z" fill="${c}" ${W(2)}/><path d="M8 6 h104 v92 l-52 -20 l-52 20z" fill="none" stroke="#e8c260" stroke-width="1.6"/><rect x="-8" y="-6" width="136" height="8" rx="4" fill="#7a5634" ${W(1.4)}/>` +
+      `<circle cx="60" cy="44" r="18" fill="${shade(c, .7)}" ${W(1.6)}/><text x="60" y="51" text-anchor="middle" font-family="Georgia,serif" font-size="20" font-weight="bold" fill="#fff4c8">${p.letter || ""}</text></g>`;
+    let things = "";
+    if (id === "georgia") things = // the Forge: a brick furnace, an anvil, tongs and a quench barrel
+      `<g transform="translate(110 236)"><path d="M0 0 v-120 q50 -40 100 0 v120z" fill="#8a4a3a" ${W(2)}/>${[0, 1, 2, 3, 4].map(k => `<path d="M2 ${-20 - k * 22} h96" stroke="#5a2a1e" stroke-width="1.6"/>`).join("")}<path d="M22 0 v-50 q28 -26 56 0 v50z" fill="#201810" ${W(2)}/><path d="M30 0 q20 -46 40 0z" fill="#e2714b"/><path d="M40 0 q10 -26 20 0z" fill="#f8d060"/><circle cx="50" cy="-20" r="50" fill="#f08a30" opacity=".12"/></g>` +
+      `<g transform="translate(560 236)"><path d="M-20 0 h40 l-6 -30 h-28z" fill="#5a5a66" ${W(1.8)}/><path d="M-50 -44 h90 q12 0 18 8 h-30 l-4 8 h-62 q-12 -8 -12 -16z" fill="#7a7a88" ${W(2)}/><path d="M-46 -40 h80" stroke="#a8a8b8" stroke-width="2"/></g>` +
+      `<g transform="translate(680 236)"><rect x="-26" y="-46" width="52" height="46" rx="6" fill="#7a5634" ${W(2)}/><path d="M-26 -34 h52 M-26 -12 h52" stroke="#3a3a3a" stroke-width="4"/><ellipse cx="0" cy="-46" rx="26" ry="5" fill="#3f6a8a" ${W(1.4)}/></g>`;
+    else if (id === "tata") things = // the Tavern: a bar with taps, barrels, mugs and a lamp
+      `<g><rect x="70" y="170" width="250" height="66" fill="#7a5230" ${W(2)}/><rect x="62" y="162" width="266" height="12" rx="3" fill="#8a6038" ${W(1.8)}/>${[0, 1, 2, 3].map(k => `<path d="M${90 + k * 60} 180 v48" stroke="#5a3418" stroke-width="2"/>`).join("")}${[120, 160].map(x => `<path d="M${x} 162 v-16 h8 v6" fill="none" stroke="#c99a3c" stroke-width="3"/>`).join("")}` +
+      [[220, 152, "#e8c260"], [250, 152, "#c96b3a"], [280, 152, "#e8c260"]].map(([x, y, f]) => `<rect x="${x}" y="${y - 10}" width="16" height="20" rx="2" fill="${f}" ${W(1.4)}/><path d="M${x + 16} ${y - 6} q6 0 6 6 q0 6 -6 6" fill="none" ${W(1.4)}/><path d="M${x} ${y - 10} q8 -6 16 0" fill="#fff8e8"/>`).join("") + `</g>` +
+      [[600, 236], [680, 236], [640, 196]].map(([x, y]) => `<g transform="translate(${x} ${y})"><path d="M-30 0 q-6 -20 0 -40 h60 q6 20 0 40z" fill="#8a5a30" ${W(2)}/><path d="M-32 -8 h64 M-32 -32 h64" stroke="#3a3a3a" stroke-width="4"/><circle cx="0" cy="-20" r="6" fill="#5a3418" ${W(1.2)}/></g>`).join("");
+    else if (id === "meya") things = // the Mystic's room: a starry cloth, a crystal ball on a stand, candles and a moon chart
+      `<rect x="80" y="40" width="200" height="140" rx="6" fill="#1a1840" ${W(2)}/>${SBC.stars(71, 0)}${[[110, 70], [150, 100], [200, 64], [240, 120], [130, 150], [190, 140]].map(([x, y], i, a) => `<circle cx="${x}" cy="${y}" r="3" fill="#fff4c8"/>${i ? `<path d="M${a[i - 1][0]} ${a[i - 1][1]} L${x} ${y}" stroke="#bfe4ff" stroke-width="1" opacity=".7"/>` : ""}`).join("")}` +
+      `<g transform="translate(600 236)"><path d="M-30 0 l10 -40 h40 l10 40z" fill="#5a3e26" ${W(2)}/><circle cx="0" cy="-66" r="30" fill="#bfe4ff" opacity=".2"/><circle cx="0" cy="-66" r="26" fill="#9ad0f0" ${W(2)}/><path d="M-14 -78 q10 -10 22 -4" stroke="#fff" stroke-width="3" fill="none" opacity=".7"/><circle cx="4" cy="-62" r="7" fill="#c8a8f0" opacity=".7"/></g>` +
+      [[520, 236], [680, 236]].map(([x, y]) => `<rect x="${x - 5}" y="${y - 30}" width="10" height="30" fill="#efe0b8" ${W(1.4)}/><path d="M${x} ${y - 44} q6 6 0 12 q-6 -6 0 -12z" fill="#f0a040"/><circle cx="${x}" cy="${y - 38}" r="14" fill="#f0c04f" opacity=".15"/>`).join("");
+    else if (id === "sloan") things = // the Spiritual room: a quiet window of light, cushions, a little shrine with a flame
+      `<g transform="translate(160 40)"><path d="M0 140 V50 q60 -70 120 0 v90z" fill="#fff4d8" ${W(2)}/><path d="M60 0 V140 M0 80 H120" stroke="#e8c260" stroke-width="3"/><circle cx="60" cy="70" r="80" fill="#fff4d8" opacity=".12"/></g>` +
+      `<path d="M160 180 l-40 100 h200 l-40 -100z" fill="#fff4d8" opacity=".10"/>` +
+      `<g transform="translate(600 236)"><rect x="-40" y="-40" width="80" height="40" rx="4" fill="#7a5634" ${W(2)}/><rect x="-44" y="-46" width="88" height="8" rx="3" fill="#8a6038" ${W(1.6)}/><path d="M0 -76 q14 14 0 28 q-14 -14 0 -28z" fill="#f8d060" ${W(1.4)}/><circle cx="0" cy="-60" r="28" fill="#f8d060" opacity=".14"/><path d="M-30 -20 h60" stroke="#e8c260" stroke-width="2"/></g>` +
+      [[300, 250, "#82cbd9"], [380, 256, "#e8c260"], [460, 250, "#9a5ad0"]].map(([x, y, f]) => `<ellipse cx="${x}" cy="${y}" rx="30" ry="12" fill="${f}" ${W(2)}/><path d="M${x - 20} ${y - 2} q20 6 40 0" stroke="${shade(f, .75)}" stroke-width="1.6" fill="none"/>`).join("");
+    else things = // Bruxanna's parlor: a desk with a ledger, a coat rack, a plant
+      `<g transform="translate(140 236)"><rect x="0" y="-56" width="150" height="14" rx="2" fill="#8a6038" ${W(2)}/><rect x="8" y="-42" width="40" height="42" fill="#7a5230" ${W(1.8)}/><rect x="102" y="-42" width="40" height="42" fill="#7a5230" ${W(1.8)}/>${[-30, -14].map(y => `<path d="M14 ${y} h28 M108 ${y} h28" stroke="#5a3418" stroke-width="1.6"/>`).join("")}<path d="M40 -60 l40 -4 l4 6 l-40 4z" fill="#efe0b8" ${W(1.2)}/><path d="M110 -56 l10 -18" stroke="#efe6cc" stroke-width="2"/></g>` +
+      `<g transform="translate(660 236)"><path d="M0 0 v-120" stroke="#1d140c" stroke-width="7"/><path d="M0 0 v-120" stroke="#7a5634" stroke-width="4"/><path d="M-14 -110 l14 6 l14 -6" stroke="#5a3e26" stroke-width="3" fill="none"/><path d="M-12 -106 q-8 30 -4 60 h22 q2 -30 -6 -60z" fill="#6a3d8f" ${W(1.6)}/><path d="M-20 0 h40" stroke="#5a3e26" stroke-width="5"/></g>` +
+      `<g transform="translate(560 236)"><path d="M-16 0 l-4 -26 h40 l-4 26z" fill="#c96b3a" ${W(1.6)}/><path d="M0 -26 q-24 -20 -14 -46 M0 -26 q6 -30 18 -40 M0 -26 q20 -14 26 -30" stroke="#3f6b45" stroke-width="5" fill="none" stroke-linecap="round"/></g>`;
+    g += banner + (id === "georgia" ? "" : SBC.torch(200, 110)) + SBC.torch(600, 110) + SBC.planks(72 + id.length, "#5a4a3a") + SBC.rug(400, 268, 150, 22, shade(c, .7)) + things;
+    return g + SBC.vignette("sec_" + id);
+  }
+};
 function sceneSVG(id) {
   let bg = "", folk = "";
   if (id === "barracks") {
-    bg = sceneWall("#5a4a3a", "#3a2f25") + floorBand("#5a3e26", "#2b1d10") +
-      hot("rest", "Sleep in your bed", `<rect x="40" y="170" width="190" height="56" rx="6" fill="#6a4426" ${OLs}/><rect x="48" y="150" width="174" height="34" rx="10" fill="#c9b07a" ${OLs}/><rect x="52" y="146" width="56" height="26" rx="10" fill="#f3e6c8" ${OLs}/>`) +
-      hot("chest", "Open your chest", `<rect x="250" y="190" width="90" height="46" rx="4" fill="#7a5634" ${OLs}/><path d="M250 206 h90" stroke="#3a2414" stroke-width="3"/><rect x="288" y="200" width="14" height="12" fill="#e8c260" ${OLs}/>`) +
-      hot("table", "Sit at the table", `<rect x="520" y="180" width="140" height="14" fill="#7a5634" ${OLs}/><rect x="530" y="194" width="10" height="40" fill="#5a3e26"/><rect x="640" y="194" width="10" height="40" fill="#5a3e26"/><circle cx="560" cy="174" r="7" fill="#efe0b8" ${OLs}/><rect x="600" y="166" width="22" height="14" fill="#bfe4ff" opacity=".6" ${OLs}/>`) +
-      hot("mirror", "Look in the long mirror", `<rect x="700" y="60" width="60" height="176" rx="28" fill="#8a6a3a" ${OLs}/><rect x="708" y="68" width="44" height="160" rx="22" fill="#bfd6e8" opacity=".75"/><path d="M716 90 l20 -14 M716 110 l30 -22" stroke="#fff" stroke-width="3" opacity=".6"/>`) + torchAt(400, 120);
+    // Storybook look (N8, Dec 2): stone blocks, beams, a porthole on the stars, the comet banner, a quilted bed, a banded chest,
+    // the plans table with its map, the carved long mirror. The bed, chest, table and mirror keep their old spots.
+    const SBW = (w = 2) => `stroke="#1d140c" stroke-width="${w}" stroke-linejoin="round"`;
+    const sbRnd = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+    const r = sbRnd(7);
+    // stone wall: uneven blocks, each lit on top and shaded below
+    let stones = "";
+    for (let row = 0; row < 7; row++) {
+      let x = -30 + (row % 2) * 34;
+      while (x < 820) { const w = 54 + r() * 46, y = row * 32, sh = 0.9 + r() * 0.18;
+        const c = shade("#5e4c3c", sh);
+        stones += `<rect x="${x.toFixed(1)}" y="${y}" width="${(w - 4).toFixed(1)}" height="28" rx="5" fill="${c}" ${SBW(1.4)}/><path d="M${(x + 4).toFixed(1)} ${y + 4} h${(w - 14).toFixed(1)}" stroke="${shade(c, 1.25)}" stroke-width="2" stroke-linecap="round" opacity=".7"/><path d="M${(x + 6).toFixed(1)} ${y + 25} h${(w - 16).toFixed(1)}" stroke="${shade(c, .7)}" stroke-width="2" stroke-linecap="round" opacity=".6"/>`;
+        if (r() < .18) stones += `<path d="M${(x + w * .4).toFixed(1)} ${y + 8} l6 7 l-3 6" stroke="${shade(c, .6)}" stroke-width="1.2" fill="none"/>`;
+        x += w; }
+    }
+    // ceiling beams
+    const beams = `<rect x="0" y="0" width="800" height="22" fill="#4a3220" ${SBW()}/><path d="M0 18 H800" stroke="#2b1d10" stroke-width="3"/>` +
+      [70, 330, 590].map(x => `<path d="M${x} 22 l22 0 l-6 18 l-10 0z" fill="#5a3e26" ${SBW(1.6)}/>`).join("") +
+      `<path d="M10 9 H790" stroke="#6a4a2e" stroke-width="2" opacity=".6"/>`;
+    // the porthole: Castle Comet sails the stars
+    const port = `<g transform="translate(470 92)"><circle r="40" fill="#8d8aa0" ${SBW(2.4)}/><circle r="31" fill="#121634" ${SBW(1.8)}/>
+      ${[[-14, -10, 1.6], [10, -16, 1.2], [16, 8, 1.8], [-6, 14, 1.1], [2, -2, 1], [-20, 4, 1]].map(([x, y, s]) => `<circle cx="${x}" cy="${y}" r="${s}" fill="#fff"/>`).join("")}
+      <circle cx="-8" cy="6" r="9" fill="#3f7fa6" ${SBW(1.2)}/><path d="M-14 4 q4 -5 9 -2 q3 4 -2 7" fill="#6aa84f"/><path d="M14 -6 l10 -10" stroke="#f0d08a" stroke-width="2" stroke-linecap="round"/><circle cx="25" cy="-17" r="2.6" fill="#fff4c8"/>
+      <path d="M-24 -18 A31 31 0 0 1 8 -30" stroke="#fff" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/>
+      ${[0, 45, 90, 135, 180, 225, 270, 315].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * 36).toFixed(1)}" cy="${(Math.sin(a * Math.PI / 180) * 36).toFixed(1)}" r="2.4" fill="#c8c4d8" ${SBW(1)}/>`).join("")}</g>`;
+    // the comet banner
+    const banner = `<g transform="translate(600 30)"><path d="M0 0 h56 v74 l-28 -14 l-28 14z" fill="#5a3a8a" ${SBW(2)}/><path d="M4 4 h48 v62 l-24 -12 l-24 12z" fill="none" stroke="#e8c260" stroke-width="1.4"/>
+      <circle cx="34" cy="24" r="7" fill="#f2d86a" ${SBW(1.2)}/><path d="M28 28 q-12 8 -20 18 M29 31 q-8 8 -12 16 M31 32 q-4 8 -4 14" stroke="#e8c260" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="-6" y="-4" width="68" height="6" rx="3" fill="#7a5634" ${SBW(1.4)}/></g>`;
+    // a shelf of books and a candle
+    const shelf = `<rect x="230" y="98" width="130" height="10" fill="#7a5634" ${SBW(1.6)}/><path d="M240 108 l8 12 M350 108 l-8 12" stroke="#5a3e26" stroke-width="4"/>
+      ${[[238, 26, "#8a3a2a"], [249, 30, "#3f6b45"], [260, 24, "#5a4a8a"], [270, 28, "#a8821f"]].map(([x, h, c]) => `<rect x="${x}" y="${98 - h}" width="10" height="${h}" rx="1.5" fill="${c}" ${SBW(1.4)}/><path d="M${x + 2} ${98 - h + 5} h6" stroke="#e8c260" stroke-width="1"/>`).join("")}
+      <rect x="282" y="76" width="22" height="22" rx="3" fill="#6a4a8a" ${SBW(1.4)} transform="rotate(16 293 98)"/>
+      <rect x="322" y="82" width="9" height="16" rx="2" fill="#efe0b8" ${SBW(1.4)}/><path d="M326.5 82 v-4" stroke="#1d140c" stroke-width="1.2"/><path d="M326.5 70 q5 5 0 9 q-5 -4 0 -9z" fill="#f0a040"/><circle cx="326.5" cy="74" r="14" fill="#f0c04f" opacity=".14"/>`;
+    // torch with an iron bracket and a warm pool of light
+    const torch = (x, y) => `<circle cx="${x}" cy="${y - 10}" r="70" fill="#f0b040" opacity=".08"/><circle cx="${x}" cy="${y - 10}" r="38" fill="#f0c04f" opacity=".14"/>
+      <path d="M${x - 10} ${y + 22} h20 M${x} ${y + 22} v8" stroke="#2a2420" stroke-width="3"/><path d="M${x - 6} ${y} h12 l-3 22 h-6z" fill="#5a3e26" ${SBW(1.6)}/><path d="M${x - 7} ${y + 2} h14" stroke="#3a3a3a" stroke-width="3"/>
+      <path d="M${x} ${y - 30} q14 14 3 30 h-6 q-12 -14 3 -30z" fill="#f08a30" ${SBW(1.4)}/><path d="M${x} ${y - 18} q7 8 1 18 h-3 q-5 -8 2 -18z" fill="#f8d060"/>`;
+    // floor: planks with grain, and a woven rug
+    let floor = `<rect y="220" width="800" height="80" fill="#6a4a2e"/><path d="M0 220 H800" stroke="#1d140c" stroke-width="3"/><rect y="220" width="800" height="8" fill="#2b1d10" opacity=".45"/>`;
+    for (let i = 0; i < 5; i++) floor += `<path d="M0 ${236 + i * 16} H800" stroke="#4a3220" stroke-width="2"/>`;
+    for (let i = 0; i < 26; i++) { const x = r() * 800, y = 228 + Math.floor(r() * 5) * 16; floor += `<path d="M${x.toFixed(0)} ${y} v14" stroke="#4a3220" stroke-width="2"/>`; if (r() < .5) floor += `<path d="M${(x + 10).toFixed(0)} ${y + 6} q14 -3 26 0" stroke="#5a3e26" stroke-width="1.2" fill="none"/>`; }
+    floor += `<ellipse cx="420" cy="266" rx="150" ry="24" fill="#8a3a2a" ${SBW(2)}/><ellipse cx="420" cy="266" rx="130" ry="18" fill="none" stroke="#e8c260" stroke-width="2" stroke-dasharray="6 5"/><ellipse cx="420" cy="266" rx="96" ry="12" fill="#a8502e"/>
+      ${[-60, -30, 0, 30, 60].map(d => `<path d="M${420 + d} 258 l4 8 l-4 8 l-4 -8z" fill="#e8c260" opacity=".8"/>`).join("")}<rect x="0" y="286" width="800" height="14" fill="#000" opacity=".18"/>`;
+    // the bed: posts, a patchwork quilt, a fat pillow (same spot as before: x 40 to 230)
+    const quilt = ["#5a6a9a", "#a8502e", "#c9a36b", "#3f6b45", "#7a5a9a", "#c96b3a"];
+    let patches = ""; for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) patches += `<rect x="${92 + i * 22}" y="${160 + j * 16}" width="22" height="16" fill="${quilt[(i + j * 3) % 6]}"/>`;
+    const bed = `<rect x="34" y="128" width="12" height="104" rx="3" fill="#5a3a1e" ${SBW()}/><circle cx="40" cy="126" r="8" fill="#7a5634" ${SBW(1.6)}/>
+      <rect x="224" y="168" width="12" height="64" rx="3" fill="#5a3a1e" ${SBW()}/><circle cx="230" cy="166" r="7" fill="#7a5634" ${SBW(1.6)}/>
+      <rect x="44" y="190" width="182" height="36" rx="4" fill="#7a4a26" ${SBW()}/><path d="M50 200 h170 M50 212 h170" stroke="#5a3418" stroke-width="1.6"/>
+      <rect x="46" y="150" width="178" height="44" rx="10" fill="#efe0b8" ${SBW()}/>
+      <clipPath id="sbQuilt"><rect x="90" y="152" width="134" height="40" rx="8"/></clipPath><g clip-path="url(#sbQuilt)">${patches}</g>
+      <rect x="90" y="152" width="134" height="40" rx="8" fill="none" ${SBW(1.8)}/><path d="M92 168 h130 M114 152 v40 M136 152 v40 M158 152 v40 M180 152 v40 M202 152 v40" stroke="#efe0b8" stroke-width="1" stroke-dasharray="3 3" opacity=".8"/>
+      <path d="M52 152 q2 -16 22 -14 q20 0 22 14 q-2 12 -22 12 q-20 0 -22 -12z" fill="#fff8e8" ${SBW()}/><path d="M60 148 q14 -6 28 0" stroke="#d8c8a8" stroke-width="1.6" fill="none"/>`;
+    // the chest: iron bands, rivets, a gold lock (x 250 to 340)
+    const chest = `<path d="M248 196 q0 -16 46 -16 q46 0 46 16 v4 h-92z" fill="#8a6038" ${SBW()}/><rect x="248" y="198" width="92" height="40" rx="3" fill="#7a5230" ${SBW()}/>
+      <path d="M248 200 h92" stroke="#1d140c" stroke-width="2.4"/>${[262, 326].map(x => `<rect x="${x - 4}" y="181" width="8" height="57" fill="#5a5a66" ${SBW(1.4)}/>${[188, 206, 218, 230].map(y => `<circle cx="${x}" cy="${y}" r="1.4" fill="#c8c8d0"/>`).join("")}`).join("")}
+      <path d="M254 212 h74 M254 224 h74" stroke="#5a3418" stroke-width="1.2"/><rect x="287" y="196" width="14" height="16" rx="2" fill="#e8c260" ${SBW(1.6)}/><circle cx="294" cy="203" r="2" fill="#1d140c"/><path d="M294 204 v4" stroke="#1d140c" stroke-width="1.6"/>
+      <path d="M254 186 q40 -8 80 0" stroke="#b08050" stroke-width="2" fill="none" opacity=".7"/>`;
+    // the plans table: a map, scrolls, an inkwell and a candle (x 520 to 660)
+    const table = `<rect x="516" y="178" width="148" height="14" rx="2" fill="#8a6038" ${SBW()}/><path d="M520 182 h140" stroke="#a87a48" stroke-width="2"/>
+      ${[528, 642].map(x => `<path d="M${x} 192 h12 l-2 44 h-8z" fill="#6a4426" ${SBW(1.6)}/>`).join("")}<path d="M534 214 h112" stroke="#5a3a1e" stroke-width="5"/><path d="M534 214 h112" stroke="#7a5634" stroke-width="3"/>
+      <path d="M548 176 l4 -10 h52 l4 10z" fill="#efe0b8" ${SBW(1.6)}/><path d="M562 170 q8 -3 14 1 q8 3 16 -1" stroke="#8a5a2a" stroke-width="1.4" fill="none"/><path d="M570 168 l3 3 m0 -3 l-3 3" stroke="#a8302a" stroke-width="1.4"/>
+      <g transform="rotate(-8 630 172)"><rect x="618" y="166" width="26" height="8" rx="4" fill="#e8d8a8" ${SBW(1.4)}/><circle cx="618" cy="170" r="4" fill="#d8c898" ${SBW(1.2)}/><path d="M626 166 v8" stroke="#a8302a" stroke-width="2"/></g>
+      <rect x="530" y="168" width="10" height="10" rx="2" fill="#2a2a3a" ${SBW(1.4)}/><path d="M536 168 l8 -16" stroke="#efe6cc" stroke-width="2"/><path d="M544 152 q4 4 1 8" stroke="#efe6cc" stroke-width="1.6" fill="none"/>`;
+    // the long mirror: carved frame, shine, and a little crest on top (x 700 to 760)
+    const mirror = `<rect x="696" y="56" width="68" height="182" rx="32" fill="#a8763a" ${SBW(2.4)}/><rect x="702" y="62" width="56" height="170" rx="27" fill="none" stroke="#e8c260" stroke-width="2"/>
+      <rect x="708" y="68" width="44" height="160" rx="22" fill="#a8c8e0" ${SBW(1.6)}/><path d="M708 160 q22 -10 44 6 v40 q0 22 -22 22 q-22 0 -22 -22z" fill="#8fb0cc" opacity=".7"/>
+      <path d="M716 96 l22 -16 M716 116 l32 -24 M720 132 l12 -9" stroke="#fff" stroke-width="3" opacity=".65" stroke-linecap="round"/>
+      <path d="M718 56 q12 -16 24 0" fill="#c99a4a" ${SBW(1.6)}/><circle cx="730" cy="50" r="5" fill="#f2d86a" ${SBW(1.4)}/>
+      <path d="M704 236 l-6 8 h20 z M756 236 l6 8 h-20 z" fill="#7a5230" ${SBW(1.4)}/>`;
+    // dust motes in the torchlight
+    let motes = ""; for (let i = 0; i < 14; i++) motes += `<circle cx="${(360 + r() * 130).toFixed(0)}" cy="${(40 + r() * 150).toFixed(0)}" r="${(0.8 + r() * 1.2).toFixed(1)}" fill="#fff4c8" opacity="${(0.3 + r() * .4).toFixed(2)}"/>`;
+    const vignette = `<defs><radialGradient id="sbVig" cx=".5" cy=".45" r=".75"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs><rect width="800" height="300" fill="url(#sbVig)"/>`;
+  
+    bg = `<rect width="800" height="300" fill="#3a2f25"/>${stones}${beams}${port}${banner}${shelf}${torch(400, 120)}${floor}` +
+      hot("rest", "Sleep in your bed", bed) + hot("chest", "Open your chest", chest) + hot("table", "Sit at the table", table) + hot("mirror", "Look in the long mirror", mirror) + motes + vignette;
     folk = hot("loadoutBtn", "Set your loadout", charAt("you", 440, 252, 1.2));
   } else if (id === "scrap") {
-    bg = `<rect width="800" height="300" fill="#151a3a"/>${[[60, 30], [210, 70], [380, 24], [520, 60], [690, 40], [760, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#fff"/>`).join("")}` +
-      `<path d="M0 90 L120 70 L160 120 L240 80 L300 140 L360 110 L360 300 L0 300Z" fill="#4a4060" ${OLs}/><path d="M800 110 L700 80 L640 130 L580 100 L540 150 L540 300 L800 300Z" fill="#3f3656" ${OLs}/>` +
-      floorBand("#4a3f2c", "#2b2418") + hot("play", "Dig the rubble", 
-      [[160, 236, 70], [330, 250, 50], [470, 240, 64], [640, 252, 46]].map(([x, y, w]) => `<path d="M${x - w} ${y} q${w / 2} -${w * .7} ${w} -${w * .5} q${w / 2} -${w * .2} ${w} ${w * .5}z" fill="#6c6f8f" ${OLs}/><rect x="${x - 14}" y="${y - w * .4}" width="20" height="10" fill="#7a5634" ${OLs} transform="rotate(-12 ${x} ${y})"/>`).join(""));
+    bg = SBC.scrap();
     folk = hot("talk", "Talk to Shnee", charAt("shnee", 420, 262, 1.15)) + `<g transform="translate(470 262)"><rect x="-3" y="-80" width="6" height="70" fill="#7a5634" ${OLs}/><path d="M-14 -12 h28 l-4 16 h-20z" fill="#a8a6bd" ${OLs}/></g>`;
   } else if (id === "farm") {
-    // the channel from the ice spring is dry until Farm level 3 (N8 2026-11-17: the stream is an advanced option)
-    const wet = lvl("farm") >= 3;
-    bg = `<rect width="800" height="300" fill="#2f5470"/><circle cx="660" cy="60" r="36" fill="#bfe4ff" opacity=".35"/>` +
-      `<path d="M0 150 Q200 120 400 140 T800 130 V300 H0Z" fill="#3d6b35" ${OLs}/><path d="M0 190 Q200 170 400 186 T800 178 V206 Q600 196 400 214 T0 220Z" fill="${wet ? "#3f7fa6" : "#7a6248"}" ${OLs}/>` +
-      (wet ? "" : [60, 150, 250, 340, 450, 530, 640, 730].map((x, i) => `<ellipse cx="${x}" cy="${200 + (i % 3) * 4}" rx="${10 + (i % 2) * 6}" ry="5" fill="#a8a6bd" ${OLs}/>`).join("") +
-        `<g transform="translate(740 196)"><rect x="-22" y="-30" width="44" height="30" rx="4" fill="#8d8aa0" ${OLs}/><path d="M-26 -30 h52 M-20 -30 V-58 M20 -30 V-58 M-26 -58 h52" stroke="#5a3e26" stroke-width="5"/><rect x="-6" y="-50" width="12" height="12" fill="#7a5634" ${OLs}/></g>`) +
-      floorBand("#5a3e26", "#2b1d10") + hot("play", "Tend the plots", [100, 230, 560, 690].map(x => `<ellipse cx="${x}" cy="252" rx="56" ry="16" fill="#3a2414" ${OLs}/>${[-30, -10, 10, 30].map(d => `<path d="M${x + d} 248 q-4 -16 0 -24 q4 8 0 24" fill="#8fc274" stroke="#1d3a14" stroke-width="1.2"/>`).join("")}`).join(""));
+    bg = SBC.farm();   // the channel from the ice spring is dry until Farm level 3 (N8 2026-11-17)
     folk = hot("talk", "Talk to Faux", charAt("faux", 400, 266, 1.15));
   } else if (id === "kitchen") {
-    bg = sceneWall("#6a4a3a", "#4a3226") + floorBand("#5a3e26", "#2b1d10") +
-      hot("play", "Cook a dish", `<path d="M500 80 h220 v156 h-220z" fill="#6c6f8f" ${OLs}/><path d="M540 236 v-90 q70 -50 140 0 v90z" fill="#201810" ${OLs}/><path d="M580 236 q30 -60 60 0z" fill="#e2714b"/><path d="M596 236 q14 -36 28 0z" fill="#f0c04f"/>` +
-      `<path d="M570 170 h80 l-8 40 h-64z" fill="#3a3326" ${OLs}/><path d="M600 160 q6 -14 0 -26 M620 160 q6 -14 0 -26" stroke="#efe0b8" stroke-width="2" fill="none" opacity=".6"/>`) +
-      `<rect x="60" y="90" width="200" height="10" fill="#7a5634" ${OLs}/>${[80, 120, 160, 210].map((x, i) => `<rect x="${x}" y="${66 - i % 2 * 6}" width="22" height="${24 + i % 2 * 6}" rx="4" fill="${["#c96b3a", "#8fc274", "#e8c260", "#9a5ad0"][i]}" ${OLs}/>`).join("")}` +
-      `<rect x="80" y="196" width="220" height="16" fill="#8a6a3a" ${OLs}/><circle cx="130" cy="190" r="10" fill="#e8c260" ${OLs}/><ellipse cx="200" cy="192" rx="18" ry="6" fill="#efe0b8" ${OLs}/>`;
+    bg = SBC.kitchen();
     folk = hot("talk", "Talk to Bruxanna", charAt("bruxanna", 400, 262, 1.3));
   } else if (id === "training") {
-    bg = `<rect width="800" height="300" fill="#2f2a3c"/><rect y="0" width="800" height="150" fill="#3a3150"/>` + `<path d="M0 160 H800 V300 H0Z" fill="#d9b878" ${OLs}/>` +
-      [110, 660].map(x => `<rect x="${x - 4}" y="150" width="8" height="90" fill="#7a5634" ${OLs}/><ellipse cx="${x}" cy="168" rx="22" ry="30" fill="#c9a36b" ${OLs}/><circle cx="${x}" cy="128" r="14" fill="#c9a36b" ${OLs}/><path d="M${x - 22} 162 h44" stroke="#7a2e1c" stroke-width="4"/>`).join("") +
-      [220, 560].map(x => `<rect x="${x - 34}" y="214" width="68" height="34" rx="6" fill="#e2c46a" ${OLs}/><path d="M${x - 30} 226 h60 M${x - 30} 238 h60" stroke="#b08a2a" stroke-width="2"/>`).join("");
+    bg = SBC.training();
     folk = hot("talk", "Talk to Treywind", charAt("treywind", 330, 262, 1.1)) + hot("spar", "Practice battle", charAt("you", 470, 262, 1.1, true));
   } else if (id === "yard") {
-    // inside the walls (N8 2026-11-17, art lab yard B): Talus big in the sky beside the Nebrom sun, towers and walls, planters, the raised crystal dais
-    const k = 1, cx = 400, cy = 236, R = 70, tx = 640, ty = 70;
-    bg = `<defs><linearGradient id="ySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1030"/><stop offset="1" stop-color="#3a3466"/></linearGradient>
-      <radialGradient id="yTalus" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".7" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient><clipPath id="yTalusC"><circle cx="${tx}" cy="${ty}" r="${R}"/></clipPath></defs>
-      <rect width="800" height="300" fill="url(#ySky)"/>${artStars(31, 60, 0, 0, 800, 170)}
-      <circle cx="${tx}" cy="${ty}" r="${R + 8}" fill="#7fc8ff" opacity=".18"/><circle cx="${tx}" cy="${ty}" r="${R}" fill="url(#yTalus)" ${OLs}/>
-      <g clip-path="url(#yTalusC)"><path d="M${tx - 49} ${ty - 14} q21 -28 42 -14 q14 21 -7 35Z" fill="#6f9a44"/><path d="M${tx + 7} ${ty + 21} q28 -14 42 7 q-7 28 -35 21Z" fill="#8aa05a"/><path d="M${tx - 70} ${ty} q70 -10 140 0" stroke="#fff" stroke-width="5.6" opacity=".3" fill="none"/><circle cx="${tx + 35}" cy="${ty + 35}" r="${R}" fill="#000" opacity=".4"/></g>
-      <circle cx="150" cy="56" r="20" fill="#e88a3a" ${OLs}/><ellipse cx="150" cy="56" rx="34" ry="6" fill="none" stroke="#e8c260" stroke-width="2.5"/>` +
-      `<path d="M0 170 V120 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 v-10 h14 v10 h20 V170Z" fill="#5d5b72" ${OLs}/><path d="M640 170 V128 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 v-10 h14 v10 h18 V170Z" fill="#5d5b72" ${OLs}/>` +
-      `<rect x="20" y="70" width="44" height="100" fill="#6a6880" ${OLs}/><path d="M14 72 L42 30 L70 72Z" fill="#3a3a5a" ${OLs}/><path d="M42 30 V14 l14 5 l-14 5" fill="#c99a3c" stroke="#14111c" stroke-width="1"/><rect x="36" y="98" width="10" height="16" rx="5" fill="#ffd27a"/>` +
-      `<rect x="736" y="80" width="40" height="90" fill="#6a6880" ${OLs}/><path d="M730 82 L756 44 L782 82Z" fill="#3a3a5a" ${OLs}/><rect x="751" y="104" width="10" height="16" rx="5" fill="#ffd27a"/>` +
-      `<path d="M0 170 Q400 150 800 170 V300 H0Z" fill="#a8a6bd" ${OLs}/>` +
-      (() => { const r = artRnd(8); let s = ""; for (let i = 0; i < 40; i++) { const x = r() * 800, y = 180 + r() * 110; s += `<ellipse cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" rx="${(14 + r() * 16).toFixed(0)}" ry="${(5 + r() * 4).toFixed(0)}" fill="#8d8aa0" opacity=".55"/>`; } return s; })() +
-      [130, 690].map(x => `<rect x="${x - 26}" y="214" width="52" height="22" rx="3" fill="#7a5634" ${OLs}/><path d="M${x - 16} 214 q4 -16 0 -22 M${x} 214 q-4 -18 2 -26 M${x + 14} 214 q4 -12 -2 -18" stroke="#6f9a44" stroke-width="5" fill="none" stroke-linecap="round"/>`).join("") +
-      `<path d="M${cx - 90 * k} ${cy} L${cx - 40 * k} ${cy - 200} L${cx + 40 * k} ${cy - 200} L${cx + 90 * k} ${cy}Z" fill="#bff0ff" opacity=".10"/>` +
-      hot("tdown", "The Teleportation Station", `<ellipse cx="${cx}" cy="${cy + 6}" rx="${150 * k}" ry="${30 * k}" fill="#3a3c58" ${OLs}/><ellipse cx="${cx}" cy="${cy}" rx="${150 * k}" ry="${30 * k}" fill="#8d8aa0" ${OLs}/><ellipse cx="${cx}" cy="${cy}" rx="${118 * k}" ry="${22 * k}" fill="#6c6f8f"/>` +
-        `<ellipse cx="${cx}" cy="${cy}" rx="${96 * k}" ry="${17 * k}" fill="none" stroke="#82cbd9" stroke-width="3" opacity=".9"/><ellipse cx="${cx}" cy="${cy}" rx="${60 * k}" ry="${10 * k}" fill="none" stroke="#bff0ff" stroke-width="2" stroke-dasharray="6 5"/>` +
-        [...Array(8)].map((_, i) => { const a = i * Math.PI / 4 - Math.PI / 2; return [cx + 128 * k * Math.cos(a), cy + 24 * k * Math.sin(a)]; }).sort((a, b) => a[1] - b[1])
-          .map(([x, y]) => `<path d="M${(x - 7).toFixed(1)} ${y.toFixed(1)} L${(x - 4).toFixed(1)} ${(y - 48).toFixed(1)} L${x.toFixed(1)} ${(y - 62).toFixed(1)} L${(x + 4).toFixed(1)} ${(y - 48).toFixed(1)} L${(x + 7).toFixed(1)} ${y.toFixed(1)}Z" fill="#82cbd9" ${OLs}/><path d="M${(x - 1).toFixed(1)} ${(y - 50).toFixed(1)} L${x.toFixed(1)} ${(y - 60).toFixed(1)}" stroke="#e8f8ff" stroke-width="2"/>`).join(""));
+    bg = SBC.yard();   // inside the walls: Talus big in the sky beside the Nebrom sun, towers and walls, planters, the crystal dais
     folk = hot("tw", "Talk to Wexler", charAt("wexler", 225, 262, 1.1)) + hot("tb", "Talk to Bruxanna", charAt("bruxanna", 580, 262, 1.2, true));
   } else {
-    const p = PEOPLE[id] || { hue: "#c99a3c" };
-    bg = sceneWall("#4a4060", "#2f2a3c") + floorBand("#3a3326", "#1d1912") + `<path d="M340 30 h120 v120 l-60 -24 l-60 24z" fill="${p.hue}" ${OLs}/>` + torchAt(200, 110) + torchAt(600, 110);
+    bg = SBC.section(id);
     folk = CAST[id] ? hot("talk", "Talk", charAt(id, 400, 262, 1.2)) : "";
   }
   return `<svg class="scene" viewBox="0 0 800 300" role="img" aria-label="${(ROOMS.find(r => r.id === id) || {}).name || "Castle room"}">${bg}<ellipse cx="400" cy="300" rx="420" ry="40" fill="#000" opacity=".25"/>${folk}</svg>`;
@@ -1289,61 +1556,99 @@ function artStars(seed, n, x0, y0, w, h) { const r = artRnd(seed); let s = ""; f
 const ART_OL = 'stroke="#14111c" stroke-width="2.5" stroke-linejoin="round"';
 const artArch = (x0, x1, top, base, spring) => `M${x0} ${base} V${spring} Q${(x0 + x1) / 2} ${top} ${x1} ${spring} V${base}Z`;
 /** A hall door in its 132 x 238 box (center x 66, floor y 234): built, buildable (a door of light still forming) or open (sealed rock). */
+function sbArchFrame(x0, x1, top, base, spring, t, fill) {
+  const W = SBC.W, ox0 = x0 - t, ox1 = x1 + t, otop = top - t * 1.6;
+  let s = `<path d="${artArch(ox0, ox1, otop, base, spring)}" fill="${fill}" ${W(2.4)}/>`;
+  // the sides: courses of stone
+  for (let y = base - 22; y > spring; y -= 22) s += `<path d="M${ox0} ${y} h${t} M${x1} ${y} h${t}" stroke="#1d140c" stroke-width="1.6"/><path d="M${ox0 + 2} ${y + 3} h${t - 4} M${x1 + 2} ${y + 3} h${t - 4}" stroke="${shade(fill, 1.3)}" stroke-width="1.6" opacity=".7"/>`;
+  // the curve: wedge stones, from the inner arch out
+  const q = (a, b, c, k) => (1 - k) * (1 - k) * a + 2 * (1 - k) * k * b + k * k * c, mid = (x0 + x1) / 2, omid = (ox0 + ox1) / 2;
+  for (let i = 1; i < 9; i++) { const k = i / 9;
+    const ix = q(x0, mid, x1, k), iy = q(spring, top, spring, k), ex = q(ox0, omid, ox1, k), ey = q(spring, otop, spring, k);
+    s += `<path d="M${ix.toFixed(1)} ${iy.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)}" stroke="#1d140c" stroke-width="1.6"/>`; }
+  s += `<path d="${artArch(ox0 + 3, ox1 - 3, otop + 4, base, spring)}" fill="none" stroke="${shade(fill, 1.3)}" stroke-width="1.6" opacity=".55"/>`;
+  // the keystone
+  const ky = (spring + top) / 2, oky = (spring + otop) / 2;   // the apex of each arch (a quadratic peaks halfway to its control point)
+  s += `<path d="M${mid - 8} ${ky + 3} L${mid - 11} ${oky - 5} H${mid + 11} L${mid + 8} ${ky + 3}Z" fill="${shade(fill, 1.15)}" ${W(1.8)}/><circle cx="${mid}" cy="${(ky + oky) / 2 - 1}" r="2.6" fill="#e8c260" ${W(1)}/>`;
+  return s;
+}
 function doorArt(state, key) {
-  const x0 = 24, x1 = 108, top = 34, spring = 80, base = 234, id = "dg" + key, gl = "dl" + key;
+  const W = SBC.W, x0 = 24, x1 = 108, top = 34, spring = 80, base = 234, id = "dg" + key, gl = "dl" + key;
   let s = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a5a"/><stop offset="1" stop-color="#1b1a3a"/></linearGradient>
     <radialGradient id="${gl}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#bff0ff" stop-opacity=".9"/><stop offset="1" stop-color="#82cbd9" stop-opacity="0"/></radialGradient></defs>`;
-  s += `<path d="${artArch(x0 - 10, x1 + 10, top - 12, base, spring)}" fill="#6c6f8f" ${ART_OL}/><path d="${artArch(x0 - 4, x1 + 4, top - 5, base, spring)}" fill="none" stroke="#c99a3c" stroke-width="3"/>`;
+  s += sbArchFrame(x0, x1, top, base, spring, 12, "#7a7c9a");
+  s += `<path d="M${x0 - 16} ${base} h${x1 - x0 + 32} v-6 h-${x1 - x0 + 32}z" fill="#5a5c78" ${W(1.6)}/>`;
   if (state === "built") {
-    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="url(#${id})" ${ART_OL}/><path d="M66 ${top + 24} V${base}" stroke="#c99a3c" stroke-width="2.5"/>`;
-    const cy = 120;
+    // a deep blue door of planks with iron bands and studs, the crystal star, gold knobs, warm light underneath
+    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="url(#${id})" ${W(2)}/>`;
+    for (const x of [38, 52, 80, 94]) s += `<path d="M${x} ${top + 14 + Math.abs(66 - x) * .6} V${base}" stroke="#14132e" stroke-width="1.6"/>`;
+    s += `<path d="M66 ${top + 2} V${base}" stroke="#c99a3c" stroke-width="2.5"/>`;
+    for (const y of [96, 196]) s += `<path d="M${x0} ${y} H${x1}" stroke="#1d140c" stroke-width="7"/><path d="M${x0} ${y} H${x1}" stroke="#4a4c62" stroke-width="4.5"/>${[32, 46, 86, 100].map(x => `<circle cx="${x}" cy="${y}" r="1.8" fill="#a8aac0"/>`).join("")}`;
+    const cy = 140;
+    s += `<circle cx="66" cy="${cy}" r="30" fill="url(#${gl})"/>`;
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, L = i % 2 ? 16 : 26, p = (b, k) => `${(66 + Math.cos(b) * k).toFixed(1)} ${(cy + Math.sin(b) * k).toFixed(1)}`;
-      s += `<path d="M66 ${cy} L${p(a + .18, L * .45)} L${p(a, L)} L${p(a - .18, L * .45)}Z" fill="#82cbd9" stroke="#14111c" stroke-width="1.2"/>`; }
-    s += `<circle cx="66" cy="${cy}" r="22" fill="url(#${gl})"/><circle cx="66" cy="${cy}" r="5" fill="#e8f8ff" ${ART_OL}/>`;
-    s += `<circle cx="56" cy="176" r="3.5" fill="#e8c260" ${ART_OL}/><circle cx="76" cy="176" r="3.5" fill="#e8c260" ${ART_OL}/>`;
-    s += `<circle cx="66" cy="46" r="18" fill="url(#${gl})"/><path d="M58 46 L66 32 L74 46 L66 60Z" fill="#82cbd9" ${ART_OL}/><path d="M63 40 L66 36" stroke="#e8f8ff" stroke-width="2"/>`;
+      s += `<path d="M66 ${cy} L${p(a + .18, L * .45)} L${p(a, L)} L${p(a - .18, L * .45)}Z" fill="#82cbd9" ${W(1.3)}/>`; }
+    s += `<circle cx="66" cy="${cy}" r="5" fill="#e8f8ff" ${W(1.6)}/>`;
+    s += `<circle cx="56" cy="186" r="4" fill="#e8c260" ${W(1.4)}/><circle cx="76" cy="186" r="4" fill="#e8c260" ${W(1.4)}/><path d="M54.5 184.5 l2 -1 M74.5 184.5 l2 -1" stroke="#fff4c8" stroke-width="1.2"/>`;
+    s += `<circle cx="66" cy="56" r="16" fill="url(#${gl})"/><path d="M59 56 L66 42 L73 56 L66 70Z" fill="#82cbd9" ${W(1.6)}/><path d="M63 50 L66 46" stroke="#e8f8ff" stroke-width="2"/>`;
     s += `<path d="M${x0 + 6} ${base - 1} H${x1 - 6}" stroke="#ffe9a0" stroke-width="3" opacity=".8"/><ellipse cx="66" cy="${base + 1}" rx="46" ry="5" fill="#ffe9a0" opacity=".3"/>`;
   } else if (state === "buildable") {
-    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="#121530" ${ART_OL}/>`;
+    // an empty archway, shimmering where a room is waiting to be built
+    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="#121530" ${W(2)}/>`;
     s += `<path d="${artArch(x0 + 6, x1 - 6, top + 6, base - 2, spring)}" fill="#82cbd9" opacity=".12"/><path d="${artArch(x0 + 6, x1 - 6, top + 6, base - 2, spring)}" fill="none" stroke="#bff0ff" stroke-width="2" stroke-dasharray="3 7" opacity=".9"/>`;
     const r = artRnd(4); for (let i = 0; i < 16; i++) { const x = (x0 + 10 + r() * 64).toFixed(1), y = top + 20 + r() * 190; s += `<path d="M${x} ${(y - 4).toFixed(1)} l2.5 4 l-2.5 4 l-2.5 -4Z" fill="#bff0ff" opacity="${(.4 + r() * .6).toFixed(2)}"/>`; }
-    s += `<circle cx="66" cy="46" r="5" fill="#f0c04f" ${ART_OL}/><path d="M66 39 v-4 M66 53 v4 M59 46 h-4 M73 46 h4" stroke="#f0c04f" stroke-width="2"/>`;
+    s += `<g transform="translate(66 196)"><path d="M-14 22 l14 -22 l14 22" stroke="#5a3e26" stroke-width="3" fill="none"/><rect x="-22" y="-14" width="44" height="18" rx="2" fill="#8a6038" ${W(1.6)}/><path d="M-18 -9 h36 M-18 -3 h36" stroke="#5a3e26" stroke-width="1.2"/></g>`;
+    s += `<circle cx="66" cy="56" r="5" fill="#f0c04f" ${W(1.6)}/><path d="M66 49 v-4 M66 63 v4 M59 56 h-4 M73 56 h4" stroke="#f0c04f" stroke-width="2"/>`;
   } else {
-    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="#3c3e58" ${ART_OL}/>`;
+    // fallen in: dark stone, cracks, boards nailed across, rubble at the foot
+    s += `<path d="${artArch(x0, x1, top, base, spring)}" fill="#3c3e58" ${W(2)}/>`;
     s += `<path d="M30 60 L52 92 L44 130 L70 160 L62 204 L80 232 M52 92 L84 104 L98 140 M44 130 L28 150" stroke="#23243a" stroke-width="2.5" fill="none"/><path d="M84 104 L98 140 L88 176" stroke="#82cbd9" stroke-width="1.6" fill="none" opacity=".55"/>`;
+    for (const [y, a] of [[120, -14], [168, 10]]) s += `<g transform="rotate(${a} 66 ${y})"><rect x="${x0 - 6}" y="${y - 7}" width="${x1 - x0 + 12}" height="14" rx="2" fill="#7a5634" ${W(1.6)}/><path d="M${x0} ${y - 2} h${x1 - x0}" stroke="#5a3e26" stroke-width="1.2"/><circle cx="${x0}" cy="${y}" r="1.8" fill="#a8aac0"/><circle cx="${x1}" cy="${y}" r="1.8" fill="#a8aac0"/></g>`;
+    const r = artRnd(9); for (let i = 0; i < 9; i++) { const x = x0 - 4 + r() * (x1 - x0 + 8), rr = 7 + r() * 9; s += `<ellipse cx="${x.toFixed(1)}" cy="${(base - rr * .5).toFixed(1)}" rx="${rr.toFixed(1)}" ry="${(rr * .7).toFixed(1)}" fill="${shade("#6c6f8f", .85 + r() * .3)}" ${W(1.4)}/><path d="M${(x - rr * .5).toFixed(1)} ${(base - rr * .8).toFixed(1)} q${(rr * .5).toFixed(1)} -3 ${rr.toFixed(1)} 0" stroke="#a8a6bd" stroke-width="1.4" fill="none"/>`; }
   }
   return s;
 }
 /** The hall's wall and floor, W wide: comet rock with glowing crystal veins, round portholes, blue-gold lanterns, a polished floor. */
 function hallWall(W) {
-  const doors = HALL_ORDER.filter(id => id !== "yard").map(hallSpot), yx = hallSpot("yard");
-  let s = `<defs><linearGradient id="hRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3c5a"/><stop offset="1" stop-color="#5a5c7a"/></linearGradient>
-    <linearGradient id="hFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2c48"/><stop offset="1" stop-color="#14152a"/></linearGradient>
+  const doors = HALL_ORDER.filter(id => id !== "yard").map(hallSpot), yx = hallSpot("yard"), sw = SBC.W;
+  let s = `<defs><linearGradient id="hRock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2c48"/><stop offset="1" stop-color="#3a3c5a"/></linearGradient>
+    <linearGradient id="hFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e3052"/><stop offset="1" stop-color="#14152a"/></linearGradient>
     <radialGradient id="hGlow"><stop offset="0" stop-color="#bff0ff" stop-opacity=".4"/><stop offset="1" stop-color="#bff0ff" stop-opacity="0"/></radialGradient>
     <radialGradient id="hTalus" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#4f9ad0"/><stop offset=".8" stop-color="#1f4f88"/><stop offset="1" stop-color="#0a1c3a"/></radialGradient>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151a3a"/><stop offset="1" stop-color="#3a3466"/></linearGradient></defs>`;
+  // rough rock above, carved stone blocks below a cornice
   s += `<rect width="${W}" height="${FLOOR}" fill="url(#hRock)"/>`;
   const r = artRnd(12);
-  for (let i = 0; i < W / 34; i++) { const x = r() * W, y = r() * 300; s += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${(20 + r() * 40).toFixed(0)} ${(-8 + r() * 16).toFixed(0)} l${(10 + r() * 20).toFixed(0)} ${(20 + r() * 20).toFixed(0)} l${(-30 - r() * 30).toFixed(0)} ${(10 + r() * 10).toFixed(0)}Z" fill="#14111c" opacity=".12"/>`; }
-  for (let i = 0; i < W / 130; i++) { let x = 40 + i * 130 + r() * 40, y = 10, d = `M${x.toFixed(0)} ${y}`; for (let k = 0; k < 6; k++) { x += -18 + r() * 36; y += 24 + r() * 26; d += ` L${x.toFixed(0)} ${y.toFixed(0)}`; } s += `<path d="${d}" stroke="#82cbd9" stroke-width="5" fill="none" opacity=".18"/><path d="${d}" stroke="#bff0ff" stroke-width="1.6" fill="none" opacity=".7"/>`; }
-  for (let x = 20; x < W; x += 70 + r() * 40) for (let k = 0; k < 3; k++) { const h = 14 + r() * 22, xx = (x + k * 8).toFixed(0); s += `<path d="M${xx} 0 l4 ${h.toFixed(0)} l4 ${(-h).toFixed(0)}Z" fill="#82cbd9" stroke="#14111c" stroke-width="1.2" opacity=".9"/>`; }
-  // round portholes between the doors (nudged away from the Courtyard arch): stars, Talus, the Nebrom sun
+  for (let i = 0; i < W / 40; i++) { const x = r() * W, y = r() * 50; s += `<path d="M${x.toFixed(0)} ${y.toFixed(0)} l${(20 + r() * 40).toFixed(0)} ${(-6 + r() * 12).toFixed(0)} l${(10 + r() * 20).toFixed(0)} ${(10 + r() * 12).toFixed(0)} l${(-30 - r() * 30).toFixed(0)} ${(6 + r() * 8).toFixed(0)}Z" fill="#14111c" opacity=".18"/>`; }
+  s += SBC.stones(13, "#4c4e70", 9, 30, 64, W);
+  // the cornice, with a gold line, and a baseboard
+  s += `<rect x="-2" y="52" width="${W + 4}" height="14" fill="#5e6084" ${sw(2.2)}/><path d="M0 56 H${W}" stroke="#7e80a6" stroke-width="2" opacity=".8"/><path d="M0 62 H${W}" stroke="#c99a3c" stroke-width="2"/>`;
+  for (let x = 30; x < W; x += 60) s += `<path d="M${x} 66 v6 h12 v-6" fill="#5e6084" ${sw(1.4)}/>`;
+  s += `<rect x="-2" y="${FLOOR - 16}" width="${W + 4}" height="16" fill="#3e4062" ${sw(2)}/><path d="M0 ${FLOOR - 12} H${W}" stroke="#5e6084" stroke-width="2"/>`;
+  // ice veins in the stone
+  for (let i = 0; i < W / 220; i++) { let x = 60 + i * 220 + r() * 60, y = 70, d = `M${x.toFixed(0)} ${y}`; for (let k = 0; k < 5; k++) { x += -16 + r() * 32; y += 22 + r() * 22; d += ` L${x.toFixed(0)} ${y.toFixed(0)}`; } s += `<path d="${d}" stroke="#82cbd9" stroke-width="5" fill="none" opacity=".14"/><path d="${d}" stroke="#bff0ff" stroke-width="1.4" fill="none" opacity=".6"/>`; }
+  // icicles hanging from the rock, outlined, each with a glint
+  for (let x = 14; x < W; x += 46 + r() * 34) for (let k = 0; k < 3; k++) { const h = 14 + r() * 26, xx = x + k * 9; s += `<path d="M${xx.toFixed(0)} 0 l4.5 ${h.toFixed(0)} l4.5 ${(-h).toFixed(0)}Z" fill="#9adcea" ${sw(1.3)}/><path d="M${(xx + 2.5).toFixed(0)} 2 l1.6 ${(h * .5).toFixed(0)}" stroke="#e8f8ff" stroke-width="1.2"/>`; }
+  // brass portholes between the doors: stars, Talus, the Nebrom sun
   for (let i = 0; i < HALL_ORDER.length - 1; i++) {
     const a = hallSpot(HALL_ORDER[i]), b = hallSpot(HALL_ORDER[i + 1]), x = (a + b) / 2 + (b === yx ? -40 : a === yx ? 40 : 0), kind = i % 3;
-    s += `<circle cx="${x}" cy="150" r="40" fill="#8d8aa0" ${ART_OL}/><circle cx="${x}" cy="150" r="31" fill="#080a1c" ${ART_OL}/>`;
-    if (kind === 1) s += `<circle cx="${x + 7}" cy="159" r="22" fill="url(#hTalus)"/><path d="M${x - 6} 150 q10 -8 20 0 q-8 8 -20 0Z" fill="#6f9a44"/>`;
-    if (kind === 2) s += `<circle cx="${x - 6}" cy="146" r="11" fill="#e88a3a"/><ellipse cx="${x - 6}" cy="146" rx="18" ry="4" fill="none" stroke="#e8c260" stroke-width="2"/>`;
-    s += artStars(x + 3, 8, x - 24, 126, 48, 48) + `<path d="M${x - 31} 150 H${x + 31} M${x} 119 V181" stroke="#8d8aa0" stroke-width="2" opacity=".5"/>`;
+    s += `<circle cx="${x}" cy="160" r="42" fill="#c99a3c" ${sw(2.4)}/><circle cx="${x}" cy="160" r="38" fill="none" stroke="#e8c260" stroke-width="2"/><circle cx="${x}" cy="160" r="31" fill="#080a1c" ${sw(2)}/>`;
+    s += [...Array(8)].map((_, k) => `<circle cx="${(x + Math.cos(k * Math.PI / 4) * 36.5).toFixed(1)}" cy="${(160 + Math.sin(k * Math.PI / 4) * 36.5).toFixed(1)}" r="2.2" fill="#8a6a2a" ${sw(.8)}/>`).join("");
+    s += artStars(x + 3, 10, x - 24, 136, 48, 48);
+    if (kind === 1) s += `<circle cx="${x + 7}" cy="169" r="22" fill="url(#hTalus)" ${sw(1.2)}/><path d="M${x - 6} 160 q10 -8 20 0 q-8 8 -20 0Z" fill="#6f9a44"/>`;
+    if (kind === 2) s += `<circle cx="${x - 6}" cy="156" r="11" fill="#e88a3a" ${sw(1.2)}/><ellipse cx="${x - 6}" cy="156" rx="18" ry="4" fill="none" stroke="#e8c260" stroke-width="2"/>`;
+    s += `<path d="M${x - 31} 160 H${x + 31} M${x} 129 V191" stroke="#c99a3c" stroke-width="2.4" opacity=".9"/><path d="M${x - 22} 144 A26 26 0 0 1 ${x + 2} 134" stroke="#fff" stroke-width="3" fill="none" opacity=".3" stroke-linecap="round"/>`;
   }
-  // blue-gold lanterns on chains beside each door (not next to the Courtyard arch)
+  // lanterns on chains beside each door (not next to the Courtyard arch)
   for (const d of doors) for (const x of [d - 86, d + 86]) {
     if (Math.abs(x - yx) < 220) continue;
-    s += `<path d="M${x} 0 V178" stroke="#2a2a38" stroke-width="2"/><circle cx="${x}" cy="194" r="38" fill="url(#hGlow)"/><path d="M${x - 9} 180 h18 l-3 26 h-12z" fill="#2a2a38" ${ART_OL}/><rect x="${x - 6}" y="184" width="12" height="18" fill="#bff0ff" opacity=".85"/><path d="M${x - 11} 180 h22" stroke="#c99a3c" stroke-width="3"/>`;
+    let chain = ""; for (let y = 66; y < 176; y += 9) chain += `<ellipse cx="${x}" cy="${y + 4}" rx="2" ry="4" fill="none" stroke="#2a2a38" stroke-width="1.6"/>`;
+    s += chain + `<circle cx="${x}" cy="196" r="40" fill="url(#hGlow)"/><path d="M${x - 8} 180 l8 -6 l8 6z" fill="#c99a3c" ${sw(1.4)}/><path d="M${x - 9} 180 h18 l-3 26 h-12z" fill="#2a2a38" ${sw(1.8)}/><rect x="${x - 6}" y="184" width="12" height="18" fill="#bff0ff" opacity=".9"/><path d="M${x} 184 v18 M${x - 6} 193 h12" stroke="#2a2a38" stroke-width="1.4"/><path d="M${x - 11} 180 h22" stroke="#c99a3c" stroke-width="3"/><path d="M${x - 6} 206 h12 l-6 6z" fill="#c99a3c" ${sw(1.2)}/>`;
   }
-  // polished dark floor with soft reflections
+  // polished flagstones with soft reflections
   s += `<rect y="${FLOOR}" width="${W}" height="70" fill="url(#hFloor)"/><path d="M0 ${FLOOR} H${W}" stroke="#c99a3c" stroke-width="3"/>`;
-  for (const x of doors) s += `<ellipse cx="${x}" cy="350" rx="60" ry="8" fill="#bff0ff" opacity=".07"/>`;
-  for (let x = 0; x < W + 40; x += 90) s += `<path d="M${x} ${FLOOR} L${x - 40} 400" stroke="#3b4370" stroke-width="1.5" opacity=".6"/>`;
+  for (const [y, h] of [[FLOOR + 2, 18], [FLOOR + 21, 22], [FLOOR + 44, 26]]) { let x = -30 + (y % 3) * 20; while (x < W) { const w = 70 + r() * 50; s += `<rect x="${x.toFixed(0)}" y="${y}" width="${(w - 4).toFixed(0)}" height="${h - 3}" rx="4" fill="${shade("#2e3052", .9 + r() * .25)}" ${sw(1.2)} opacity=".95"/><path d="M${(x + 6).toFixed(0)} ${y + 3} h${(w - 20).toFixed(0)}" stroke="#4e5280" stroke-width="1.4" opacity=".7"/>`; x += w; } }
+  for (const x of doors) s += `<ellipse cx="${x}" cy="352" rx="62" ry="9" fill="#bff0ff" opacity=".08"/>`;
   return s;
 }
 let hallX = null;
@@ -1353,8 +1658,8 @@ function hallDoor(id) {
   const x = hallSpot(id);
   if (id === "yard") {
     let cr = ""; for (let i = 0; i < 5; i++) { const cx = x - 60 + i * 30; cr += `<polygon class="crystal" points="${cx},${FLOOR - 52} ${cx + 7},${FLOOR - 30} ${cx},${FLOOR - 20} ${cx - 7},${FLOOR - 30}"/>`; }
-    return `<g data-door="yard" class="hdoor"><path d="M${x - 132} ${FLOOR} V118 Q${x} 16 ${x + 132} 118 V${FLOOR}z" fill="#6c6f8f" ${ART_OL}/><path d="M${x - 120} ${FLOOR} V120 Q${x} 30 ${x + 120} 120 V${FLOOR}z" fill="url(#sky)" stroke="#c99a3c" stroke-width="3"/>
-      <circle cx="${x + 60}" cy="104" r="26" fill="#6c6f8f"/><circle cx="${x + 52}" cy="98" r="26" fill="url(#sky)" opacity=".55"/>
+    return `<g data-door="yard" class="hdoor">${sbArchFrame(x - 120, x + 120, 30, FLOOR, 120, 14, "#6c6f8f")}<path d="M${x - 120} ${FLOOR} V120 Q${x} 30 ${x + 120} 120 V${FLOOR}z" fill="url(#sky)" stroke="#c99a3c" stroke-width="3"/>
+      ${artStars(77, 30, x - 100, 70, 200, 200)}<circle cx="${x + 60}" cy="104" r="26" fill="#a8a6bd" ${SBC.W(1.6)}/><circle cx="${x + 52}" cy="98" r="26" fill="url(#sky)" opacity=".55"/>
       <g class="crystals">${cr}</g>
       ${figure("bruxanna", x - 88, false)}${figure("wexler", x + 92, true)}</g>`;
   }

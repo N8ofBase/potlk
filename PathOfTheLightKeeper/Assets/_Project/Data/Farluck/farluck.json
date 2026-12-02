@@ -293,7 +293,7 @@
      "exit": null,
      "clue": false,
      "glint": null,
-     "hideIf": "souped",
+     "hideIf": "indoors",
      "unless": "dusk",
      "needs": []
     },
@@ -443,7 +443,7 @@
     },
     {
      "id": "trees",
-     "name": "Apple trees",
+     "name": "Jeewa trees",
      "rect": [
       100,
       200,
@@ -579,15 +579,15 @@
     },
     {
      "id": "oakbucket",
-     "name": "Bucket on a branch",
+     "name": "The old oak",
      "rect": [
-      300,
-      200,
-      70,
-      80
+      160,
+      110,
+      190,
+      190
      ],
      "stand": [
-      330,
+      300,
       470
      ],
      "exit": null,
@@ -697,13 +697,13 @@
      "id": "shelf",
      "name": "Grandmother's shelf",
      "rect": [
-      120,
-      140,
-      150,
-      60
+      118,
+      176,
+      172,
+      124
      ],
      "stand": [
-      190,
+      200,
       470
      ],
      "exit": null,
@@ -717,19 +717,19 @@
      "id": "kcecil",
      "name": "Cecil",
      "rect": [
-      790,
-      360,
-      70,
-      120
+      770,
+      340,
+      130,
+      150
      ],
      "stand": [
-      760,
+      700,
       480
      ],
      "exit": null,
      "clue": false,
      "glint": null,
-     "hideIf": null,
+     "hideIf": "dusk",
      "unless": null,
      "needs": []
     }

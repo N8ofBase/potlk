@@ -48,8 +48,8 @@ Step 8 becomes the story and the charm instead.
 - [say] "Past the orchard, by the old oak," Cecil says, rubbing his ankle. "Mind the brambles."
 
 **New scene: the orchard path.** This is the yard's east exit. It's locked until this talk, and today it's the shed.
-- Old apple trees, half bare, with a bramble patch.
-  - [say] Look trees: "Little apple trees, most of them chewed bare. A few stubborn apples hang on near the top."
+- Old Jeewa trees, half bare, with a bramble patch.
+  - [say] Look trees: "Little Jeewa trees, most of them chewed bare. A few stubborn pink Jeewa hang on near the top."
   - [say] Take trees: "Too high to reach. Maybe later, with a ladder."
 - Brambles (where a bucket is):
   - [say] Look brambles: "Something round and wooden is stuck deep in the brambles."
@@ -73,7 +73,7 @@ Step 8 becomes the story and the charm instead.
 - [say] "You lower the bucket. Squeak. Squeak. Squeak! Gremlins pour out from under the oak roots!"
 - **The fight:** a new small map, the spring well with the oak (cover), a stone ring and a slope. Your Keeper takes on 3 plague gremlins, or 2 on a gentle setting **(check)**.
 - **Teaching:** a hint says "Items: drink Cecil's soup in a fight to heal." This is the first fight that suggests an item.
-- [say] Win: "The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming."
+- [say] Win: "The gremlins scatter into the brambles. One of them drops a soggy Jeewa pit. Charming."
 - **Knocked out:** the usual. You wake on the Comet, and your Pack stays by the spring well.
 - No level up yet: level 2 comes after Rotfang (N8).
 

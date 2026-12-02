@@ -36,7 +36,7 @@ namespace LightKeeper.Core.Battle
             ["shed"] = new Words { Title = "Battle at the seed shed", Open = "Plague gremlins burst out of the seed shed! Bring each one to 0 Life and it gives up and scurries off.",
                 Win = "The gremlins scatter!", WinText = "Their fear melts away, and they scurry off into the fields, squeaking.", Lose = "The Castle Comet pulls you home. Your Pack stays behind by the shed.", Back = "Back to the farm" },
             ["well"] = new Words { Title = "Battle at the spring well", Open = "Gremlins pour out from under the oak roots! Tip: drink Cecil’s soup from an Item slot to heal.",
-                Win = "The gremlins scatter!", WinText = "They flee into the brambles. One drops a soggy apple core.", Lose = "The Castle Comet pulls you home. Your Pack stays behind by the spring well.", Back = "Back to the well" },
+                Win = "The gremlins scatter!", WinText = "They flee into the brambles. One drops a soggy Jeewa pit.", Lose = "The Castle Comet pulls you home. Your Pack stays behind by the spring well.", Back = "Back to the well" },
             ["garden"] = new Words { Title = "The garden at dusk", Open = "Gremlins are after the last beans! Keep them off the plots for 4 rounds. Each gremlin that reaches a plot nibbles it.",
                 Win = "The garden is saved!", WinText = "The last gremlin flees into the dark. The plots are scruffy, but alive.", Lose = "The Castle Comet pulls you home. Your Pack stays behind in the garden.", Back = "Back to the garden" },
             ["rotfang"] = new Words { Title = "Rotfang in the creek bed", Open = "Rotfang wakes, huge and sour, and lumbers out of its nest!",

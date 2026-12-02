@@ -56,21 +56,32 @@ namespace LightKeeper.Core.Tests
             Assert.That(f.Said, Does.Contain("landing"));
         }
 
-        /// <summary>Cecil stays in his kitchen after the soup (no Farmer in the yard while you hunt the Snarp Root), and comes
-        /// out again at dusk (N8, Nov 22).</summary>
+        /// <summary>Cecil rests in his kitchen from his ankle talk (no Farmer in the yard while you hunt the Snarp Root), and comes
+        /// out again at dusk (N8, Nov 22 and Dec 2).</summary>
         [Test]
-        public void CecilStaysIndoorsAfterTheSoupUntilDusk()
+        public void CecilStaysIndoorsAfterHisAnkleUntilDusk()
         {
             FarluckAdventure At(params string[] flags) => new FarluckAdventure(data, "Serious", 1, true, "Leyf", "Maverick",
-                new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "carried" }.Concat(flags).Select(f => new KeyValuePair<string, int>(f, 1)).ToList(),
+                new[] { "met", "cleared", "gifts", "hearth", "thread" }.Concat(flags).Select(f => new KeyValuePair<string, int>(f, 1)).ToList(),
                 new List<KeyValuePair<string, int>>(), new Mulberry32Dice(7), null, null);
             bool CecilOut(FarluckAdventure f) => f.Scene.Id == "yard" && f.Visible.Any(h => h.Id == "cecil");
-            Assert.IsTrue(CecilOut(At()), "before the soup he's in the yard");
-            var inside = At("souped");
-            Assert.AreEqual("yard", inside.Scene.Id);
-            Assert.IsFalse(CecilOut(inside), "after the soup he stays in his kitchen");
-            Assert.IsTrue(inside.CecilIndoors);
-            Assert.IsTrue(CecilOut(At("souped", "salved", "story", "dusk")), "at dusk he's out again");
+            // his ankle talk ends with him limping into the kitchen (N8, Dec 2: never in the yard and the kitchen at once)
+            var f0 = At();
+            Assert.IsTrue(CecilOut(f0), "before his ankle talk he's in the yard");
+            f0.Activate("cecil"); f0.Answer(0);
+            Assert.IsFalse(CecilOut(f0), "after it he rests in his kitchen");
+            Assert.IsTrue(f0.CecilIndoors);
+            Assert.That(f0.Said, Does.Contain("limps inside"));
+            // a trip that starts past the ankle (an older save too) finds him indoors, through the soup and the salve
+            foreach (var later in new[] { new[] { "ankle" }, new[] { "ankle", "carried" }, new[] { "ankle", "souped" }, new[] { "ankle", "souped", "salved" } })
+            {
+                var f = At(later);
+                Assert.IsFalse(CecilOut(f), "in the kitchen with " + string.Join(",", later));
+                Assert.IsTrue(f.CecilIndoors);
+            }
+            Assert.IsTrue(CecilOut(At("ankle", "souped", "salved", "story", "dusk")), "at dusk he's out again");
+            Assert.IsFalse(At("ankle", "souped", "salved", "story", "dusk").CecilIndoors, "and gone from the kitchen");
+            Assert.AreEqual("dusk", data.Scenes.First(s => s.Id == "kitchen").Hot.First(h => h.Id == "kcecil").HideIf, "the kitchen's Cecil leaves at dusk");
         }
 
         /// <summary>The way upstream waits until the castle opens the caves (3 days after Farluck's story, N8 Nov 25).</summary>

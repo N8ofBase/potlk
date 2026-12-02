@@ -69,7 +69,7 @@ namespace LightKeeper.PlayModeTests
                     if (Time.realtimeSinceStartup - start > 400) Assert.Fail($"the garden fight didn't end (round {battle.Flow?.B.Round})");
                     yield return null;
                 }
-                Assert.Greater(battle.Flow.B.Units.Count(u => u.Team == "B"), 2, "the late gremlins joined");
+                Assert.IsTrue(battle.Flow.B.Units.Count(u => u.Team == "B") > 2 || battle.Flow.B.Round < 2, "the late gremlins joined (unless it ended in round 1)");
                 yield return new WaitForSeconds(1);
             }
             finally

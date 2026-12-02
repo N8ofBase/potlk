@@ -212,6 +212,7 @@ namespace LightKeeper.Core.Farluck
         void StartFlags(IEnumerable<KeyValuePair<string, int>> flags, IEnumerable<KeyValuePair<string, int>> kept)
         {
             if (flags != null) foreach (var kv in flags) Flags.Add(kv.Key, kv.Value);
+            if (Flags.Contains("ankle")) Flags.Add("indoors");   // older saves: past the ankle talk, Cecil's in his kitchen
             foreach (var k in TripOnly) Flags.Remove(k);
             if (kept != null) foreach (var kv in kept) if (Kept.Contains(kv.Key) && kv.Value > 0) AddPack(kv.Key, kv.Value);
         }
@@ -251,7 +252,7 @@ namespace LightKeeper.Core.Farluck
         /// <summary>The spots you can click right now (the red thread goes once you take it; the kitchen door comes with Cecil's ankle).</summary>
         public IEnumerable<HotInfo> Visible => Scene.Hot.Where(h => (h.HideIf == null || !Flags.Contains(h.HideIf) || (h.Unless != null && Flags.Contains(h.Unless))) && h.Needs.All(Flags.Contains));
         /// <summary>Cecil is in his kitchen: after the soup, until he hears the garden at dusk.</summary>
-        public bool CecilIndoors => Flags.Contains("souped") && !Flags.Contains("dusk");
+        public bool CecilIndoors => Flags.Contains("indoors") && !Flags.Contains("dusk");   // from his ankle talk until dusk (N8, Dec 2)
 
         /// <summary>What the bar shows (the prototype's heroStats): Life, Defense (plus the armor you wear), each stat, and the main one.</summary>
         public sealed class HeroSheet { public int Life, Max, Def; public string Main; public readonly Dictionary<string, int> St = new Dictionary<string, int>(); }
@@ -410,15 +411,20 @@ namespace LightKeeper.Core.Farluck
 
                 // the orchard path
                 case "orchard/trees":
-                    if (v == "Look") Say("Little apple trees, most of them chewed bare. A few stubborn apples hang on near the top.");
+                    if (v == "Look") Say("Little Jeewa trees, most of them chewed bare. A few stubborn pink Jeewa hang on near the top.");
                     else if (v == "Take") Say("Too high to reach. Maybe later, with a ladder.");
                     else return false;
                     return true;
                 case "orchard/brambles":
-                    if (v == "Look") Say(Flags.Contains("bucketA") ? "Just brambles now, and a few scratches on your hands to remember them by." : "Something round and wooden is stuck deep in the brambles.");
+                    if (v == "Look")
+                    {   // N8, Dec 2: the buckets are harder to find; you have to look closely first
+                        if (Flags.Contains("bucketA")) { Say("Just brambles now, and a few scratches on your hands to remember them by."); return true; }
+                        Flags.Add("brambleSeen"); Say("Thorns and dark berries. When the wind blows, something wooden knocks, deep in the middle.");
+                    }
                     else if (v == "Take")
                     {
                         if (Flags.Contains("bucketA")) { Say("Nothing else in there but thorns."); return true; }
+                        if (!Flags.Contains("brambleSeen")) { Say("You'd rather not reach into a bramble patch for nothing. Have a good look first."); return true; }
                         Flags.Add("bucketA"); AddPack(Bucket, 1); Load("orchard", true); Say("You work the bucket free. Your hands get scratched, and the bucket gets free.");
                     }
                     else return false;
@@ -446,8 +452,12 @@ namespace LightKeeper.Core.Farluck
                     else return false;
                     return true;
                 case "spring/oakbucket":
-                    if (v == "Look") Say("A gremlin hung your second bucket on a branch, like a prize.");
-                    else if (v == "Take") { Flags.Add("bucketB"); AddPack(Bucket, 1); Load("spring", true); Say("A gremlin hung your second bucket on a branch, like a prize. You take it back."); }
+                    if (v == "Look") { Flags.Add("oakSeen"); Say("A big old oak. High in the leaves, something sways and creaks. A bucket handle!"); }
+                    else if (v == "Take")
+                    {
+                        if (!Flags.Contains("oakSeen")) { Say("It's a fine old oak. You're not sure what you'd take from it. Have a good look first."); return true; }
+                        Flags.Add("bucketB"); AddPack(Bucket, 1); Load("spring", true); Say("You climb up into the branches. A gremlin hung your second bucket up here, like a prize. You take it back.");
+                    }
                     else return false;
                     return true;
                 case "spring/creekbed":
@@ -527,7 +537,7 @@ namespace LightKeeper.Core.Farluck
             if (Flags.Contains("hauled") && !Flags.Contains("carried"))
             {
                 Flags.Add("carried"); var c = Check("S", 10); Flags.Add("water", c.pass ? 2 : 1);
-                Say(c.pass ? $"{c.text} You carry both buckets home without spilling a drop." : $"{c.text} A root catches your boot. Splash. One bucket is half empty.");
+                Say(c.pass ? $"{c.text} You carry both buckets home without spilling a drop. \"In here, by the stove!\" Cecil calls." : $"{c.text} A root catches your boot. Splash. One bucket is half empty. \"In here, by the stove!\" Cecil calls.");
                 return;
             }
             if (Flags.Contains("rotfang") && !Flags.Contains("yardBack")) { Flags.Add("yardBack"); Say("Cecil fills a bucket from the spring and laughs. Then he looks at the creek bed. Still dry, stones and cracked mud."); }
@@ -586,7 +596,7 @@ namespace LightKeeper.Core.Farluck
                     return;
                 case "well":
                     Flags.Add("wellWon"); Load("spring"); HeroX = 470; HeroY = 470;
-                    Say("The gremlins scatter into the brambles. One of them drops a soggy apple core. Charming.");
+                    Say("The gremlins scatter into the brambles. One of them drops a soggy Jeewa pit. Charming.");
                     return;
                 case "garden":
                 {
@@ -641,7 +651,7 @@ namespace LightKeeper.Core.Farluck
                     C("\"A gremlin bit you? Rude. I'll have words with it.\"", "Silly"),
                     C("(Gently help him onto the porch step.)", "Shy", null, true),
                     C("\"Buckets? Easy. Gremlins can't hide from me.\"", "Smug") },
-                    () => { Say("\"Past the orchard, by the old oak,\" Cecil says, rubbing his ankle. \"Mind the brambles.\""); Note("Cecil's buckets are somewhere past the orchard, by the old oak. The spring well there still has water."); });
+                    () => { Flags.Add("indoors"); Load("yard", true); Say("\"Past the orchard, by the old oak,\" Cecil says, rubbing his ankle. \"Mind the brambles. I'll be resting this foot in the kitchen.\" He limps inside."); Note("Cecil's buckets are somewhere past the orchard, by the old oak. The spring well there still has water."); });
                 return;
             }
             if (Flags.Contains("rotfang") && !Flags.Contains("done")) { Finale(); return; }
@@ -656,7 +666,7 @@ namespace LightKeeper.Core.Farluck
 
         void KitchenCecil()
         {
-            if (!Flags.Contains("souped")) { Say(Flags.Contains("water") ? "\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"" : "\"No water, no soup,\" Cecil sighs."); return; }
+            if (!Flags.Contains("souped")) { Say(Flags.Contains("water") ? "\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"" : "\"The spring well's past the orchard, by the old oak,\" Cecil says, foot up on a stool. \"Buckets first, then water.\""); return; }
             if (!Flags.Contains("salved"))
             {
                 if (!Has(Salve)) { Say("\"Could you make my grandmother's salve? Mapleweed from the orchard and a Snarp Root from the yard's soft corner, mashed on the table.\""); return; }

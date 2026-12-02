@@ -135,7 +135,7 @@ try {
       const r = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
       fs.writeFileSync(path.join(artDir, name + '.png'), Buffer.from(r.data, 'base64')); console.log('baked ' + name);
     };
-    const scenes = [['farluck-clearing', 'clearing', {}], ['farluck-clearing-taken', 'clearing', { thread: 1 }], ['farluck-lane', 'lane', {}], ['farluck-yard', 'yard', {}], ['farluck-yard-cleared', 'yard', { met: 1, cleared: 1 }], ['farluck-yard-cleared-in', 'yard', { met: 1, cleared: 1, souped: 1 }]];   // -in: Cecil is indoors (after the soup, before dusk)
+    const scenes = [['farluck-clearing', 'clearing', {}], ['farluck-clearing-taken', 'clearing', { thread: 1 }], ['farluck-lane', 'lane', {}], ['farluck-yard', 'yard', {}], ['farluck-yard-cleared', 'yard', { met: 1, cleared: 1 }], ['farluck-yard-cleared-in', 'yard', { met: 1, cleared: 1, ankle: 1, indoors: 1 }]];   // -in: Cecil is indoors (after his ankle talk, before dusk)
     // steps 4 to 11: every mix of the flags a scene's drawing changes with, named farluck-<scene>-<flag>-<flag>
     // (FarluckView.PaintFlags lists the same flags in the same order)
     const PAINT = { orchard: ['bucketA', 'maple'], spring: ['bucketB', 'rotfang'], kitchen: ['souped', 'dusk'], garden: ['garden'], creek: ['thread2', 'rotfang'], cavemouth: [],

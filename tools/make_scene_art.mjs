@@ -22,11 +22,11 @@ const ccCode = [
   between(cc, 'function shade(c,f)', '/* ---------- classic character art'),
   ...['const SKIN =', 'const ROLE_LOOK =', 'const LF_COLORS=', 'const FOLK_CLOTH=', 'const SIZE =', 'const specs', 'const WS'].map(k => line(cc, k)),
   block(cc, 'const WEAR = {'), block(cc, 'const FOLK_WEAR = {'), block(cc, 'const CAST = {'),
-  line(cc, 'const lvl ='), line(cc, 'const OLs ='),
+  line(cc, 'const lvl ='), line(cc, 'const OLs ='), block(cc, 'const SBC = {'),
   fnAt(cc, 'artRnd'), fnAt(cc, 'artStars'), line(cc, 'const ART_OL ='), line(cc, 'const artArch ='),
   fnAt(cc, 'sceneWall'), line(cc, 'const floorBand'), fnAt(cc, 'torchAt'), line(cc, 'const hot ='), fnAt(cc, 'sceneSVG'),
   block(cc, 'const PEOPLE = {'), ...cc.split('\n').filter(l => /^PEOPLE\.\w+ = \{.*\};$/.test(l)),
-  line(cc, 'const ICON ='), line(cc, 'const HALL_ORDER ='), line(cc, 'const HALL_GAP ='), fnAt(cc, 'hallSpot'), fnAt(cc, 'figure'), fnAt(cc, 'hallDoor'), fnAt(cc, 'doorArt'), fnAt(cc, 'hallWall'),
+  line(cc, 'const ICON ='), line(cc, 'const HALL_ORDER ='), line(cc, 'const HALL_GAP ='), fnAt(cc, 'hallSpot'), fnAt(cc, 'figure'), fnAt(cc, 'hallDoor'), fnAt(cc, 'sbArchFrame'), fnAt(cc, 'doorArt'), fnAt(cc, 'hallWall'),
 ].join('\n');
 // the hall: castle-comet's hallWall() (rock, portholes, lanterns, floor) and the Courtyard arch; the doors and people are drawn by Unity
 const hallCode = `function hallSvg() { return hallWall(HALL_W) + hallDoor("yard"); }

@@ -253,7 +253,7 @@ namespace LightKeeper.PlayModeTests
                 while (SparringBattle.LastWinner == null && Time.realtimeSinceStartup < until) yield return null;   // the end banner sets it
                 Assert.IsTrue(battle.Flow.Over, "the fight ended");
                 Assert.AreEqual(battle.Fight.Won ? "A" : "B", SparringBattle.LastWinner);
-                Assert.IsTrue(battle.Flow.B.Log.Any(l => l.Text.StartsWith("Screech!")) || battle.Flow.B.Round < 2, "Rotfang screeches from round 2");
+                Assert.IsTrue(battle.Flow.B.Log.Any(l => l.Text.StartsWith("Screech!")) || battle.Flow.B.Round <= 2, "Rotfang screeches in round 2 (unless it ended before its turn)");
                 yield return new WaitForSecondsRealtime(.2f);
             }
             finally { Time.timeScale = scale; SparringBattle.Farluck = false; SparringBattle.FarluckKind = "shed"; SparringBattle.FarluckFeature = null; SparringBattle.Lead = null; SparringBattle.LastWinner = null; }
