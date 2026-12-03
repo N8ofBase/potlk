@@ -23,7 +23,7 @@ namespace LightKeeper.Game.UI
         {
             var go = new GameObject(name, typeof(RectTransform));
             var c = go.AddComponent<Canvas>(); c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1; c.sortingOrder = order;
-            var s = go.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1536, 864); s.matchWidthOrHeight = .5f;
+            var s = go.AddComponent<CanvasScaler>(); s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; s.referenceResolution = new Vector2(1536, 864); s.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;   // never less than the whole 16:9 layout, on any screen shape (the web page is 16:10)
             go.AddComponent<GraphicRaycaster>();
             if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() == null)
             {

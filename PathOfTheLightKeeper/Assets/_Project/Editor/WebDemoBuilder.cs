@@ -48,6 +48,7 @@ namespace LightKeeper.EditorTools
 
         static bool BuildWeb()
         {
+            PlayerSettings.defaultWebScreenWidth = 960; PlayerSettings.defaultWebScreenHeight = 540;   // 16:9, the shape the screens are laid out for, and small enough for a laptop
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = false;   // tools/aws/deploy-web.ps1 sends the headers instead
             PlayerSettings.WebGL.nameFilesAsHashes = true;        // a new build never mixes with cached old files

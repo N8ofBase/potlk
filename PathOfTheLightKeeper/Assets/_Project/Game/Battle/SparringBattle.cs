@@ -148,6 +148,7 @@ namespace LightKeeper.Game.Battle
 #if UNITY_EDITOR
                 if (rulesJson == null) rulesJson = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/Rules/rules.json");
 #endif
+                if (rulesJson == null) rulesJson = LightKeeper.Game.UI.GameData.Get("Assets/_Project/Data/Rules/rules.json");
                 if (rulesJson == null) throw new InvalidOperationException("SparringBattle needs Data/Rules/rules.json in Rules Json");
                 rules = RulesData.FromJson(rulesJson.text);
             }

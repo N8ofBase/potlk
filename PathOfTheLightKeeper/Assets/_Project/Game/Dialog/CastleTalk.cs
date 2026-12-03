@@ -82,6 +82,7 @@ namespace LightKeeper.Game.Dialog
 #if UNITY_EDITOR
             if (field == null) field = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>(path);
 #endif
+            if (field == null) field = LightKeeper.Game.UI.GameData.Get(path);
             if (field == null) throw new InvalidOperationException("CastleTalk needs " + path);
             return field;
         }

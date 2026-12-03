@@ -80,6 +80,7 @@ namespace LightKeeper.Game.Farluck
 #if UNITY_EDITOR
             if (farluckJson == null) farluckJson = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/Farluck/farluck.json");
 #endif
+            if (farluckJson == null) farluckJson = LightKeeper.Game.UI.GameData.Get("Assets/_Project/Data/Farluck/farluck.json");
             if (farluckJson == null) throw new InvalidOperationException("FarluckView needs Data/Farluck/farluck.json");
             Data = FarluckData.FromJson(farluckJson.text);
             save = GameSave.Load();
@@ -636,6 +637,7 @@ namespace LightKeeper.Game.Farluck
 #if UNITY_EDITOR
                 if (castleJson == null) castleJson = UnityEditor.AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/Castle/castle.json");
 #endif
+                if (castleJson == null) castleJson = LightKeeper.Game.UI.GameData.Get("Assets/_Project/Data/Castle/castle.json");
                 if (castleData == null && castleJson != null) castleData = CastleData.FromJson(castleJson.text);
                 return castleData;
             }

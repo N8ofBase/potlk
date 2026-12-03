@@ -41,7 +41,7 @@ namespace LightKeeper.Game.Map.Prototype
             ['.'] = "#6a5c52", ['R'] = "#5a4e48", ['L'] = "#c2461e", ['V'] = "#4f7a3a", ['S'] = "#1c1a20",
         };
         /// <summary>Set to draw these rows instead (Farluck's cave fight, Core/Battle/FarluckFight.CaveMap); null for the usual field.</summary>
-        public string[] RowsOverride;
+        [System.NonSerialized] public string[] RowsOverride;   // never saved: a saved empty list would read as a cave with no rows
         static readonly Color Ink = SvgPainter.Hex("#1d140c");
 
         Mesh mesh;
@@ -65,7 +65,7 @@ namespace LightKeeper.Game.Map.Prototype
         [ContextMenu("Build")]
         public void Build()
         {
-            bool cave = RowsOverride != null;
+            bool cave = RowsOverride != null && RowsOverride.Length > 0;
             if (cave) { Map = new MapData { id = "cave", name = "The Legion's seal", rows = RowsOverride, startA = new HexCoord[0], startB = new HexCoord[0] }; LastSeed = 0; }
             else { Map = MapData.Load(randomMap, seed, mapJson, out var used); LastSeed = used; }
             Grid = Map.ToGrid();

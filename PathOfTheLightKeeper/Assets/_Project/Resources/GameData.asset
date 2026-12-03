@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c1e4a52b9d64f0e8a3b5d2f6e9c1a47, type: 3}
+  m_Name: GameData
+  m_EditorClassIdentifier: 
+  rules: {fileID: 4900000, guid: 5833d78af5e7d334b9ae7e6cf9634903, type: 3}
+  castle: {fileID: 4900000, guid: de6e2dc9af1d6dd4aaef403d6794e191, type: 3}
+  dialog: {fileID: 4900000, guid: 33d41150950533a43b80890f8eb98754, type: 3}
+  farluck: {fileID: 4900000, guid: 3127e2b8312fafb4e81afc811b490063, type: 3}
+  story: {fileID: 4900000, guid: b35e6c1da40beb04482d0bcef14e68e0, type: 3}
+  sparringMap: {fileID: 4900000, guid: 1fb5285927e39ca4d86640d33037b177, type: 3}
