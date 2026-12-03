@@ -39,14 +39,14 @@ for (const part of sceneSrc.split('id === "').slice(1)) {
   figureSpots[id] = [...part.matchAll(/hot\("(\w+)", "([^"]*)", charAt\("(\w+)", (\d+), (\d+), ([\d.]+)(, true)?\)\)/g)].map(m => ({ btn: m[1], label: m[2], who: m[3], x: +m[4], y: +m[5], s: +m[6], flip: !!m[7] }));
 }
 // world-intro: helpers and the scene list (its own heroSVG is replaced by castle-comet's charSVG)
-const wiCode = [fnAt(wi, 'rnd'), fnAt(wi, 'stars'), fnAt(wi, 'hillsP'), line(wi, 'const L=(lf,role)'), fnAt(wi, 'redCloak'), fnAt(wi, 'castleOnRock'), fnAt(wi, 'dragon'), between(wi, 'const SC=[', 'let at=-1')].join('\n')
+const wiCode = [fnAt(wi, 'rnd'), fnAt(wi, 'stars'), block(wi, 'const SBO = {'), fnAt(wi, 'hillsP'), line(wi, 'const L=(lf,role)'), fnAt(wi, 'redCloak'), fnAt(wi, 'castleOnRock'), fnAt(wi, 'dragon'), between(wi, 'const SC=[', 'let at=-1')].join('\n')
   .replace('const L=(lf,role)=>', 'const L=(lf,role)=>');
 const wiTitle = /\$\{s\.title\?`([\s\S]*?)`:""\}/.exec(wi)[1];
 const wiCss = between(wi, '<style>', '</style>').replace('<style>', '');
 const fonts = /<link href="(https:\/\/fonts\.googleapis\.com[^"]*)"/.exec(wi)[1];
 // create-past: scenery and the Role art
 const cpCode = ['sky', 'tree', 'redWall', 'shack', 'fearWave', 'geev', 'woolly', 'vole', 'lantern', 'building', 'bunting', 'crowd', 'goldEnd', 'npc'].map(n => fnAt(cp, n))
-  .concat([line(cp, 'const look=(lf,role,skin)'), line(cp, 'const INTRO_TITLE='), between(cp, 'const ART={', '/* ---------- state */')]).join('\n');
+  .concat([block(cp, 'const SBP = {'), line(cp, 'const look=(lf,role,skin)'), line(cp, 'const INTRO_TITLE='), between(cp, 'const ART={', '/* ---------- state */')]).join('\n');
 
 const page = `<!doctype html><html><head><meta charset="utf-8"><link href="${fonts}" rel="stylesheet">
 <style>${wiCss}
