@@ -235,7 +235,7 @@ namespace LightKeeper.Game.Farluck
             How(1, "Use", "right click: talk, take, open");
             How(0, "Walk", "click the ground or an arrow");
 
-            // Gear and items: what you wear, your two Item slots, the Return Shard (and Cecil's Charm)
+            // Gear and items: what you wear, your two Item slots, and the Return Shard
             var gearSec = Section("Gear and items", 0, out _);
             gearRow = Ui.HBox(gearSec, 7, new RectOffset(0, 0, 0, 0));
             slots = gearRow;
@@ -310,18 +310,19 @@ namespace LightKeeper.Game.Farluck
         /// <summary>The flags each newer scene's drawing changes with (matches the art list in tools/make_farluck_data.mjs).</summary>
         public static readonly Dictionary<string, string[]> PaintFlags = new Dictionary<string, string[]>
         {
-            ["orchard"] = new[] { "bucketA", "maple" }, ["spring"] = new[] { "bucketB", "rotfang" }, ["kitchen"] = new[] { "souped", "dusk" },
-            ["garden"] = new[] { "garden" }, ["creek"] = new[] { "thread2", "rotfang" },
+            ["orchard"] = new[] { "bucketA", "maple", "night" }, ["spring"] = new[] { "bucketB", "rotfang", "night" }, ["kitchen"] = new[] { "souped", "dusk", "night" },
+            ["garden"] = new[] { "garden", "night" }, ["creek"] = new[] { "thread2", "rotfang", "night" }, ["cavemouth"] = new[] { "night" },
             ["cave-nest"] = new[] { "nestWon" }, ["cave-rockfall"] = new[] { "rockMoved" }, ["cave-sigil"] = new[] { "sigilOut" }, ["cave-hollow"] = new[] { "trey" }, ["cave-seal"] = new[] { "cloaksWon" },
         };
 
         public string PaintingName()
         {
-            var a = Adv; var id = a.Scene.Id;
-            if (id == "clearing") return "farluck-clearing" + (a.Flags.Contains("thread") ? "-taken" : "");
-            if (id == "yard") return "farluck-yard" + (a.Flags.Contains("cleared") ? "-cleared" + (a.CecilIndoors ? "-in" : "") : "");   // -in: Cecil is in his kitchen
+            var a = Adv; var id = a.Scene.Id; string night = a.Night ? "-night" : "";   // the time of day, the same on every outdoor screen (N8, Dec 3)
+            if (id == "clearing") return "farluck-clearing" + (a.Flags.Contains("thread") ? "-taken" : "") + night;
+            if (id == "lane") return "farluck-lane" + night;
+            if (id == "yard") return "farluck-yard" + (a.Flags.Contains("cleared") ? "-cleared" + (a.CecilIndoors ? "-in" : "") : "") + night;   // -in: Cecil is in his kitchen
             // the newer scenes: farluck-<scene> plus each drawn flag that's set (tools/make_farluck_data.mjs bakes every mix)
-            return "farluck-" + id + string.Concat(PaintFlags.TryGetValue(id, out var fl) ? fl.Where(a.Flags.Contains).Select(f => "-" + f) : Enumerable.Empty<string>());
+            return "farluck-" + id + string.Concat(PaintFlags.TryGetValue(id, out var fl) ? fl.Where(f => f == "night" ? a.Night : a.Flags.Contains(f)).Select(f => "-" + f) : Enumerable.Empty<string>());
         }
 
         void DrawScene()
@@ -592,7 +593,6 @@ namespace LightKeeper.Game.Farluck
             }
             int shards = Adv.PackCount(FarluckAdventure.Shard);
             Square(slots, 64, "shard", "Return Shard", shards > 0, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseShard(); Refresh(); }, shards, null, FarluckAdventure.About(FarluckAdventure.Shard));
-            if (Adv.PackCount(FarluckAdventure.Charm) > 0) Square(slots, 64, "charm", "Cecil's Charm", true, () => { lastInput = Time.unscaledTime; if (walking) return; Adv.UseCharm(); Refresh(); }, 0, null, FarluckAdventure.About(FarluckAdventure.Charm));
             DrawStats();
         }
 

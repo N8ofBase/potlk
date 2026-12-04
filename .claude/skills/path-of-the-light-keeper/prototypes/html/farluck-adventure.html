@@ -195,7 +195,7 @@ let READY=(HERO&&HERO.ready)||[null,null];
 pack["Return Shard"]=(HERO&&HERO.returnShards!=null)?HERO.returnShards:1;
 const PACK_KEYS={"Gorgrain seeds":"gorgrain","Char Bean seeds":"charbean"}; // gifts are reported separately
 function post(msg){ if(EMBED) parent.postMessage(msg,"*"); }
-function packOut(){ return Object.entries(pack).filter(([k])=>PACK_KEYS[k]===undefined&&!k.startsWith("Recipe")&&!["Char Bean Soup","Red cloak thread","Return Shard","Cecil's Charm","Jeewa seeds",...KEPT].includes(k)).map(([k,n])=>({k,n})); }
+function packOut(){ return Object.entries(pack).filter(([k])=>PACK_KEYS[k]===undefined&&!k.startsWith("Recipe")&&!["Char Bean Soup","Red cloak thread","Return Shard","Jeewa seeds",...KEPT].includes(k)).map(([k,n])=>({k,n})); }
 
 /* ---------- hero ---------- */
 const hero={x:150,y:430,tx:150,ty:430,face:1,step:0,el:null,cb:null};
@@ -351,10 +351,16 @@ function defs(id,top,bottom){ return `<defs>
 function hills(y,c,o,seed){ const r=rnd(seed); let d=`M0 ${y+30}`; for(let x=0;x<=960;x+=80){ d+=` Q${x+40} ${y-10-r()*50} ${x+80} ${y+r()*20}`; } return `<path d="${d} V540 H0Z" fill="${c}" opacity="${o}"/>`; }
 function stalks(x0,x1,y,dry){ let s=""; for(let x=x0;x<x1;x+=22){ s+=`<path d="M${x} ${y} q${dry?6:2} -30 ${dry?14:0} -${dry?34:44}" stroke="${dry?'#b59a55':'#6e8f3a'}" stroke-width="4" fill="none"/>`; } return s; }
 /* ---------- Storybook scenery (N8, Dec 2): Farluck Farm's places drawn with more detail, same outlined style ---------- */
+/* the time of day (N8, Dec 3): every outdoor place shares it, so the sky never jumps from dusk to noon between screens.
+   Dusk falls when Cecil's story ends and lasts until the finale, and for the rest of that trip; later trips are day.
+   (The art baker sets flags.night itself.) */
+const night=()=>flags.night!==undefined?!!flags.night:!!flags.dusk&&(!flags.done||!!flags.evening);
 const SW=(w=2)=>`stroke="${OL}" stroke-width="${w}" stroke-linejoin="round"`;
 const SB={
-  sky(id,top,mid,bot,sx,sy,sun){ return `<defs><linearGradient id="sbS_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
-    <rect width="960" height="540" fill="url(#sbS_${id})"/>${sun?`<circle cx="${sx}" cy="${sy}" r="74" fill="${sun}" opacity=".35"/><circle cx="${sx}" cy="${sy}" r="42" fill="${sun}"/>`:""}`; },
+  sky(id,top,mid,bot,sx,sy,sun){ const dusk=night(); if(dusk){ [top,mid,bot]=["#3a2e5a","#8a5a7a","#e89a6a"]; sun="#ffd8a0"; sy=Math.max(sy,140); }
+    const stars=dusk?[...Array(22)].map((_,i)=>{ const r=rnd(70+i); return `<circle cx="${r()*960}" cy="${r()*150}" r="${.8+r()*1.2}" fill="#fff6e0" opacity="${.5+r()*.5}"/>`; }).join(""):"";
+    return `<defs><linearGradient id="sbS_${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".55" stop-color="${mid}"/><stop offset="1" stop-color="${bot}"/></linearGradient></defs>
+    <rect width="960" height="540" fill="url(#sbS_${id})"/>${sun?`<circle cx="${sx}" cy="${sy}" r="74" fill="${sun}" opacity=".35"/><circle cx="${sx}" cy="${sy}" r="42" fill="${sun}"/>`:""}${stars}`; },
   clouds(seed,tint){ const r=rnd(seed); let g=""; for(let i=0;i<3;i++){ const x=80+i*300+r()*160, y=60+r()*80, s=.7+r()*.5;
     g+=`<g transform="translate(${x} ${y}) scale(${s})" opacity=".92"><ellipse cx="0" cy="0" rx="70" ry="18" fill="#fff4e4"/><ellipse cx="-24" cy="-12" rx="34" ry="20" fill="#fff8ee"/><ellipse cx="22" cy="-10" rx="30" ry="18" fill="#fff8ee"/><ellipse cx="0" cy="7" rx="66" ry="8" fill="${tint||"#f0c8a0"}" opacity=".55"/></g>`; } return g; },
   far(seed,y,c1,c2,treeC){ const r=rnd(seed); let g=`<path d="M0 ${y-30} Q120 ${y-80} 240 ${y-50} T480 ${y-60} T720 ${y-64} T960 ${y-48} V${y+30} H0Z" fill="${c1}" opacity=".75"/><path d="M0 ${y-10} Q160 ${y-44} 330 ${y-20} T680 ${y-28} T960 ${y-18} V${y+40} H0Z" fill="${c2}"/>`;
@@ -386,7 +392,7 @@ const SB={
   mushroom(x,y,c){ return `<path d="M${x-2} ${y} v-8 h4 v8z" fill="#f2e8d0" ${SW(1)}/><path d="M${x-8} ${y-7} q8 -12 16 0z" fill="${c||"#c8402a"}" ${SW(1.2)}/><circle cx="${x-2}" cy="${y-10}" r="1.4" fill="#fff"/><circle cx="${x+3}" cy="${y-9}" r="1.1" fill="#fff"/>`; },
   fern(x,y,c){ c=c||"#4f7a34"; let g=""; for(const [dx,dy] of [[-34,-30],[-10,-46],[14,-44],[34,-26]]) g+=`<path d="M${x} ${y} Q${x+dx*.4} ${y+dy*.8} ${x+dx} ${y+dy}" stroke="${OL}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M${x} ${y} Q${x+dx*.4} ${y+dy*.8} ${x+dx} ${y+dy}" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`; return g; },
   rock(x,y,w,h){ return `<path d="M${x-w} ${y} Q${x-w} ${y-h} ${x-w*.2} ${y-h*1.05} Q${x+w*.8} ${y-h} ${x+w} ${y}Z" fill="#8a8476" ${SW(2)}/><path d="M${x-w*.5} ${y-h*.7} q${w*.4} -${h*.2} ${w*.8} 0" stroke="#b4ae9e" stroke-width="2" fill="none"/><path d="M${x-w*.8} ${y-2} q${w*.3} -6 ${w*.6} -2" stroke="#5f8a3c" stroke-width="3" fill="none"/>`; },
-  vignette(id,o){ return `<defs><radialGradient id="sbV_${id}" cx="480" cy="290" r="640" gradientUnits="userSpaceOnUse"><stop offset=".62" stop-color="#1a0e06" stop-opacity="0"/><stop offset="1" stop-color="#1a0e06" stop-opacity="${o||.4}"/></radialGradient></defs><rect width="960" height="540" fill="url(#sbV_${id})" pointer-events="none"/>`; },
+  vignette(id,o){ return `<defs><radialGradient id="sbV_${id}" cx="480" cy="290" r="640" gradientUnits="userSpaceOnUse"><stop offset=".62" stop-color="#1a0e06" stop-opacity="0"/><stop offset="1" stop-color="#1a0e06" stop-opacity="${o||.4}"/></radialGradient></defs>${night()?'<rect width="960" height="540" fill="#1a0e2a" opacity=".2" pointer-events="none"/>':""}<rect width="960" height="540" fill="url(#sbV_${id})" pointer-events="none"/>`; },
 
   // ---- the farmyard's buildings ----
   house(){ const r=rnd(91); return `<g>
@@ -511,7 +517,7 @@ const SB={
     ${SB.fern(380,470)}${SB.fern(590,470,"#5a7a34")}${SB.mushroom(170,470,"#d8a050")}${SB.mushroom(184,476)}${SB.rock(640,500,24,15)}
     ${SB.grass(67,410,535,55,"#5a6a30","#a8935a",clear)}${SB.dots(68,410,530,14,["#f2e8f0","#f2c84a"],clear)}
     ${SB.bird(620,120,1)}${SB.vignette("spr",.3)}`; },
-  kitchen(){ const r=rnd(11), dusk=!!flags.dusk;
+  kitchen(){ const r=rnd(11), dusk=night(), out=!!flags.dusk;
     const planks=[...Array(14)].map((_,k)=>{ const x=k*70-10; return `<rect x="${x}" y="0" width="70" height="300" fill="${shade("#8a6a46",.86+r()*.22)}"/><path d="M${x} 0 V300" stroke="#4a321e" stroke-width="2.5" opacity=".55"/>${[0,1,2].map(()=>{ const gx=x+10+r()*50; return `<path d="M${gx} ${r()*60} q${(r()-.5)*12} ${60+r()*60} ${(r()-.5)*8} ${140+r()*100}" stroke="#5a3e26" stroke-width="1.2" fill="none" opacity=".35"/>`; }).join("")}${r()<.5?`<ellipse cx="${x+18+r()*34}" cy="${40+r()*220}" rx="4" ry="7" fill="#5a3e26" opacity=".45"/>`:""}`; }).join("");
     const herb=x=>`<path d="M${x} 34 V64" stroke="#6a5030" stroke-width="2"/><path d="M${x} 62 q-14 22 -8 46 M${x} 62 q0 26 0 50 M${x} 62 q14 22 8 46" stroke="#5f7f3a" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M${x} 62 q-8 22 -4 44 M${x} 62 q8 22 4 44" stroke="#8fae5a" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="${x-6}" y="58" width="12" height="7" fill="#b8844a" ${SW(1.2)}/>`;
     const beam=`<rect x="0" y="0" width="960" height="34" fill="#4a3018" ${SW(3)}/><path d="M0 12 H960 M0 24 H960" stroke="#2e1c0c" stroke-width="1.5" opacity=".5"/>${herb(150)}${herb(210)}${herb(880)}
@@ -530,7 +536,7 @@ const SB={
       <path d="M404 104 q24 50 6 132 l-14 -4 q-2 -70 -6 -128z" fill="#d8584a" ${SW(1.6)}/><path d="M566 104 q-24 50 -6 132 l14 -4 q2 -70 6 -128z" fill="#d8584a" ${SW(1.6)}/>
       ${[0,1,2,3,4,5].map(i=>`<path d="M${398+i*2} ${116+i*20} h10 M${562-i*2} ${116+i*20} h10" stroke="#f6e6c8" stroke-width="3" opacity=".7"/>`).join("")}
       <rect x="396" y="236" width="178" height="12" fill="#8a5a30" ${SW(2)}/><path d="M462 236 q-4 -22 10 -28 q14 6 10 28z" fill="#5f8f3a" ${SW(1.4)}/><path d="M458 236 h28 l-4 -10 h-20z" fill="#b8643a" ${SW(1.4)}/>`;
-    // grandmother's shelf, low enough to reach, under her portrait (N8, Dec 2)
+    // the shelf, low enough to reach, under the old portrait (N8, Dec 2)
     const shelf=`<rect x="178" y="178" width="54" height="64" rx="4" fill="#7a4a26" ${SW(2.5)}/><rect x="186" y="186" width="38" height="48" rx="3" fill="#e8d8b8"/>
       <circle cx="205" cy="204" r="9" fill="#86a352" ${SW(1.2)}/><path d="M192 234 q13 -26 26 0" fill="#a85a8a" ${SW(1.2)}/><path d="M194 199 q11 -10 22 0" fill="#c9c0a8" ${SW(1)}/>
       <path d="M118 282 h168 l-6 12 h-156z" fill="#7a5030" ${SW(2.5)}/><path d="M128 294 l8 18 M276 294 l-8 18" stroke="${OL}" stroke-width="5"/><path d="M128 294 l8 18 M276 294 l-8 18" stroke="#7a5030" stroke-width="3"/>
@@ -556,11 +562,10 @@ const SB={
       <path d="M712 252 q0 -26 22 -26 q22 0 22 26z" fill="#c07a3a" ${SW(2)}/><path d="M756 238 q14 -4 18 -14" stroke="${OL}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M722 226 q12 -16 24 0" stroke="${OL}" stroke-width="3.5" fill="none"/>
       ${flags.souped?`<path d="M675 218 q6 -14 0 -26 q-6 -12 0 -24 M700 218 q6 -14 0 -26 q-6 -12 0 -24" stroke="#efe0b8" stroke-width="3" fill="none" opacity=".75" stroke-linecap="round"/>`:""}
       <g transform="translate(560 432)"><path d="M0 0 h40 v-36 h-40z" fill="#7a5030" ${SW(2)}/>${[0,1,2].map(i=>`<circle cx="${8+i*12}" cy="-42" r="7" fill="#a87a4a" ${SW(1.4)}/><circle cx="${8+i*12}" cy="-42" r="3" fill="#c8a070"/>`).join("")}</g>`;
-    return planks+wains+beam+door+win+shelf+floor+table+stove+cecilChairArt(860,488,!dusk)+`<rect width="960" height="540" fill="#1a0e06" opacity="${dusk?.18:.08}"/>`; },
+    return planks+wains+beam+door+win+shelf+floor+table+stove+cecilChairArt(860,488,!out)+`<rect width="960" height="540" fill="#1a0e06" opacity="${dusk?.18:.08}"/>`; },
   garden(){ const clear=(x,y)=>x>360&&x<800&&y<480;
-    return `${SB.sky("gar","#3a2e5a","#8a5a7a","#e89a6a",780,140,"#ffd8a0")}
-    ${[...Array(24)].map((_,i)=>{ const r=rnd(70+i); return `<circle cx="${r()*960}" cy="${r()*150}" r="${.8+r()*1.2}" fill="#fff6e0" opacity="${.5+r()*.5}"/>`; }).join("")}
-    ${SB.far(71,292,"#5a4a6a","#4a4a5a","#3a4a3a")}
+    return `${SB.sky("gar","#e8b878","#f4d0a0","#f8e0b4",780,100,"#fff2cc")}${night()?"":SB.clouds(73)}
+    ${night()?SB.far(71,292,"#5a4a6a","#4a4a5a","#3a4a3a"):SB.far(71,292,"#b89a78","#a8946a","#6a8a44")}
     ${SB.ground("gar",300,"#5a6a44","#4a5a38","#2e3a24")}
     <g><rect x="40" y="186" width="200" height="140" fill="#6a4a2e" ${SW(3)}/>${[...Array(8)].map((_,k)=>`<path d="M40 ${200+k*16} H240" stroke="#4a3018" stroke-width="2"/>`).join("")}
       <path d="M20 192 L140 110 L260 192Z" fill="#5a2a1e" ${SW(3)}/><rect x="112" y="234" width="52" height="44" fill="#ffd27a" ${SW(2.5)}/><path d="M138 234 v44 M112 256 h52" stroke="#4a2e16" stroke-width="3"/><circle cx="138" cy="256" r="60" fill="#ffd27a" opacity=".16"/>
@@ -569,12 +574,11 @@ const SB={
     ${[[380,430],[470,430],[600,430],[690,430]].map(([x,y],i)=>`<ellipse cx="${x+40}" cy="${y+14}" rx="56" ry="15" fill="#3a2414" ${SW(2)}/><path d="M${x-8} ${y+12} q48 -8 96 0" stroke="#5a3a20" stroke-width="2" fill="none"/>
       ${i<2?[12,40,68].map(dx=>`<path d="M${x+dx} ${y+12} V${y-62}" stroke="${OL}" stroke-width="5"/><path d="M${x+dx} ${y+12} V${y-62}" stroke="#8a6a3a" stroke-width="3"/><path d="M${x+dx} ${y+8} q-10 -14 0 -24 q10 -14 0 -26 q-10 -12 0 -24" stroke="#4f7a34" stroke-width="4" fill="none"/>${[0,1,2].map(j=>`<path d="M${x+dx+(j%2?6:-6)} ${y-6-j*22} q${j%2?8:-8} -2 ${j%2?10:-10} -10" fill="#5f8f3a" ${SW(1)}/><path d="M${x+dx+(j%2?-4:4)} ${y-j*22} q0 8 2 12" stroke="#9ac25a" stroke-width="3" fill="none"/>`).join("")}`).join(""):stalks(x+8,x+76,y+12,false)+`<circle cx="${x+24}" cy="${y-18}" r="6" fill="#d02a6a" ${SW(1)}/><circle cx="${x+56}" cy="${y-22}" r="6" fill="#d02a6a" ${SW(1)}/><circle cx="${x+40}" cy="${y-30}" r="5" fill="#e84a8a" ${SW(1)}/>`}`).join("")}
     ${flags.garden?"":[[330,470],[860,450],[560,500],[640,404],[420,398]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.8" fill="#ff4a30"/><circle cx="${x+8}" cy="${y}" r="2.8" fill="#ff4a30"/>`).join("")}
-    ${[...Array(10)].map((_,i)=>{ const r=rnd(90+i); return `<circle cx="${r()*960}" cy="${300+r()*200}" r="2.2" fill="#f8f0a0" opacity=".85"/><circle cx="${r()*960}" cy="${300+r()*200}" r="6" fill="#f8f0a0" opacity=".12"/>`; }).join("")}
+    ${night()?[...Array(10)].map((_,i)=>{ const r=rnd(90+i); return `<circle cx="${r()*960}" cy="${300+r()*200}" r="2.2" fill="#f8f0a0" opacity=".85"/><circle cx="${r()*960}" cy="${300+r()*200}" r="6" fill="#f8f0a0" opacity=".12"/>`; }).join(""):""}
     ${SB.grass(77,410,535,50,"#3a4a2a","#6a7a44",clear)}
-    <rect width="960" height="540" fill="#1a0e2a" opacity=".18"/>${SB.vignette("gar",.45)}`; },
-  creek(){ return `${SB.sky("crk","#2a2444","#5a4058","#9a6a6a",820,120,"#ffd0b0")}
-    ${[...Array(20)].map((_,i)=>{ const r=rnd(30+i); return `<circle cx="${r()*960}" cy="${r()*170}" r="${.8+r()}" fill="#fff6e0" opacity="${.4+r()*.5}"/>`; }).join("")}
-    ${SB.far(81,280,"#4a3a4a","#3e3440","#2e3a2e")}
+    ${SB.vignette("gar",.4)}`; },
+  creek(){ return `${SB.sky("crk","#e0b07a","#f0cc9c","#f6dcb0",820,100,"#fff2cc")}${night()?"":SB.clouds(83)}
+    ${night()?SB.far(81,280,"#4a3a4a","#3e3440","#2e3a2e"):SB.far(81,280,"#a8906a","#98905c","#5f7f3a")}
     <path d="M0 300 Q480 280 960 300 V540 H0Z" fill="#5a4a40"/>
     <path d="M0 330 Q240 316 480 334 T960 326 V360 Q700 350 480 366 T0 372Z" fill="#4a3c32" ${SW(2)}/>${[60,180,330,600,760,900].map((x,i)=>`<path d="M${x} ${336+i%2*6} q-4 14 -12 22 M${x} ${336+i%2*6} q6 12 4 24" stroke="#2e241c" stroke-width="2.5" fill="none"/>`).join("")}
     <path d="M0 380 Q300 360 520 390 T960 380 V540 H0Z" fill="#8a7a62" ${SW(2)}/>
@@ -584,7 +588,7 @@ const SB={
     ${[40,70,900,930].map((x,i)=>`<path d="M${x} ${400+i%2*10} q-2 -40 -8 -60 M${x+6} ${400+i%2*10} q2 -34 8 -50" stroke="#6a5a3a" stroke-width="3" fill="none"/><ellipse cx="${x-8}" cy="${340+i%2*10}" rx="3.5" ry="9" fill="#4a3220" ${SW(1)}/>`).join("")}
     <rect x="300" y="420" width="220" height="26" rx="12" fill="#5a3e26" ${SW(2)}/><path d="M316 428 h180 M320 438 h170" stroke="#3e2814" stroke-width="1.5"/><circle cx="512" cy="433" r="12" fill="#7a5a34" ${SW(2)}/><circle cx="512" cy="433" r="6" fill="none" stroke="#4a3220" stroke-width="1.5"/><path d="M340 420 q4 -12 12 -10 M440 420 q-2 -10 6 -14" stroke="#4a7a2a" stroke-width="3" fill="none"/>
     ${nestArt(620,450)}${flags.rotfang?"":rotfangArt(800,430,2.6)}
-    <rect width="960" height="540" fill="#140a1e" opacity=".22"/>${SB.vignette("crk",.5)}`; }
+    ${SB.vignette("crk",.4)}`; }
 };
 // Cecil resting in his rocking chair, bandaged foot up on a stool (the empty chair when he's out at dusk)
 function cecilChairArt(x,y,sitting){ const s=`stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"`;
@@ -686,6 +690,7 @@ const SCENES={
 function shade(c,f){ const n=parseInt(c.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; r=Math.min(255,Math.round(r*f)); g=Math.min(255,Math.round(g*f)); b=Math.min(255,Math.round(b*f)); return "#"+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1); }
 /* ---------- scene setup ---------- */
 function load(id,keep){
+  const prev=scene&&scene.key;
   scene=SCENES[id]; scene.key=id; $("where").textContent=scene.name;
   if(!scene.V) scene.V={bounds:scene.bounds,start:scene.start,hot:Object.fromEntries(scene.hot.map(h=>[h.id,[h.shape,h.stand]]))};
   const P=BG==="painted"&&scene.P;
@@ -702,8 +707,14 @@ function load(id,keep){
     e.innerHTML=`<defs><linearGradient id="edg${E?"E":"W"}" x1="${E?1:0}" y1="0" x2="${E?0:1}" y2="0"><stop offset="0" stop-color="#fff4c8" stop-opacity=".45"/><stop offset="1" stop-color="#fff4c8" stop-opacity="0"/></linearGradient></defs><rect x="${E?880:0}" y="330" width="80" height="210" fill="url(#edg${E?"E":"W"})"/><path class="chev" d="${E?"M928 418 l12 14 l-12 14":"M32 418 l-12 14 l12 14"}" stroke="#fff4c8" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/>`; s.appendChild(e); });
   const gl=document.createElementNS(SVGNS,"g"); gl.innerHTML=`<defs><radialGradient id="glintG"><stop offset="0" stop-color="#ffe9a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>`+`<defs><radialGradient id="auraG"><stop offset="0" stop-color="#fff4c8" stop-opacity=".38"/><stop offset=".6" stop-color="#ffe9a0" stop-opacity=".16"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient></defs>`; s.appendChild(gl);
   const hg=document.createElementNS(SVGNS,"g"); hg.innerHTML=ART==="pixel"?heroPixSVG():heroSVG(); s.appendChild(hg); hero.el=hg;
-  if(!keep){ hero.x=hero.tx=scene.start[0]; hero.y=hero.ty=scene.start[1]; } hero.face=1; hero.cb=null; placeHero();
+  if(!keep){ const [x,y]=arriveAt(prev); hero.x=hero.tx=x; hero.y=hero.ty=y; hero.face=x>480?-1:1; } else hero.face=1; hero.cb=null; placeHero();
   if(scene.enter) scene.enter();
+}
+/* walking in from another place: stand by the way back there, facing in (N8, Dec 3) */
+function arriveAt(prev){
+  const back=prev&&prev!==scene.key&&scene.hot.find(h=>(h.exit===prev||(h.id==="creekbed"&&prev==="creek"))&&(!h.show||h.show()));
+  if(!back) return scene.start; const b=scene.bounds;
+  return [Math.min(Math.max(back.stand[0],b[0]+30),b[2]-30),Math.min(Math.max(back.stand[1],b[1]),b[3])];
 }
 function hotCenter(h){ const m=h.shape.match(/x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/); return m?[+m[1]+m[3]/2,+m[2]+m[4]/2,+m[1],+m[2],+m[3],+m[4]]:[480,300,480,300,0,0]; }
 const SEEN={};
@@ -775,7 +786,8 @@ window.addEventListener("message",e=>{
     if(fightKind==="nest"){ flags.nestWon=1; load("cave-nest",true); renderFear(); return say("The little gremlins flee squeaking into cracks too small to follow. The nest is clear."); }
     flags.cloaksWon=1; load("cave-seal",true); renderFear(); say("The red cloaks fall to their knees. Their fire gutters out."); return cloakTalk(); }
   if(fightKind==="well"){ flags.wellWon=1; load("spring"); hero.x=hero.tx=470; hero.y=hero.ty=470; placeHero();
-    return say("The gremlins scatter into the brambles. One of them drops a soggy Jeewa pit. Charming."); }
+    note("Fill the buckets at the spring well, then carry them home to Cecil.");
+    return say("The gremlins scatter into the brambles. The well is yours. <b>Use the well to fill your buckets</b> before you head back to Cecil."); }
   if(fightKind==="garden"){ flags.garden=1; const p=e.data.plots||[3,3,3,3], beans=p[0]+p[1], jeewa=p[2]+p[3];
     if(beans) addPack("Char Bean",beans); if(jeewa) addPack("Jeewa",jeewa); addPack("Char Bean seeds",1);
     note("The gremlins aren't just hungry. They're sick, and something upstream keeps them that way.");
@@ -788,7 +800,7 @@ window.addEventListener("message",e=>{
 });
 function giveGifts(){
   flags.gifts=1;
-  ask("Cecil","\"Well I'll be! Not a scratch on the shed, either. Here: the last of my seeds, some soup for the road, and how to make it. My grandmother's recipe, so don't go changing it.\"",[["\"Thank you, Cecil.\"",""]],()=>{
+  ask("Cecil","\"Well I'll be! Not a scratch on the shed, either. Here: the last of my seeds, some soup for the road, and how to make it. A family recipe, so don't go changing it.\"",[["\"Thank you, Cecil.\"",""]],()=>{
     flags.hearth=1; note("Cecil let you mark his hearth: a way home to the Comet, and a place to land next time.");
     addPack("Gorgrain seeds",3); addPack("Char Bean seeds",3); addPack("Char Bean Soup",2); addPack("Recipe: Char Bean Soup",1);
     toast("Gifts from Cecil","Gorgrain and Char Bean seeds, 2 Char Bean Soup, and his recipe. Use them once you build the Farm and Kitchen.");
@@ -799,7 +811,7 @@ function giveGifts(){
   });
 }
 function missionDone(how){
-  return {type:"cq-mission-done",mission:"farluck",via:how,pack:packOut(),gifts:{seeds:{gorgrain:pack["Gorgrain seeds"]||0,charbean:pack["Char Bean seeds"]||0,jeewa:pack["Jeewa seeds"]||0},dishes:Array(pack["Char Bean Soup"]||0).fill("Cecil's Char Bean Soup"),recipes:[...(pack["Recipe: Char Bean Soup"]?["soup"]:[]),...(pack["Recipe: Snarp Root Salve"]?["salve"]:[])],charm:!!pack["Cecil's Charm"]},flags:tripFlags(),level:flags.level||1,ready:READY,returnShards:pack["Return Shard"]||0,anchors:flags.hearth?["farluck-hearth"]:[],clues:journal};
+  return {type:"cq-mission-done",mission:"farluck",via:how,pack:packOut(),gifts:{seeds:{gorgrain:pack["Gorgrain seeds"]||0,charbean:pack["Char Bean seeds"]||0,jeewa:pack["Jeewa seeds"]||0},dishes:Array(pack["Char Bean Soup"]||0).fill("Cecil's Char Bean Soup"),recipes:[...(pack["Recipe: Char Bean Soup"]?["soup"]:[]),...(pack["Recipe: Snarp Root Salve"]?["salve"]:[])]},flags:tripFlags(),level:flags.level||1,ready:READY,returnShards:pack["Return Shard"]||0,anchors:flags.hearth?["farluck-hearth"]:[],clues:journal};
 }
 function goHome(how){
   const by=how==="hearth"?"Cecil's hearth":"the Return Shard";
@@ -818,7 +830,7 @@ function finishHome(how){
 function addPack(name,n){ pack[name]=(pack[name]||0)+n; buildBar(); }
 /* Cecil's buckets, the Mapleweed, the Snarp Root and the salve belong to the farm's story: they don't go home in the Pack,
    so they wait in the flags ("kept") and come back on the next trip. */
-const KEPT=["Bucket","Mapleweed","Snarp Root","Snarp Root Salve","Cecil's Charm","Trey's lantern","Trey's note"];
+const KEPT=["Bucket","Mapleweed","Snarp Root","Snarp Root Salve","Trey's lantern","Trey's note"];
 function tripFlags(){ const kept=Object.fromEntries(KEPT.filter(k=>pack[k]).map(k=>[k,pack[k]])); return Object.keys(kept).length?{...flags,kept}:{...flags}; }
 function startFlags(f){ if(!f) return; const {kept,...rest}=f; Object.assign(flags,rest); if(flags.ankle) flags.indoors=1; TRIP_ONLY.forEach(k=>delete flags[k]); if(kept) for(const [k,n] of Object.entries(kept)) if(KEPT.includes(k)&&n>0) pack[k]=(pack[k]||0)+n; }
 function note(t){ if(!journal.includes(t)) journal.push(t); }
@@ -829,8 +841,8 @@ let tt; function toast(t,s){ $("toastT").textContent=t; $("toastS").textContent=
 
 /* ---------- Farluck Farm, steps 4 to 11 (N8 2026-11-18, references/story/farluck-steps-4-11.md) ----------
    After Cecil's gifts: his bitten ankle and the lost buckets (the orchard path), the spring well and its gremlins, the
-   carry home (a Speed check), soup and a salve in his kitchen, his story (Machiventa, the sphere, Treywind) and his
-   grandmother's charm, the garden at dusk, Rotfang in the creek bed (level 2 after), and the creek still dry. */
+   carry home (a Speed check), soup and a salve in his kitchen (family recipes), his story (Machiventa, the sphere,
+   Treywind), the garden at dusk, Rotfang in the creek bed (level 2 after), and the creek still dry. */
 function bucketArt(x,y){ return `<g transform="translate(${x} ${y})"><path d="M-14 -24 h28 l-4 24 h-20z" fill="#9a6a3a" stroke="${OL}" stroke-width="2" stroke-linejoin="round"/><path d="M-13 -16 h26 M-12 -8 h24" stroke="#5a3a1e" stroke-width="2"/><path d="M-14 -24 Q0 -40 14 -24" stroke="#5a5a62" stroke-width="2" fill="none"/></g>`; }
 function brambles(x,y){ const r=rnd(x); let g=`<ellipse cx="${x}" cy="${y+18}" rx="90" ry="14" fill="#000" opacity=".2"/>`; for(let i=0;i<9;i++){ const a=x-70+i*17, h=40+r()*36; g+=`<path d="M${a} ${y+18} Q${a-14} ${y-h/2} ${a+6} ${y-h}" stroke="#3f4a24" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${a-6} ${y-h/2} l-6 -4 M${a+2} ${y-h*.7} l6 -3" stroke="#2a3018" stroke-width="2"/>`; }
   for(let i=0;i<14;i++) g+=`<circle cx="${x-80+r()*160}" cy="${y-40+r()*50}" r="${7+r()*7}" fill="${["#4f6a2c","#5a7a34","#3f5a24"][i%3]}" opacity=".95"/>`; return g; }
@@ -858,11 +870,11 @@ Object.assign(SCENES,{
     hot:[
       {id:"west",name:"Back along the orchard path",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,465],exit:"orchard"},
       {id:"well",clue:true,name:"Spring well",shape:`<rect x="430" y="300" width="100" height="130" fill="transparent"/>`,stand:[470,470],
-        Look:()=>{ if(flags.rotfang) return say("The sour smell is gone. The spring water is clear and cold again."); say("Water! Low and dark, but there. It smells a little sour."); note("The spring well still has water, but it smells sour."); },
+        Look:()=>{ if(flags.rotfang) return say("The sour smell is gone. The spring water is clear and cold again."); if(flags.wellWon&&!flags.hauled) return say("Water, low and dark. Fill your buckets here before you go back to Cecil."); say("Water! Low and dark, but there. It smells a little sour."); note("The spring well still has water, but it smells sour."); },
         Use:()=>{ if(!pack.Bucket) return say("You'll need a bucket to draw water. Cecil's are around here somewhere.");
           if(!flags.wellWon) return startBattle("well");
           if(flags.hauled) return say("You've got all the water you can carry. Take it home to Cecil.");
-          flags.hauled=1; say("You swing the bucket down on its rope and haul it up, full and heavy."); }},
+          flags.hauled=1; say("You swing the buckets down on their rope and haul them up, full and heavy. Now carry them home to Cecil."); }},
       {id:"oakbucket",name:"The old oak",show:()=>!flags.bucketB,shape:`<rect x="160" y="110" width="190" height="190" fill="transparent"/>`,stand:[300,470],
         Look:()=>{ flags.oakSeen=1; say("A big old oak. High in the leaves, something sways and creaks. A bucket handle!"); },
         Take:()=>{ if(!flags.oakSeen) return say("It's a fine old oak. You're not sure what you'd take from it. Have a good look first.");
@@ -878,15 +890,15 @@ Object.assign(SCENES,{
         Look:()=>say(flags.souped?"The soup's simmering. It smells like a hug.":"A big iron stove, warm and ticking. A pot waits on top."),
         Use:()=>{ if(flags.souped) return say("The soup's simmering nicely. No need to fuss it.");
           if(!flags.water) return say("You need water for soup. The spring well past the orchard has some.");
-          ask("Cecil","\"Char beans in, water in, and stir slow. My grandmother always said soup knows when you're in a hurry.\"",[["\"Stir slow.\"","",cookSoup]]); }},
+          ask("Cecil","\"Char beans in, water in, and stir slow. Soup knows when you're in a hurry.\"",[["\"Stir slow.\"","",cookSoup]]); }},
       {id:"table",name:"Work table",shape:`<rect x="300" y="340" width="190" height="80" fill="transparent"/>`,stand:[390,480],
         Look:()=>say("A scrubbed table with a pestle and a stone bowl."),
         Use:()=>{ if(flags.salved||pack["Snarp Root Salve"]) return say("The salve's made. Cecil's ankle is waiting.");
           if(!pack["Mapleweed"]||!pack["Snarp Root"]) return say("A salve for Cecil's ankle needs Mapleweed from the orchard and Snarp Root from the yard's soft corner.");
           take("Mapleweed"); take("Snarp Root"); addPack("Snarp Root Salve",1); load("kitchen",true);
           say("You mash the Snarp Root with the Mapleweed. It smells awful and green, the way medicine should."); }},
-      {id:"shelf",name:"Grandmother's shelf",shape:`<rect x="118" y="176" width="172" height="124" fill="transparent"/>`,stand:[200,470],
-        Look:()=>say("Jars of dried beans and herbs, each labeled in careful old handwriting.")},
+      {id:"shelf",name:"Shelf",shape:`<rect x="118" y="176" width="172" height="124" fill="transparent"/>`,stand:[200,470],
+        Look:()=>say("Jars of dried beans and herbs, each labeled in careful old handwriting. Family recipes, by the look of them.")},
       {id:"kcecil",name:"Cecil",show:()=>!flags.dusk,shape:`<rect x="770" y="340" width="130" height="150" fill="transparent"/>`,stand:[700,480],
         any:(v)=>{ if(v==="Take") return say("Best not."); kitchenCecil(); }}
     ]},
@@ -905,7 +917,11 @@ Object.assign(SCENES,{
     hot:[
       {id:"west",name:"Back to the spring well",shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,470],exit:"spring"},
       {id:"log",name:"Fallen log",shape:`<rect x="300" y="410" width="230" height="40" fill="transparent"/>`,stand:[300,480],
-        Look:()=>say("A fallen log across the creek bed. Good cover, if it comes to that.")},
+        Look:()=>say(flags.creekWood?"A fallen log across the creek bed. You've taken all the dry branches you can carry.":"A fallen log across the creek bed, its dry branches still sound. Good wood for the Comet."),
+        Take:()=>{ if(flags.creekWood) return say("You've taken all the dry branches you can carry."); flags.creekWood=1; addPack("Wood",2); say("You snap the dry branches off the log and bundle them up. <b>2 Wood</b> to take home to the Comet."); }},
+      {id:"stones",name:"Flat creek stones",show:()=>!flags.creekStone,shape:`<rect x="90" y="430" width="180" height="90" fill="transparent"/>`,stand:[180,495],
+        Look:()=>say("Flat stones, worn smooth by the old creek. They'd be handy back at the Comet."),
+        Take:()=>{ flags.creekStone=1; addPack("Stone",2); say("You pick out the best flat stones. <b>2 Stone</b> to take home to the Comet."); }},
       {id:"nest",clue:true,name:"A nest of chewed things",shape:`<rect x="550" y="420" width="140" height="50" fill="transparent"/>`,stand:[600,490],
         Look:()=>{ if(flags.thread2) return say("A nest of chewed things: bones, a bucket, an old boot."); flags.thread2=1; addPack("Red cloak thread",1); note("Another red cloak thread, in Rotfang's nest. The red cloaks were here."); load("creek",true); say("A nest of chewed things. And caught in it, another thread of red cloak cloth."); }},
       {id:"rotfang",name:"Something big, asleep",show:()=>!flags.rotfang,shape:`<rect x="720" y="320" width="170" height="120" fill="transparent"/>`,stand:[700,480],
@@ -921,6 +937,7 @@ SCENES.yard.hot.push(
   {id:"garden",name:"Round the back, to the garden",show:()=>!!flags.dusk,shape:`<rect x="20" y="190" width="60" height="110" fill="transparent"/>`,stand:[60,440],exit:"garden"}
 );
 SCENES.yard.enter=()=>{
+  if(flags.wellWon && !flags.hauled) return say("Your buckets swing empty. \"Fill them at the spring well first, friend!\" Cecil calls from the kitchen.");
   if(flags.hauled && !flags.carried){ // step 6: carry the water home
     flags.carried=1; const c=check("S",10); flags.water=c.pass?2:1;
     say(c.pass?`${c.text} You carry both buckets home without spilling a drop. "In here, by the stove!" Cecil calls.`:`${c.text} A root catches your boot. Splash. One bucket is half empty. "In here, by the stove!" Cecil calls.`); return; }
@@ -951,9 +968,9 @@ function cecilLater(){
   say("\"The spring well's past the orchard,\" Cecil says. \"Buckets first, then water.\"");
 }
 function kitchenCecil(){
-  if(!flags.souped) return say(flags.water?"\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"":"\"The spring well's past the orchard, by the old oak,\" Cecil says, foot up on a stool. \"Buckets first, then water.\"");
+  if(!flags.souped) return say(flags.water?"\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"":flags.wellWon?"\"Those buckets are empty, friend,\" Cecil says. \"Fill them at the spring well, then bring them here to the stove.\"":"\"The spring well's past the orchard, by the old oak,\" Cecil says, foot up on a stool. \"Buckets first, then water.\"");
   if(!flags.salved){
-    if(!pack["Snarp Root Salve"]) return say("\"Could you make my grandmother's salve? Mapleweed from the orchard and a Snarp Root from the yard's soft corner, mashed on the table.\"");
+    if(!pack["Snarp Root Salve"]) return say("\"Could you make the family salve? Mapleweed from the orchard and a Snarp Root from the yard's soft corner, mashed on the table.\"");
     return ask("Cecil","\"Rub it on my ankle? Thank you, friend.\"",[["(Rub the salve on gently.)","",()=>{ take("Snarp Root Salve"); flags.salved=1; addPack("Recipe: Snarp Root Salve",1);
       note("Snarp Root and Mapleweed salve: it draws the Plagued sickness out of a wound."); toast("New recipe: Snarp Root Salve","It cures Plagued. A recipe for the Comet's Mystic.");
       say("The swelling goes down. Cecil wiggles his foot and grins."); }]]);
@@ -978,10 +995,8 @@ function story(){
         ["(Sit with him a while.)","Shy",null,true],
         ["\"If anyone can find Trey, it's me.\"","Smug"]],
         ()=>{ note("Cecil's friend Treywind went up to the creek caves, looking for a medallion, and never came back.");
-          ask("Cecil","\"This is my grandmother's charm: Snarp Root and creek water in a knot of twine. Gremlins don't care for it. She said Fear can't stand a thing made with care.\"",[["\"Thank you, Cecil.\"",""]],
-            ()=>{ flags.story=1; flags.dusk=1; addPack("Cecil's Charm",1);
-              toast("Cecil's Charm","In a fight, it cures Plagued, and gremlins near you lose their nerve (-1 to hit for 1 round).");
-              load("kitchen",true); say("<em>Dusk.</em> Squeaks in the garden! Little shadows dart between the bean rows."); }); }); });
+          flags.story=1; flags.dusk=1;   // no charm (N8, Dec 3): the story ends, and dusk falls
+          load("kitchen",true); say("<em>Dusk.</em> Squeaks in the garden! Little shadows dart between the bean rows."); }); });
 }
 function finale(){
   ask("Cecil","\"Clean water, beans in the pot, a garden still standing. You did all that. But the creek should be running by now. It starts up in the caves, where Trey went. Something up there is holding it back.\"",[
@@ -990,7 +1005,7 @@ function finale(){
     ["\"A spooky cave with a mystery inside? My favorite kind of cave.\"","Silly",null,true],
     ["(Look up the creek bed toward the hills.)","Shy",null,true],
     ["\"Caves, hammering, a missing friend. Finally, a challenge.\"","Smug"]],
-    ()=>{ flags.done=1; addPack("Jeewa seeds",2);
+    ()=>{ flags.done=1; flags.evening=1; addPack("Jeewa seeds",2);
       note("The creek is still dry. Something upstream still holds the water back, and Rotfang fled that way.");
       toast("Quest done: Farluck Farm","The spring runs clean, the garden is saved, and Rotfang is inspired.");
       say("Cecil points up the creek bed. \"Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.\""); });
@@ -1004,7 +1019,7 @@ function finale(){
    chambers you enter; Trey's lantern lights them all. The Fear meter (0 to 10): +1 every 3 things you do in the caves
    (every 5 with the lantern), +1 for each wrong turn and trap, +2 at the Fear sigil. At 3 your rolls are -1, at 6 -2,
    at 9 -3 (and you can't see the warning signs of traps); at 10 the Comet pulls you back to Cecil's hearth. It eases
-   with Cecil's Charm (-2 once a trip), the glow crystals (-3 once a trip), a brave thought once you're Afraid (-1 once a
+   with the glow crystals (-3 once a trip), a brave thought once you're Afraid (-1 once a
    trip), and in fights. The trip ends at the Legion's seal: two red cloaks, a word with one of them, then home. */
 const CAVE={
   gap:{name:"Boulder Gap",exits:{N:"fork",S:"out"},right:1,lit:1},
@@ -1022,7 +1037,7 @@ const CAVE={
   hollow:{name:"Trey's Hollow",exits:{N:"seal",W:"ash",E:"sigil",S:"grotto"},right:1},
   seal:{name:"The Seal Chamber",exits:{S:"hollow"},right:1,lit:1},
 };
-const TRIP_ONLY=["fear","fs","moss","lit","rested","charmUsed","brave"]; // the cave's Fear and light last one trip
+const TRIP_ONLY=["fear","fs","moss","lit","rested","brave","evening"]; // the cave's Fear and light last one trip
 const DIR_NAME={N:"the tunnel ahead",S:"the way back",W:"the west passage",E:"the east passage"};
 const EXIT_SPOT={W:{shape:`<rect x="0" y="300" width="50" height="230" fill="transparent"/>`,stand:[40,465]},E:{shape:`<rect x="910" y="300" width="50" height="230" fill="transparent"/>`,stand:[920,465]},
   N:{shape:`<rect x="420" y="200" width="120" height="150" fill="transparent"/>`,stand:[480,415]},S:{shape:`<rect x="400" y="500" width="160" height="40" fill="transparent"/>`,stand:[480,512]}};
@@ -1111,8 +1126,8 @@ const CAVE_SPOTS={
     Use:()=>{ if(flags.rested) return say("You've rested here already. The glow still helps a little."); flags.rested=1; addFear(-3); say(`You sit by the crystals and let the warm light fill you up. Your Fear eases. (Fear ${flags.fear})`); }}],
   sigil:[{id:"sigil",name:"Fear sigil",shape:`<rect x="380" y="140" width="200" height="160" fill="transparent"/>`,stand:[480,440],
     Look:()=>say(flags.sigilOut?"Just a smear of soot now.":"A sigil burned into the stone, angry red. Looking at it makes your hands shake."),
-    Use:()=>{ if(flags.sigilOut) return say("It's gone. Good."); if(!pack["Cecil's Charm"]) return say("Your hand won't go near it.");
-      flags.sigilOut=1; delete flags.sigilCurse; load("cave-sigil",true); say("You press Cecil's Charm against the sigil. The red fades to grey, then to nothing. Fear can't stand a thing made with care."); note("Cecil's Charm rubs out a Fear sigil."); }}],
+    Use:()=>{ if(flags.sigilOut) return say("It's gone. Good.");
+      flags.sigilOut=1; delete flags.sigilCurse; load("cave-sigil",true); say("You scrub at the sigil with a fistful of grit until your hands stop shaking. The red fades to grey, then to nothing."); note("A Fear sigil can be scrubbed off the stone."); }}],
   hollow:[{id:"vines",name:"Glowvine",shape:`<rect x="120" y="300" width="300" height="140" fill="transparent"/>`,stand:[480,470],
     Look:()=>{ if((flags.fear||0)>=9&&FEAT!=="Mystical") return say("Just shadows and vines. Your heart is pounding too hard to look closely."); flags.vineSeen=1; say("The Glowvine stirs as you look at it. It grabs at anyone who walks straight in. You pick out a careful way around."); }},
     {id:"trey",name:"Something in the vines",shape:`<rect x="560" y="330" width="220" height="130" fill="transparent"/>`,stand:[540,480],
@@ -1180,7 +1195,7 @@ for(const [id,C] of Object.entries(CAVE)){
 }
 SCENES.cavemouth={ name:"The cave mouth", bounds:[40,410,920,515], start:[70,470],
   enter:()=>{ if(!flags.cloakSeen){ flags.cloakSeen=1; note("A figure in a red cloak went into the creek caves through a gap in the boulders."); say("A red cloak, there and gone, between the boulders. Someone knows a way in."); } },
-  art:()=>`${defs("cmo","#5a4a6a","#c89a7a")}<rect width="960" height="540" fill="url(#sky_cmo)"/>${hills(220,"#5a4a5a",.8,91)}
+  art:()=>`${night()?defs("cmo","#5a4a6a","#c89a7a"):defs("cmo","#e0b07a","#f6dcb0")}<rect width="960" height="540" fill="url(#sky_cmo)"/>${hills(220,"#5a4a5a",.8,91)}
     <path d="M300 420 Q300 170 480 150 Q660 170 660 420Z" fill="#1a1418"/>
     ${[[350,360,70],[450,330,80],[560,350,75],[400,400,60],[520,405,64],[620,395,55]].map(([x,y,s])=>`<ellipse cx="${x}" cy="${y}" rx="${s}" ry="${s*.7}" fill="#8a7a6a" stroke="#3a3028" stroke-width="3"/>`).join("")}
     <path d="M486 300 L500 300 L506 420 L480 420Z" fill="#050308"/>
@@ -1211,13 +1226,6 @@ SCENES.creek.hot.push({id:"upstream",name:"Up the dry creek bed, into the hills"
   }; }
 const basePlace=placeHero;
 placeHero=()=>{ basePlace(); const d=document.getElementById("darkHole"); if(d){ d.setAttribute("cx",hero.x); d.setAttribute("cy",hero.y-40); } };
-/* Cecil's Charm in the caves: hold it tight for -2 Fear, once a trip */
-function useCharm(){
-  if(!caveId()) return say("You turn Cecil's Charm over in your hand. It smells like Snarp Root and creek water.");
-  if(!pack["Cecil's Charm"]) return say("You don't have Cecil's Charm.");
-  if(flags.charmUsed) return say("You hold the Charm tight. It already helped once this trip.");
-  flags.charmUsed=1; addFear(-2); say(`You hold Cecil's Charm tight. Something made with care. Your Fear eases. (Fear ${flags.fear||0})`);
-}
 /* after the red cloaks: a word with the one that's left, the way cleared, then home */
 function cloakTalk(){
   ask("Red Cloak","\"We... we only did as we were told. Seal the caves. Feed the Fear. The Legion needs the Rift to stay open.\"",[
@@ -1504,7 +1512,6 @@ function buildBar(){
   const rs=document.createElement("button"); rs.type="button"; rs.className="slot"+(pack["Return Shard"]?"":" empty"); rs.title="Return Shard: go home any time";
   rs.innerHTML=slotHTML(pack["Return Shard"]?"Return Shard":null,pack["Return Shard"]||0,"Return Shard"); rs.onclick=()=>{ if(pack["Return Shard"]&&!busy&&!$("box").classList.contains("on")) goHome("shard"); else if(!pack["Return Shard"]) say("No Return Shard left. Find a hearth or a town's Icosa Crystal."); };
   sl.appendChild(rs);
-  if(pack["Cecil's Charm"]){ const ch=document.createElement("button"); ch.type="button"; ch.className="slot"; ch.title="Cecil's Charm: hold it tight in the caves, -2 Fear once a trip"; ch.innerHTML=slotHTML("Cecil's Charm",1,"Charm"); ch.onclick=()=>{ if(!busy&&!$("box").classList.contains("on")) useCharm(); }; sl.appendChild(ch); }
   const used=Object.keys(pack).filter(k=>k!=="Return Shard").length;
   $("packBtn").innerHTML=`<svg viewBox="0 0 48 48"><path d="M12 18 Q12 8 24 8 Q36 8 36 18 L38 42 Q24 46 10 42Z" fill="#8a5a2a" stroke="#3a2414" stroke-width="2"/><path d="M16 18 Q24 24 32 18" fill="none" stroke="#3a2414" stroke-width="2"/><rect x="20" y="24" width="8" height="6" rx="1" fill="#c99a3c"/><path d="M18 12 Q24 2 30 12" fill="none" stroke="#5a3a1e" stroke-width="3"/></svg><span class="n">${used}/8</span>`;
   applyRole();

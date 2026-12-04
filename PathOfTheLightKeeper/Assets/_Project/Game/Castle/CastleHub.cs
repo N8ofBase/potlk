@@ -1115,7 +1115,7 @@ namespace LightKeeper.Game.Castle
             if (!r.Has("done") || S.farluckQuestDone) return "";
             S.farluckQuestDone = true; S.questDoneDay = S.day; S.tier = Math.Max(S.tier, 1); S.SetSeeds("jeewa", S.Seeds("jeewa") + 2);
             var c = "The creek is still dry. Something upstream still holds the water back."; if (!Save.clues.Contains(c)) Save.clues.Add(c);
-            return " Farluck Farm is safe: 2 Jeewa seeds and Grandmother's salve recipe come home with you.";
+            return " Farluck Farm is safe: 2 Jeewa seeds and Cecil's family salve recipe come home with you.";
         }
 
         void BackFromFarluck(FarluckResult r)

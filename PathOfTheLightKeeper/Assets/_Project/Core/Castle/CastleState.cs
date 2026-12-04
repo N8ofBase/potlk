@@ -51,6 +51,8 @@ namespace LightKeeper.Core.Castle
         public bool farluckQuestDone, caveDone;
         /// <summary>The day of your last dig and last cook (one of each a day), and the day Farluck's story ended (the Creek Caves open 3 days later). N8, Nov 25.</summary>
         public int dugDay, cookedDay, questDoneDay;
+        /// <summary>Digs done on dugDay (three a day, N8 Dec 3).</summary>
+        public int dugCount;
         /// <summary>Farluck's story flags between trips (S.farluckFlags), and the farm's story things that wait there (buckets, herbs, the salve).</summary>
         public List<Count> farluckFlags = new List<Count>(), farluckKept = new List<Count>();
         /// <summary>Your Keeper's level from the story: 2 after Rotfang, 3 after the Creek Caves.</summary>
@@ -159,17 +161,20 @@ namespace LightKeeper.Core.Castle
         }
 
         // ---------------------------------------------------------------- days (N8, Nov 25): sleep opens after Farluck's story, one
-        // night at a time; a day allows one dig and one cooking session (and the farm's buckets); missions are 3 days apart
-        public const int DaysBetweenMissions = 3;
+        // night at a time; a day allows three digs (N8, Dec 3) and one cooking session (and the farm's buckets); missions are 3 days apart
+        public const int DaysBetweenMissions = 3, DigsPerDay = 3;
         public bool CanRest => S.farluckQuestDone;
-        public bool DugToday => S.dugDay == S.day;
+        /// <summary>Digs left today (an older save that dug today with no count has used one).</summary>
+        public int DigsLeft => S.dugDay == S.day ? Math.Max(0, DigsPerDay - Math.Max(1, S.dugCount)) : DigsPerDay;
+        /// <summary>All of today's digs are done.</summary>
+        public bool DugToday => DigsLeft == 0;
         public bool CookedToday => S.cookedDay == S.day;
-        public void MarkDug() => S.dugDay = S.day;
+        public void MarkDug() { if (S.dugDay != S.day) { S.dugDay = S.day; S.dugCount = 0; } S.dugCount++; }
         public void MarkCooked() => S.cookedDay = S.day;
         /// <summary>Days of castle work left before the Creek Caves open (0 once they're open).</summary>
         public int DaysUntilCaves => Math.Max(0, S.questDoneDay + DaysBetweenMissions - S.day);
         public bool CavesOpen => S.farluckQuestDone && DaysUntilCaves == 0;
-        public string NotToday(string what) => $"You've {what} today. " + (CanRest ? "Rest a night in the Barracks to " + (what == "dug" ? "dig" : "cook") + " again." : "You can rest once Cecil's story at Farluck Farm is done.");
+        public string NotToday(string what) => (what == "dug" ? $"That's all {DigsPerDay} digs for today. " : $"You've {what} today. ") + (CanRest ? "Rest a night in the Barracks to " + (what == "dug" ? "dig" : "cook") + " again." : "You can rest once Cecil's story at Farluck Farm is done.");
 
         public static string RestMessage(int day, int grown, int wilted = 0) =>
             $"You rest a night and wake on day {day}.{(grown > 0 ? $" {grown} {(grown == 1 ? "plot is" : "plots are")} ready to harvest." : "")}" +

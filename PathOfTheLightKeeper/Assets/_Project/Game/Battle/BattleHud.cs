@@ -213,6 +213,7 @@ namespace LightKeeper.Game.Battle
             Stat(statsBox, def.ToString(), "Def", false);
             foreach (var s in new[] { Core.Battle.Stat.P, Core.Battle.Stat.E, Core.Battle.Stat.S, Core.Battle.Stat.C })
                 Stat(statsBox, B.Stat(u, s).ToString(), BattleFlow.StatWord(s).Substring(0, 3), s == u.Main);
+            if (Core.Battle.Bout.Fears(u)) Stat(statsBox, u.Fear.ToString(), "Fear", false);   // 0 to 10: -1, -2, -3 to rolls at 3, 6, 9 (N8, Dec 3)
             Stat(statsBox, B.MoveRange(u).ToString(), "Move", false);
             Clear(pipsBox);
             Pip(pipsBox, u.FreeMove && u == B.Current); Spacer(pipsBox, 4);

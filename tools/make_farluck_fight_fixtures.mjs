@@ -58,7 +58,7 @@ for (const fight of ['shed', 'well', 'garden', 'rotfang', 'nest', 'cloaks'])
     if (!H.G.over) throw new Error(`bout ${fight} ${seed} did not end`);
     map = map || H.MAP;
     const won = H.G.units.some(u => u.team === 'A' && u.alive);
-    bouts.push({ seed, cfg: CFG, rounds: H.G.round, won, plots: fight === 'garden' ? globalThis.__PLOTS.map(p => p.left) : null, fear: cave ? H.G.fear : null, map: fight === 'cloaks' ? [...H.MAP] : null, log: [...H.OUT],
+    bouts.push({ seed, cfg: CFG, rounds: H.G.round, won, plots: fight === 'garden' ? globalThis.__PLOTS.map(p => p.left) : null, fear: H.G.units.find(u => u.team === 'A').fear || 0, /* your Keeper's Fear, in every fight now (N8, Dec 3) */ map: fight === 'cloaks' ? [...H.MAP] : null, log: [...H.OUT],
       end: H.G.units.map(u => ({ name: u.name, life: u.life, c: u.c, r: u.r, alive: u.alive })) });
   }
 mkdirSync(out, { recursive: true });

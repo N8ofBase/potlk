@@ -57,7 +57,7 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 
 ## Nov 25, 2026: days between missions
 - You can sleep only once Cecil's story at Farluck is done (the finale), one night at a time.
-- A day allows one dig in the Scrap Yard and one cooking session in the Kitchen, plus the farm's water buckets; sleeping gives them back.
+- A day allows three digs in the Scrap Yard (N8, Dec 3; it was one) and one cooking session in the Kitchen, plus the farm's water buckets; sleeping gives them back.
 - Missions are 3 days apart: the Creek Caves open 3 days after Farluck's finale (the creek bed upstream is choked with mud until then). The same gap is meant for later missions.
 
 ## Dec 2, 2026: knockouts, quiet days, the mirror
@@ -67,7 +67,7 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 - The action bar shows a small mouse with the button to press, then the verb: Look, Use, Walk.
 - The long mirror is in tabs that fit without scrolling: Look, Feature, First ability (one column per Focus), and Crit Dice only once the Barracks Boutique is built.
 - Cecil is never in two places: after his ankle talk he limps into his kitchen and rests there (yard empty) until dusk, when he heads out to the garden and his chair stands empty. (N8, Dec 2)
-- Farluck Farm's places are drawn in the "Storybook" look: the same outlined cartoon style with much more detail (shingles, planks, window boxes, sunflowers, a roofed well, stepping stones, fuller trees, the stones' glow). In the kitchen, grandmother's shelf hangs low under her portrait and Cecil sits in a rocking chair by the stove, bandaged foot up on a stool. The caves keep their look. (N8, Dec 2)
+- Farluck Farm's places are drawn in the "Storybook" look: the same outlined cartoon style with much more detail (shingles, planks, window boxes, sunflowers, a roofed well, stepping stones, fuller trees, the stones' glow). In the kitchen, a shelf hangs low under an old portrait and Cecil sits in a rocking chair by the stove, bandaged foot up on a stool. The caves keep their look. (N8, Dec 2)
 - Cecil's buckets are harder to find: both are tucked out of sight in the paintings (one deep in the brambles, one high in the old oak's leaves), and you have to Look closely at the brambles or the oak before you can take one. (N8, Dec 2)
 - No apples on Talus: Cecil's orchard grows Jeewa, a small pink fruit. Use made-up or Talus fruits, never Earth ones by name. (N8, Dec 2)
 - In the Storybook paintings, grass, flowers and pebbles are drawn under people and creatures, never over them. (N8, Dec 2)
@@ -75,3 +75,13 @@ The design tabs in this folder are copies of the Google/Claude design doc. Parts
 - Every figure (Keepers, townsfolk and the castle folk) is drawn in the Storybook look: bolder lines, a heavy ink line round the whole figure, crisp shading down the back, stitched hems, a cuff, laced boots. No shine. Bruxanna's coat has gold piping, pockets and a star on her sash. castle-comet.html's charSVG wraps charSVGBase; the sprites and the opening's paintings are rebaked from it. (N8, Dec 2)
 - The main hall is Storybook too: stone-block walls under the icicled rock and a carved cornice, ice veins, brass portholes with rivets, lanterns on chains, polished flagstones, the Courtyard arch in a stone frame with stars, and every door in a stone arch with a keystone (a built door is planked blue with iron bands and the crystal star; a waiting one shimmers with a little sign; a fallen-in one is boarded up over rubble). (N8, Dec 2)
 - The opening and Create Your Past are Storybook too (world-intro.html `SBO`, create-past.html `SBP`): soft outlined clouds, grass tufts and flowers, pebbles and cobbles, stone and brick walls in courses, timber houses with shingles, chimneys, crossed windows and flower boxes, a farm and fence under the five peoples, a stone road with dead trees and a dark farm for the red cloaks, and Castle Comet in stone courses on speckled rock. The cosmic scenes (Love, the sparks, Talus, the dragon, the Keeper in light, the title) stay as they were. (N8, Dec 2)
+
+## Dec 3, 2026: digs, Fear, the time of day, Cecil's family recipes
+- Three digs a day in the Scrap Yard (it was one). The button says how many are left.
+- Battles have Fear: every Keeper has a meter, 0 to 10, -1, -2 and -3 to their rolls at 3, 6 and 9, and foes +1 to hit them at 6. Rivals raise it (a natural 20 on you, an ally inspired, two or more foes crowding you, Rotfang's Screech, a red cloak's fire); inspiring a foe eases it. Rules in battle/battle-rules.md.
+- A natural 1 or 20 on the Speed roll at the start of a round brings a Calamity or an Enhancement, like an attack roll.
+- On Farluck Farm your Keeper walks into a screen on the side they came from (by the way back), not always at the left.
+- One time of day for every outdoor screen: dusk from the end of Cecil's story until the finale, and for the rest of that trip; later trips are day. The garden and the creek bed have day skies too.
+- At the spring well, the game says plainly to fill the buckets before going back to Cecil (after the fight, at the well, in the yard and in the kitchen).
+- In the creek bed (before Rotfang, or any time after) you can take 2 Stone from the flat creek stones and 2 Wood from the fallen log, once each; they come home to the castle's materials.
+- No grandmother: Cecil's soup and salve are family recipes. Cecil's Charm is gone. The Fear sigil in the caves is scrubbed off by hand (Use it), and the caves' Fear eases with the glow crystals and a brave thought.

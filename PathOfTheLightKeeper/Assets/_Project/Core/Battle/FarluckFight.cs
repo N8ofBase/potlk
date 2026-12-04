@@ -18,9 +18,10 @@ namespace LightKeeper.Core.Battle
     /// gremlins, once. The first time you drop below 10% Life, Cecil throws his salve: back to half your Life. A Hardy Keeper rolls
     /// D20 + 2 vs 12 to shake off the Plagued.</item>
     /// </list>
-    /// The Creek Caves (mission 2) at level 2 (one ability, the level 2 stat, the Role's Life + its growth), with the cave's
-    /// Fear on every roll: -1, -2 or -3 to yours at 3, 6 or 9, foes +1 to hit at 6; +1 every 3 rounds, +1 when a red cloak
-    /// hits you, -1 when a foe is inspired. The Fear sigil's curse is -1 to hit more.
+    /// Fear works in every fight (N8, Dec 3; the rules are with <see cref="Bout.AddFear"/>). The foes' own ways to raise
+    /// yours: Rotfang's Screech +2, each red cloak hit +1, and in the caves +1 every 3 rounds. The Creek Caves (mission 2) are at
+    /// level 2 (one ability, the level 2 stat, the Role's Life + its growth), and the cave's Fear comes in and goes back out.
+    /// The Fear sigil's curse is -1 to hit more.
     /// <list type="bullet">
     /// <item>nest: two of Rotfang's kin in the Gremlin Nest.</item>
     /// <item>cloaks: two Red Cloaks (12 Life, Defense 10, Ember Lash 1d6 + Energy 2 at range 2) on the cave map by the
@@ -56,11 +57,9 @@ namespace LightKeeper.Core.Battle
         public static bool UsesCaveMap(string kind) => kind == "cloaks";
         public bool Cave => Kind == "nest" || Kind == "cloaks";
         public readonly HashSet<Unit> Cloaks = new HashSet<Unit>();
-        /// <summary>The cave's Fear meter (0 to 10), in and out of the fight.</summary>
-        public int Fear { get; private set; }
+        /// <summary>Your Keeper's Fear meter (0 to 10), in and out of a cave fight.</summary>
+        public int Fear => You.Fear;
         readonly bool curse;
-        int FearPen => Fear >= 9 ? 3 : Fear >= 6 ? 2 : Fear >= 3 ? 1 : 0;
-        void AddFear(int d) => Fear = Math.Max(0, Math.Min(10, Fear + d));
 
         public sealed class Plot { public Hex At; public int Left = 3; }
 
@@ -87,13 +86,14 @@ namespace LightKeeper.Core.Battle
         {
             Feature = feature;
             Rules = rules; B = bout; Kind = Text.ContainsKey(kind ?? "") ? kind : "shed"; Says = Text[Kind];
-            if (Cave) { Fear = Math.Max(0, Math.Min(10, fear)); this.curse = curse; }
+            if (Cave) this.curse = curse;
             // you, at level 1 (or 2)
             You = B.BuildUnit(me, "A", 0, Kind == "garden" ? new Hex(5, 5) : Kind == "cloaks" ? new Hex(7, 8) : new Hex(3, 5));
             You.Abilities = new[] { You.Abilities[0] }; You.Cooldown = new[] { 0 };
             var R = rules.Roles[me.Role];
             if (level >= 2) You.Life = You.Max = R.Life + R.Grow; else { You.St[me.Level2] -= 1; You.Life = You.Max = R.Life; }
             if (Feature == "Hardy") You.Life = You.Max = You.Max + 4;
+            if (Cave) You.Fear = Math.Max(0, Math.Min(10, fear));
             You.Name = string.IsNullOrEmpty(name) ? $"You ({me.Role})" : (name.Length > 18 ? name.Substring(0, 18) : name);
             B.Units.Add(You);
             // the gremlins (and Rotfang)
@@ -218,8 +218,8 @@ namespace LightKeeper.Core.Battle
                 if (guard && t.Alive && !t.Fx.Guard) t.Fx.Guard = true;
                 if (act == "Heavy Blow" && res.Hit && t.Alive) L.Add($"{t.Name}: {B.Shove(u, t, 2, 1)}.");
             }
-            else if (act == "Courage") { AddFear(-2); u.Fx.HitUp = B.TimedFor(u, new Timed(1, 2)); L.Add($"Courage: +1 to hit for 2 rounds{(Cave ? $", and Fear eases to {Fear}" : "")}."); }
-            else if (act == "Kind Hands") { int h = B.HealUnit(u, B.Dice.Roll(6)); AddFear(-1); L.Add($"Kind Hands: heals {h}{(Cave ? $", and Fear eases to {Fear}" : "")}."); }
+            else if (act == "Courage") { var f = B.AddFear(u, -2); u.Fx.HitUp = B.TimedFor(u, new Timed(1, 2)); L.Add($"Courage: +1 to hit for 2 rounds{(f != null ? ", and " + f : "")}."); }
+            else if (act == "Kind Hands") { int h = B.HealUnit(u, B.Dice.Roll(6)); var f = B.AddFear(u, -1); L.Add($"Kind Hands: heals {h}{(f != null ? ", and " + f : "")}."); }
             else if (act == "Herbal Poultice") { int h = B.HealUnit(u, B.Dice.Roll(8)); bool sick = u.Fx.Dot.HasValue; u.Fx.Dot = null; L.Add($"Herbal Poultice: heals {h}{(sick ? " and cures the Plagued" : "")}."); }
             else if (act == "Shadowstep" && spot.HasValue) { int d = HexGrid.Distance(u.Pos, spot.Value); u.Pos = spot.Value; shadow.Add(u); L.Add($"Shadowstep: vanishes and reappears {d} hex{(d > 1 ? "es" : "")} away, +2 to hit this turn."); }
             return L;
@@ -243,19 +243,17 @@ namespace LightKeeper.Core.Battle
         // ---------------------------------------------------------------- the caves
         IEnumerable<(int, string)> CaveHit(Unit att, Unit tgt)
         {
-            if (att.Team == "A") { if (FearPen != 0) yield return (-FearPen, "Fear"); if (curse) yield return (-1, "Fear sigil"); }
-            else if (Fear >= 6) yield return (1, "Fear");
+            if (att.Team == "A" && curse) yield return (-1, "Fear sigil");
         }
 
         void CaveHurt(Unit t, int n, Unit src, bool was, List<string> notes)
         {
-            if (src != null && Cloaks.Contains(src) && t.Team == "A" && n > 0) { AddFear(1); notes.Add($"Fear rises to {Fear}"); }
-            if (was && !t.Alive && t.Team == "B") { AddFear(-1); notes.Add($"Fear eases to {Fear}"); }
+            if (src != null && Cloaks.Contains(src) && t.Team == "A" && n > 0) { var f = B.AddFear(t, 1); if (f != null) notes.Add(f); }   // a red cloak's fire
         }
 
         bool CaveRound()
         {
-            if (B.Round > 0 && B.Round % 3 == 0 && !B.Over) { AddFear(1); B.Say(null, new[] { $"The dark presses closer. Fear {Fear}." }); }
+            if (B.Round > 0 && B.Round % 3 == 0 && !B.Over) { B.AddFear(You, 1); B.Say(null, new[] { $"The dark presses closer. Fear {Fear}." }); }
             return false;
         }
 
@@ -272,7 +270,7 @@ namespace LightKeeper.Core.Battle
         {   // plague gremlin: small, quick, weak
             u.Abilities = new AbilityData[0]; u.Cooldown = new int[0]; u.Life = u.Max = 6; u.Def = 9;
             u.St = new StatBlock { P = 0, E = 0, S = 1, C = 0 }; u.Main = Stat.P; u.Weapon = "Claws"; u.WeaponRange = 1; u.RoleDamage = 0; u.Color = "#b3261e";
-            u.Lifeform = "Plague"; u.Branch = "gremlin";
+            u.Lifeform = "Plague"; u.Branch = "gremlin"; u.Monster = true;   // gremlins feel no Fear
             Gremlins.Add(u);
         }
 
@@ -366,8 +364,9 @@ namespace LightKeeper.Core.Battle
                 if (B.Round % 3 == 2 && screech != B.Round)
                 {   // a Screech every third round, from round 2
                     screech = B.Round;
-                    foreach (var x in B.Units.Where(x => x.Team == "A" && x.Alive)) x.Fx.Hit = new Timed(-1, 1);
-                    B.Say(u, new[] { "Screech! A sour howl rings off the stones: your Keepers have -1 to hit for a round." }); u.Actions--; did = true;
+                    var L = new List<string> { "Screech! A sour howl rings off the stones: your Keepers have -1 to hit for a round, and their Fear rises." };
+                    foreach (var x in B.Units.Where(x => x.Team == "A" && x.Alive).ToList()) { x.Fx.Hit = new Timed(-1, 1); var f = B.AddFear(x, 2); if (f != null) L.Add(f + "."); }
+                    B.Say(u, L); u.Actions--; did = true;
                 }
                 lives = B.Units.Where(x => x.Team == "A").ToDictionary(x => x, x => x.Life);
                 return did;

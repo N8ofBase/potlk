@@ -398,7 +398,7 @@ namespace LightKeeper.Game.Battle
             {   // Cecil speaks up from the creek bank when his salve saves you
                 cecilShown = true;
                 var throws = lines.FirstOrDefault(l => l.Contains("Cecil throws"));
-                Hud.ShowSpeaker(Resources.Load<Texture2D>("Farluck/face-cecil"), "Cecil", "\"Hang on, friend! My grandmother's salve. Catch!\"",
+                Hud.ShowSpeaker(Resources.Load<Texture2D>("Farluck/face-cecil"), "Cecil", "\"Hang on, friend! The family salve. Catch!\"",
                     throws != null ? throws.Substring(throws.IndexOf("Cecil throws")).Replace("Cecil throws", "He throws").TrimEnd('.') + "." : null);
                 float t = 0;
                 while (Hud.SpeakerOpen && (t += Time.deltaTime) < (watch ? 1.5f : 6f)) yield return null;
@@ -589,6 +589,8 @@ namespace LightKeeper.Game.Battle
         // Life as the dice land (with the damage numbers). Outside Play mode (screenshots) the bars show Life as it is.
         readonly Dictionary<Unit, float> shownLife = new Dictionary<Unit, float>();
         bool holdLife;
+        /// <summary>The Fear meter's color, over the Keepers and in the bar.</summary>
+        public static readonly Color FearC = SvgPainter.Hex("#8a5ad0");
         public float ShownLife(Unit u) => Application.isPlaying && shownLife.TryGetValue(u, out var v) ? v : u.Life;
 
         void LateUpdate()
@@ -714,6 +716,7 @@ namespace LightKeeper.Game.Battle
                 float w = 32, top = f.y - 58;
                 O.Rect(f.x - w / 2, top, w, 5, SvgPainter.Hex("#2c2416", .6f));
                 O.Rect(f.x - w / 2, top, w * Mathf.Clamp01(ShownLife(u) / u.Max), 5, team);
+                if (u.Fear > 0) { O.Rect(f.x - w / 2, top + 6, w, 3, SvgPainter.Hex("#2c2416", .6f)); O.Rect(f.x - w / 2, top + 6, w * u.Fear / 10f, 3, FearC); }   // Fear, under the Life bar (N8, Dec 3)
             }
             U.ToMesh(underMesh); O.ToMesh(overMesh);
 

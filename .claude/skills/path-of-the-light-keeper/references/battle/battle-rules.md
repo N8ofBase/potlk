@@ -79,6 +79,13 @@ Farluck's "Battle at the seed shed" reuses this map: 1 Keeper vs Plague gremlins
 - A natural 1 on an attack or ability roll misses and brings a Calamity; the turn goes on (ending the turn was tried and dropped, N8, Nov 24).
 - A natural 20 brings an Enhancement and maximum damage: the crit's first set of dice show their highest faces, and the crit's extra dice still roll. Abilities that crit on 18 or 19 double their dice as before.
 - Bosses (Rotfang, `u.boss`) roll no Calamities or Enhancements; the natural 20 rule still applies to them.
+- The Speed roll counts too (N8, Dec 3): at the start of each round, a natural 1 on a unit's Speed D20 brings a Calamity and a natural 20 an Enhancement (not for bosses). They are logged right after the round's order.
+
+## Fear (N8, Dec 3; `fears`, `addFear` in the battle core, `Bout.AddFear` in Unity)
+- Every Keeper (yours and the Rivals) has a Fear meter, 0 to 10. Gremlins, Rotfang and the red cloaks feel none.
+- At 3, 6 and 9 it is -1, -2 and -3 to that Keeper's rolls ("Fear"); at 6 or more, foes are +1 to hit them ("afraid").
+- It rises by 1 when a foe's natural 20 lands on them, by 1 when an ally is inspired, and by 1 when two or more foes stand next to them as a round starts ("Crowded by foes"). It eases by 1 when a foe is inspired.
+- The Rivals' own ways in Farluck's fights: Rotfang's Screech +2 to every Keeper it hits with it, each red cloak hit +1, and in the caves the dark +1 every 3 rounds. Courage eases 2 and Kind Hands 1. In the caves your Keeper's Fear comes into the fight and goes back out.
 
 ## Calamities (d12 on a natural 1)
 The tables blend the I Crit You Not app's effects into the D12 (Weapon Broken, a random cooldown, stats, Life), at about a third of its 100-Life numbers. The names and words to edit are in `docs/calamities.md` at the repo root.

@@ -695,7 +695,7 @@
     },
     {
      "id": "shelf",
-     "name": "Grandmother's shelf",
+     "name": "Shelf",
      "rect": [
       118,
       176,
@@ -842,6 +842,26 @@
      "clue": false,
      "glint": null,
      "hideIf": null,
+     "unless": null,
+     "needs": []
+    },
+    {
+     "id": "stones",
+     "name": "Flat creek stones",
+     "rect": [
+      90,
+      430,
+      180,
+      90
+     ],
+     "stand": [
+      180,
+      495
+     ],
+     "exit": null,
+     "clue": false,
+     "glint": null,
+     "hideIf": "creekStone",
      "unless": null,
      "needs": []
     },

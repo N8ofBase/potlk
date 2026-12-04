@@ -92,7 +92,7 @@ namespace LightKeeper.Core.Farluck
         public string Via;
         public List<KeyValuePair<string, int>> Pack = new List<KeyValuePair<string, int>>();
         public int Gorgrain, Charbean, Jeewa, Soups, ReturnShards, Level = 1;
-        public bool Recipe, Charm;
+        public bool Recipe;
         /// <summary>Recipes learned ("soup", "salve").</summary>
         public List<string> Recipes = new List<string>();
         public List<string> Anchors = new List<string>(), Clues = new List<string>();
@@ -107,7 +107,7 @@ namespace LightKeeper.Core.Farluck
     /// path changes scene. Cecil asks for help with the seed shed (answers by Style, some warm him to you); opening the
     /// shed starts the gremlin fight; winning brings Cecil's gifts and his hearth as a way home. Then steps 4 to 11: Cecil's
     /// ankle and buckets (the orchard path), the spring well fight, the carry home (a Speed check), soup (an Energy check)
-    /// and a salve in his kitchen, his story and charm, the garden fight at dusk, Rotfang in the creek bed, and the creek
+    /// and a salve in his kitchen, his story, the garden fight at dusk, Rotfang in the creek bed, and the creek
     /// still dry. The Return Shard, or the hearth after the gifts, ends the trip with a <see cref="FarluckResult"/>. Every
     /// line is the prototype's.
     /// </summary>
@@ -142,10 +142,10 @@ namespace LightKeeper.Core.Farluck
         readonly IDice dice;
 
         public const string Shard = "Return Shard", Thread = "Red cloak thread", Gorgrain = "Gorgrain seeds", Charbean = "Char Bean seeds", Soup = "Char Bean Soup", Recipe = "Recipe: Char Bean Soup",
-            Bucket = "Bucket", Mapleweed = "Mapleweed", SnarpRoot = "Snarp Root", Salve = "Snarp Root Salve", SalveRecipe = "Recipe: Snarp Root Salve", Charm = "Cecil's Charm", JeewaSeeds = "Jeewa seeds";
+            Bucket = "Bucket", Mapleweed = "Mapleweed", SnarpRoot = "Snarp Root", Salve = "Snarp Root Salve", SalveRecipe = "Recipe: Snarp Root Salve", JeewaSeeds = "Jeewa seeds";
         /// <summary>The farm's story things: they stay with the farm between trips (KEPT).</summary>
         public const string Lantern = "Trey's lantern", TreyNote = "Trey's note";
-        public static readonly string[] Kept = { Bucket, Mapleweed, SnarpRoot, Salve, Charm, Lantern, TreyNote };
+        public static readonly string[] Kept = { Bucket, Mapleweed, SnarpRoot, Salve, Lantern, TreyNote };
 
         /// <summary>What a Pack thing is, for its hover tip (null when there's nothing to say).</summary>
         public static string About(string thing)
@@ -158,24 +158,25 @@ namespace LightKeeper.Core.Farluck
                 case Charbean: return "A gift from Cecil. Plant them on the Comet's Farm.";
                 case JeewaSeeds: return "Cecil's thanks. Plant them on the Comet's Farm.";
                 case Soup: return "Cecil's soup. Restores 2D6 Life. Click to put a bowl in an Item slot for your fights.";
-                case Recipe: return "Cecil's grandmother's recipe. Cook it in the Comet's Kitchen.";
+                case Recipe: return "Cecil's family recipe. Cook it in the Comet's Kitchen.";
                 case Bucket: return "Cecil's bucket, worked free of the brambles. For drawing water at the well.";
                 case Mapleweed: return "Soft leaves that are good on a cut. Half of Cecil's salve.";
                 case SnarpRoot: return "Knobbly, and smells like a wet cellar. Half of Cecil's salve.";
                 case Salve: return "Mapleweed and Snarp Root, mashed together for Cecil's ankle.";
                 case SalveRecipe: return "It cures Plagued. A recipe for the Comet's Mystic.";
-                case Charm: return "Snarp Root and creek water in a knot of twine. In the caves, hold it to ease your Fear, once a trip.";
                 case Lantern: return "Treywind's lantern, still faintly lit.";
                 case TreyNote: return "Treywind's note for Cecil. Bring it to him.";
                 case "Char Bean": return "Fresh from Cecil's garden.";
                 case "Jeewa": return "Fresh from Cecil's garden.";
                 case "Torn red cloak": return "Left behind by the red cloaks at the Legion's seal.";
                 case "Black glass token": return "A token of black glass, carried by the red cloaks.";
+                case "Stone": return "Flat stones from the creek bed. For building on the Comet.";
+                case "Wood": return "Dry branches from the creek bed. For building on the Comet.";
             }
             return null;
         }
         /// <summary>The caves' Fear and light last one trip (TRIP_ONLY).</summary>
-        static readonly string[] TripOnly = { "fear", "fs", "moss", "lit", "rested", "charmUsed", "brave" };
+        static readonly string[] TripOnly = { "fear", "fs", "moss", "lit", "rested", "brave", "evening" };
         static readonly string[] BaseHearth = { "met", "cleared", "gifts", "hearth", "thread" };
 
         /// <param name="style">Your Keeper's Style (Serious, Silly, Shy or Smug).</param>
@@ -214,7 +215,7 @@ namespace LightKeeper.Core.Farluck
             if (flags != null) foreach (var kv in flags) Flags.Add(kv.Key, kv.Value);
             if (Flags.Contains("ankle")) Flags.Add("indoors");   // older saves: past the ankle talk, Cecil's in his kitchen
             foreach (var k in TripOnly) Flags.Remove(k);
-            if (kept != null) foreach (var kv in kept) if (Kept.Contains(kv.Key) && kv.Value > 0) AddPack(kv.Key, kv.Value);
+            if (kept != null) foreach (var kv in kept) if (Kept.Contains(kv.Key) && kv.Value > 0) AddPack(kv.Key, kv.Value);   // an old save's Cecil's Charm is gone (N8, Dec 3)
         }
 
         public int PackCount(string k) { foreach (var kv in Pack) if (kv.Key == k) return kv.Value; return 0; }
@@ -244,10 +245,25 @@ namespace LightKeeper.Core.Farluck
         /// <summary>load(id, keep): a new scene (keep leaves your Keeper where they stand), then the scene's enter().</summary>
         void Load(string id, bool keep = false)
         {
-            Scene = Data.Scene(id); if (!keep) { HeroX = Scene.Start[0]; HeroY = Scene.Start[1]; }
-            FacingRight = true;
+            string prev = Scene?.Id;
+            Scene = Data.Scene(id); FacingRight = true;
+            if (!keep) { var at = ArriveAt(prev); HeroX = at[0]; HeroY = at[1]; FacingRight = HeroX <= 480; }
             if (id == "yard") YardEnter(); else if (id == "creek") CreekEnter(); else if (id == "cavemouth") CaveMouthEnter();
         }
+
+        /// <summary>arriveAt(prev): walking in from another place, you stand by the way back there, facing in (N8, Dec 3);
+        /// otherwise at the scene's start.</summary>
+        float[] ArriveAt(string prev)
+        {
+            var back = prev == null || prev == Scene.Id ? null : Visible.FirstOrDefault(h => h.Exit == prev || (h.Id == "creekbed" && prev == "creek"));
+            if (back == null) return Scene.Start;
+            var b = Scene.Bounds;
+            return new[] { Math.Min(Math.Max(back.Stand[0], b[0] + 30), b[2] - 30), Math.Min(Math.Max(back.Stand[1], b[1]), b[3]) };
+        }
+
+        /// <summary>The time of day (night()): dusk from the end of Cecil's story until the finale, and for the rest of that trip;
+        /// later trips are day. Every outdoor painting follows it, so the sky never jumps between screens (N8, Dec 3).</summary>
+        public bool Night => Flags.Contains("dusk") && (!Flags.Contains("done") || Flags.Contains("evening"));
 
         /// <summary>The spots you can click right now (the red thread goes once you take it; the kitchen door comes with Cecil's ankle).</summary>
         public IEnumerable<HotInfo> Visible => Scene.Hot.Where(h => (h.HideIf == null || !Flags.Contains(h.HideIf) || (h.Unless != null && Flags.Contains(h.Unless))) && h.Needs.All(Flags.Contains));
@@ -440,6 +456,7 @@ namespace LightKeeper.Core.Farluck
                     if (v == "Look")
                     {
                         if (Flags.Contains("rotfang")) { Say("The sour smell is gone. The spring water is clear and cold again."); return true; }
+                        if (Flags.Contains("wellWon") && !Flags.Contains("hauled")) { Say("Water, low and dark. Fill your buckets here before you go back to Cecil."); return true; }
                         Say("Water! Low and dark, but there. It smells a little sour."); Note("The spring well still has water, but it smells sour.");
                     }
                     else if (v == "Use")
@@ -447,7 +464,7 @@ namespace LightKeeper.Core.Farluck
                         if (!Has(Bucket)) { Say("You'll need a bucket to draw water. Cecil's are around here somewhere."); return true; }
                         if (!Flags.Contains("wellWon")) { StartBattle("well"); return true; }
                         if (Flags.Contains("hauled")) { Say("You've got all the water you can carry. Take it home to Cecil."); return true; }
-                        Flags.Add("hauled"); Say("You swing the bucket down on its rope and haul it up, full and heavy.");
+                        Flags.Add("hauled"); Say("You swing the buckets down on their rope and haul them up, full and heavy. Now carry them home to Cecil.");
                     }
                     else return false;
                     return true;
@@ -472,7 +489,7 @@ namespace LightKeeper.Core.Farluck
                     {
                         if (Flags.Contains("souped")) { Say("The soup's simmering nicely. No need to fuss it."); return true; }
                         if (!Flags.Contains("water")) { Say("You need water for soup. The spring well past the orchard has some."); return true; }
-                        Ask("Cecil", "\"Char beans in, water in, and stir slow. My grandmother always said soup knows when you're in a hurry.\"", new List<Choice> { C("\"Stir slow.\"", "", CookSoup) });
+                        Ask("Cecil", "\"Char beans in, water in, and stir slow. Soup knows when you're in a hurry.\"", new List<Choice> { C("\"Stir slow.\"", "", CookSoup) });
                     }
                     else return false;
                     return true;
@@ -489,7 +506,7 @@ namespace LightKeeper.Core.Farluck
                     return true;
                 case "kitchen/shelf":
                     if (v != "Look") return false;
-                    Say("Jars of dried beans and herbs, each labeled in careful old handwriting.");
+                    Say("Jars of dried beans and herbs, each labeled in careful old handwriting. Family recipes, by the look of them.");
                     return true;
                 case "kitchen/kcecil":
                     if (v == "Take") Say("Best not."); else KitchenCecil();
@@ -505,8 +522,18 @@ namespace LightKeeper.Core.Farluck
 
                 // the creek bed
                 case "creek/log":
-                    if (v != "Look") return false;
-                    Say("A fallen log across the creek bed. Good cover, if it comes to that.");
+                    if (v == "Look") Say(Flags.Contains("creekWood") ? "A fallen log across the creek bed. You've taken all the dry branches you can carry." : "A fallen log across the creek bed, its dry branches still sound. Good wood for the Comet.");
+                    else if (v == "Take")
+                    {
+                        if (Flags.Contains("creekWood")) { Say("You've taken all the dry branches you can carry."); return true; }
+                        Flags.Add("creekWood"); AddPack("Wood", 2); Say("You snap the dry branches off the log and bundle them up. <b>2 Wood</b> to take home to the Comet.");
+                    }
+                    else return false;
+                    return true;
+                case "creek/stones":
+                    if (v == "Look") Say("Flat stones, worn smooth by the old creek. They'd be handy back at the Comet.");
+                    else if (v == "Take") { Flags.Add("creekStone"); AddPack("Stone", 2); Say("You pick out the best flat stones. <b>2 Stone</b> to take home to the Comet."); }
+                    else return false;
                     return true;
                 case "creek/nest":
                     if (v != "Look") return false;
@@ -534,6 +561,7 @@ namespace LightKeeper.Core.Farluck
         /// <summary>SCENES.yard.enter: carry the water home (a Speed check), and Cecil's look at the dry creek after Rotfang.</summary>
         void YardEnter()
         {
+            if (Flags.Contains("wellWon") && !Flags.Contains("hauled")) { Say("Your buckets swing empty. \"Fill them at the spring well first, friend!\" Cecil calls from the kitchen."); return; }
             if (Flags.Contains("hauled") && !Flags.Contains("carried"))
             {
                 Flags.Add("carried"); var c = Check("S", 10); Flags.Add("water", c.pass ? 2 : 1);
@@ -596,7 +624,8 @@ namespace LightKeeper.Core.Farluck
                     return;
                 case "well":
                     Flags.Add("wellWon"); Load("spring"); HeroX = 470; HeroY = 470;
-                    Say("The gremlins scatter into the brambles. One of them drops a soggy Jeewa pit. Charming.");
+                    Note("Fill the buckets at the spring well, then carry them home to Cecil.");
+                    Say("The gremlins scatter into the brambles. The well is yours. <b>Use the well to fill your buckets</b> before you head back to Cecil.");
                     return;
                 case "garden":
                 {
@@ -619,7 +648,7 @@ namespace LightKeeper.Core.Farluck
         void GiveGifts()
         {
             Flags.Add("gifts");
-            Ask("Cecil", "\"Well I'll be! Not a scratch on the shed, either. Here: the last of my seeds, some soup for the road, and how to make it. My grandmother's recipe, so don't go changing it.\"",
+            Ask("Cecil", "\"Well I'll be! Not a scratch on the shed, either. Here: the last of my seeds, some soup for the road, and how to make it. A family recipe, so don't go changing it.\"",
                 new List<Choice> { C("\"Thank you, Cecil.\"") }, () =>
                 {
                     Flags.Add("hearth"); Note("Cecil let you mark his hearth: a way home to the Comet, and a place to land next time.");
@@ -666,10 +695,10 @@ namespace LightKeeper.Core.Farluck
 
         void KitchenCecil()
         {
-            if (!Flags.Contains("souped")) { Say(Flags.Contains("water") ? "\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"" : "\"The spring well's past the orchard, by the old oak,\" Cecil says, foot up on a stool. \"Buckets first, then water.\""); return; }
+            if (!Flags.Contains("souped")) { Say(Flags.Contains("water") ? "\"Water on the stove first,\" Cecil says. \"Then we'll see about this ankle.\"" : Flags.Contains("wellWon") ? "\"Those buckets are empty, friend,\" Cecil says. \"Fill them at the spring well, then bring them here to the stove.\"" : "\"The spring well's past the orchard, by the old oak,\" Cecil says, foot up on a stool. \"Buckets first, then water.\""); return; }
             if (!Flags.Contains("salved"))
             {
-                if (!Has(Salve)) { Say("\"Could you make my grandmother's salve? Mapleweed from the orchard and a Snarp Root from the yard's soft corner, mashed on the table.\""); return; }
+                if (!Has(Salve)) { Say("\"Could you make the family salve? Mapleweed from the orchard and a Snarp Root from the yard's soft corner, mashed on the table.\""); return; }
                 Ask("Cecil", "\"Rub it on my ankle? Thank you, friend.\"", new List<Choice> { C("(Rub the salve on gently.)", "", () =>
                 {
                     TakePack(Salve); Flags.Add("salved"); AddPack(SalveRecipe, 1);
@@ -704,13 +733,8 @@ namespace LightKeeper.Core.Farluck
                         () =>
                         {
                             Note("Cecil's friend Treywind went up to the creek caves, looking for a medallion, and never came back.");
-                            Ask("Cecil", "\"This is my grandmother's charm: Snarp Root and creek water in a knot of twine. Gremlins don't care for it. She said Fear can't stand a thing made with care.\"", new List<Choice> { C("\"Thank you, Cecil.\"") },
-                                () =>
-                                {
-                                    Flags.Add("story"); Flags.Add("dusk"); AddPack(Charm, 1);
-                                    Toast("Cecil's Charm", "In a fight, it cures Plagued, and gremlins near you lose their nerve (-1 to hit for 1 round).");
-                                    Load("kitchen", true); Say("<em>Dusk.</em> Squeaks in the garden! Little shadows dart between the bean rows.");
-                                });
+                            Flags.Add("story"); Flags.Add("dusk");   // no charm (N8, Dec 3): the story ends, and dusk falls
+                            Load("kitchen", true); Say("<em>Dusk.</em> Squeaks in the garden! Little shadows dart between the bean rows.");
                         });
                 });
         }
@@ -725,7 +749,7 @@ namespace LightKeeper.Core.Farluck
                 C("\"Caves, hammering, a missing friend. Finally, a challenge.\"", "Smug") },
                 () =>
                 {
-                    Flags.Add("done"); AddPack(JeewaSeeds, 2);
+                    Flags.Add("done"); Flags.Add("evening"); AddPack(JeewaSeeds, 2);
                     Note("The creek is still dry. Something upstream still holds the water back, and Rotfang fled that way.");
                     Toast("Quest done: Farluck Farm", "The spring runs clean, the garden is saved, and Rotfang is inspired.");
                     Say("Cecil points up the creek bed. \"Just follow the dry creek bed into the hills. That's the way Rotfang went, too. Mind yourself up there.\"");
@@ -909,9 +933,8 @@ namespace LightKeeper.Core.Farluck
                     else if (v == "Use")
                     {
                         if (Flags.Contains("sigilOut")) { Say("It's gone. Good."); return true; }
-                        if (!Has(Charm)) { Say("Your hand won't go near it."); return true; }
                         Flags.Add("sigilOut"); Flags.Remove("sigilCurse"); Load("cave-sigil", true);
-                        Say("You press Cecil's Charm against the sigil. The red fades to grey, then to nothing. Fear can't stand a thing made with care."); Note("Cecil's Charm rubs out a Fear sigil.");
+                        Say("You scrub at the sigil with a fistful of grit until your hands stop shaking. The red fades to grey, then to nothing."); Note("A Fear sigil can be scrubbed off the stone.");
                     }
                     else return false;
                     return true;
@@ -950,17 +973,6 @@ namespace LightKeeper.Core.Farluck
                     return true;
             }
             return false;
-        }
-
-        /// <summary>The Charm's slot: hold it tight in the caves for -2 Fear, once a trip.</summary>
-        public void UseCharm()
-        {
-            Toasts.Clear();
-            if (Busy || Box != null) return;
-            if (CaveId == null) { Say("You turn Cecil's Charm over in your hand. It smells like Snarp Root and creek water."); return; }
-            if (!Has(Charm)) { Say("You don't have Cecil's Charm."); return; }
-            if (Flags.Contains("charmUsed")) { Say("You hold the Charm tight. It already helped once this trip."); return; }
-            Flags.Add("charmUsed"); AddFear(-2); Say($"You hold Cecil's Charm tight. Something made with care. Your Fear eases. (Fear {Fear})");
         }
 
         /// <summary>After the red cloaks: a word with the one that's left, the way cleared, then home.</summary>
@@ -1029,9 +1041,9 @@ namespace LightKeeper.Core.Farluck
                     new List<Choice> { C("Break the shard.", "", () => { TakePack(Shard); FinishHome(how); }), C("Keep it for now.") });
         }
 
-        /// <summary>Things that come home in your Pack (not Cecil's gifts, which come home on their own, nor the shard, the threads, the charm, or the farm's story things).</summary>
+        /// <summary>Things that come home in your Pack (not Cecil's gifts, which come home on their own, nor the shard, the threads, or the farm's story things).</summary>
         List<KeyValuePair<string, int>> PackOut() => Pack.Where(kv => kv.Key != Gorgrain && kv.Key != Charbean && !kv.Key.StartsWith("Recipe") && kv.Key != Soup && kv.Key != Thread && kv.Key != Shard
-            && kv.Key != Charm && kv.Key != JeewaSeeds && !Kept.Contains(kv.Key)).ToList();
+            && kv.Key != JeewaSeeds && !Kept.Contains(kv.Key)).ToList();
         /// <summary>tripFlags(): the flags, and the farm's story things in the Pack (in KEPT's order).</summary>
         List<KeyValuePair<string, int>> KeptOut() => Kept.Where(Has).Select(k => new KeyValuePair<string, int>(k, PackCount(k))).ToList();
 
@@ -1049,7 +1061,7 @@ namespace LightKeeper.Core.Farluck
             return new FarluckResult
             {
                 Type = type, Via = how, Pack = PackOut(), Gorgrain = PackCount(Gorgrain), Charbean = PackCount(Charbean), Jeewa = PackCount(JeewaSeeds), Soups = PackCount(Soup), Recipe = Has(Recipe),
-                Recipes = recipes, Charm = Has(Charm), Flags = flags, Kept = KeptOut(), Level = Math.Max(1, Flags["level"]),
+                Recipes = recipes, Flags = flags, Kept = KeptOut(), Level = Math.Max(1, Flags["level"]),
                 ReturnShards = PackCount(Shard), Anchors = Flags.Contains("hearth") ? new List<string> { "farluck-hearth" } : new List<string>(), Clues = Journal.ToList(),
             };
         }

@@ -16,7 +16,7 @@ namespace LightKeeper.Game.Story
         public string type, via;
         public List<Count> pack = new List<Count>(), flags = new List<Count>(), kept = new List<Count>();
         public int gorgrain, charbean, jeewa, soups, returnShards, level = 1;
-        public bool recipe, charm;
+        public bool recipe;
         public List<string> recipes = new List<string>(), anchors = new List<string>(), clues = new List<string>();
 
         static List<Count> C(IEnumerable<KeyValuePair<string, int>> l) => l.Select(kv => new Count { k = kv.Key, n = kv.Value }).ToList();
@@ -25,13 +25,13 @@ namespace LightKeeper.Game.Story
         public static FarluckTripSave From(LightKeeper.Core.Farluck.FarluckResult r) => new FarluckTripSave
         {
             type = r.Type, via = r.Via, pack = C(r.Pack), flags = C(r.Flags), kept = C(r.Kept), gorgrain = r.Gorgrain, charbean = r.Charbean, jeewa = r.Jeewa, soups = r.Soups,
-            returnShards = r.ReturnShards, level = r.Level, recipe = r.Recipe, charm = r.Charm, recipes = r.Recipes.ToList(), anchors = r.Anchors.ToList(), clues = r.Clues.ToList(),
+            returnShards = r.ReturnShards, level = r.Level, recipe = r.Recipe, recipes = r.Recipes.ToList(), anchors = r.Anchors.ToList(), clues = r.Clues.ToList(),
         };
 
         public LightKeeper.Core.Farluck.FarluckResult ToResult() => new LightKeeper.Core.Farluck.FarluckResult
         {
             Type = type, Via = via, Pack = K(pack), Flags = K(flags), Kept = K(kept), Gorgrain = gorgrain, Charbean = charbean, Jeewa = jeewa, Soups = soups,
-            ReturnShards = returnShards, Level = level, Recipe = recipe, Charm = charm, Recipes = recipes?.ToList() ?? new List<string>(),
+            ReturnShards = returnShards, Level = level, Recipe = recipe, Recipes = recipes?.ToList() ?? new List<string>(),
             Anchors = anchors?.ToList() ?? new List<string>(), Clues = clues?.ToList() ?? new List<string>(),
         };
     }

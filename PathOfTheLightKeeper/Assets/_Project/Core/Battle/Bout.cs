@@ -154,6 +154,19 @@ namespace LightKeeper.Core.Battle
         public Unit Occupied(Hex h, Unit except = null) => Units.FirstOrDefault(u => u.Alive && u != except && u.Pos == h);
         public List<Unit> EnemiesOf(Unit u) => Units.Where(x => x.Alive && x.Team != u.Team).ToList();
         public List<Unit> AlliesOf(Unit u) => Units.Where(x => x.Alive && x.Team == u.Team).ToList();
+
+        // Fear (N8, Dec 3): every Keeper has a Fear meter, 0 to 10, like the caves'. At 3, 6 and 9 it is -1, -2 and -3 to their
+        // rolls, and at 6 or more foes are +1 to hit them. It rises when a foe rolls a natural 20 on them, when an ally is
+        // inspired, and when two or more foes crowd them at the start of a round; it eases when a foe is inspired.
+        public static bool Fears(Unit u) => !u.Monster;
+        public static int FearPen(Unit u) => u.Fear >= 9 ? 3 : u.Fear >= 6 ? 2 : u.Fear >= 3 ? 1 : 0;
+        /// <summary>addFear(u, d): the note to log ("Tamsin's Fear rises to 3"), or null when nothing changed.</summary>
+        public string AddFear(Unit u, int d)
+        {
+            if (u == null || !Fears(u) || (d > 0 && !u.Alive)) return null;
+            int was = u.Fear; u.Fear = Math.Max(0, Math.Min(10, was + d));
+            return u.Fear == was ? null : $"{u.Name}'s Fear {(u.Fear > was ? "rises" : "eases")} to {u.Fear}";
+        }
         static string Rds(int n) => n == 1 ? "1 round" : n + " rounds";
         static string Signed(int n) => (n > 0 ? "+" : "") + n;
         static readonly Dictionary<Stat, string> StatName = new Dictionary<Stat, string>
@@ -264,6 +277,7 @@ namespace LightKeeper.Core.Battle
             if (Flanked(tgt, att)) Add(2, "flanking");
             if (tgt.Fx.Mark.HasValue && tgt.Team != att.Team) Add(2, "Marked");
             if (o.AllyBonus != 0 && AlliesOf(att).Any(a => a != att && Dist(a, tgt) == 1)) Add(o.AllyBonus, "ally close");
+            Add(-FearPen(att), "Fear"); if (tgt.Team != att.Team && FearPen(tgt) >= 2) Add(1, "afraid");
             if (MoreHitMods != null) foreach (var (n, label) in MoreHitMods(att, tgt)) Add(n, label);
             m.Def = tgt.Def;
             void DAdd(int n, string label) { if (n != 0) { m.Def += n; m.DefParts.Add(Signed(n) + " " + label); } }
@@ -291,7 +305,11 @@ namespace LightKeeper.Core.Battle
             if (BeforeHurt != null && BeforeHurt(t, n, src, notes)) return notes;
             if (src != null && src.Team != t.Team) t.LastHitBy = src;
             t.Life = Math.Max(0, t.Life - n);
-            if (t.Life == 0) { t.Alive = false; t.Out = "ko"; notes.Add($"{t.Name} is inspired and gives up"); }
+            if (t.Life == 0)
+            {
+                t.Alive = false; t.Out = "ko"; notes.Add($"{t.Name} is inspired and gives up");
+                if (was) foreach (var u in Units) if (u.Alive) { var f = AddFear(u, u.Team == t.Team ? 1 : -1); if (f != null) notes.Add(f); }   // an ally down shakes you; a foe down steadies you
+            }
             if (src != null && src.Alive && t.Fx.Thorns > 0)
             {
                 int d = DiceMath.Sum(Dice, new[] { new DiceSpec(t.Fx.ThornsN > 0 ? t.Fx.ThornsN : 1, 6) });
@@ -352,6 +370,7 @@ namespace LightKeeper.Core.Battle
                 string gnote = "";
                 if (tgt.Fx.Guard && dmg > 1) { dmg -= 1; tgt.Fx.Guard = false; gnote = " (Defend took 1 off)"; }
                 var notes = Hurt(tgt, dmg, att);
+                if (r == 20) { var f = AddFear(tgt, 1); if (f != null) notes.Add(f); }   // a natural 20 shakes whoever it lands on
                 res.Lines.Add(line + $" · {(crit ? (r == 20 ? "NATURAL 20, max damage! " : "CRIT! ") : "Hit, ")}{dmg} damage{gnote}{(notes.Count > 0 ? " · " + string.Join(" · ", notes) : "")}");
                 if (crit && !att.Boss) res.Lines.Add(Enhancement(att));
             }
@@ -712,21 +731,31 @@ namespace LightKeeper.Core.Battle
             AfterTurnTick?.Invoke(u);
         }
 
-        /// <summary>Starts a round: d20 + Speed for each living unit (minus Slow, "acts last" pushed back 40, tiny random tiebreak).</summary>
+        /// <summary>Starts a round: d20 + Speed for each living unit (minus Slow, "acts last" pushed back 40, tiny random tiebreak).
+        /// A natural 1 on the Speed roll brings a Calamity and a natural 20 an Enhancement (N8, Dec 3); then two or more foes
+        /// crowding a Keeper raise its Fear.</summary>
         public void NextRound()
         {
             Round++;
-            var rolls = new List<(Unit u, double s)>();
+            var rolls = new List<(Unit u, int d, double s)>();
             foreach (var u in Units.Where(x => x.Alive))
             {   // the same rolls in the same order as before: the d20, then the tiny tiebreak
                 int r = Dice.Roll(20);
-                rolls.Add((u, r + Stat(u, Battle.Stat.S) - (u.Fx.Slow?.Value ?? 0) - (u.Fx.Last ? 40 : 0) + Dice.Next()));
+                rolls.Add((u, r, r + Stat(u, Battle.Stat.S) - (u.Fx.Slow?.Value ?? 0) - (u.Fx.Last ? 40 : 0) + Dice.Next()));
                 Rolled?.Invoke(new RollShown { Attacker = u, Target = u, Faces = new List<(int, int)> { (20, r) }, Speed = true, Label = $"speed {Signed(Stat(u, Battle.Stat.S) - (u.Fx.Slow?.Value ?? 0))}" });
             }
             Order = rolls.OrderByDescending(x => x.s).Select(x => x.u).ToList();
             foreach (var u in Order) { u.Fx.Last = false; u.Fx.Slow = Tick(u.Fx.Slow); }
-            Log.Add(new LogEntry { Text = $"Round {Round}: {string.Join(", ", Order.Select(u => u.Name))}." });
             Turn = -1;
+            Log.Add(new LogEntry { Text = $"Round {Round}: {string.Join(", ", Order.Select(u => u.Name))}." });
+            foreach (var (u, d, _) in rolls)
+                if ((d == 1 || d == 20) && !u.Boss)
+                {
+                    Log.Add(new LogEntry { Text = $"{u.Name} rolls a natural {d} for Speed." });
+                    Log.Add(new LogEntry { Text = d == 20 ? Enhancement(u) : Calamity(u) });
+                }
+            foreach (var u in Units)
+                if (u.Alive && EnemiesOf(u).Count(e => Dist(e, u) == 1) >= 2) { var f = AddFear(u, 1); if (f != null) Log.Add(new LogEntry { Text = $"Crowded by foes: {f}." }); }
         }
 
         /// <summary>

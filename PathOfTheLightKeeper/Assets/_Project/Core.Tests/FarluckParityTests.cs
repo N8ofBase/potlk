@@ -77,7 +77,7 @@ namespace LightKeeper.Core.Tests
             string flags = Flags(fl.Where(kv => kv.Key != "kept").ToDictionary(kv => kv.Key, kv => kv.Value)) + " kept " + kept;
             if (type == "close") return $"close via {p["via"]} pack {pack} shards {I(p["returnShards"])} flags {flags}";
             var g = D(p["gifts"]); var seeds = D(g["seeds"]);
-            return $"done via {p["via"]} pack {pack} shards {I(p["returnShards"])} seeds {I(seeds["gorgrain"])}/{I(seeds["charbean"])}/{I(seeds["jeewa"])} soups {L(g["dishes"]).Count} recipes {string.Join(",", L(g["recipes"]).Cast<string>())} charm {(bool)g["charm"]} " +
+            return $"done via {p["via"]} pack {pack} shards {I(p["returnShards"])} seeds {I(seeds["gorgrain"])}/{I(seeds["charbean"])}/{I(seeds["jeewa"])} soups {L(g["dishes"]).Count} recipes {string.Join(",", L(g["recipes"]).Cast<string>())} " +
                 $"level {I(p["level"])} flags {flags} anchors {string.Join(",", L(p["anchors"]).Cast<string>())} clues {string.Join(" | ", L(p["clues"]).Cast<string>())}";
         }
         static string Posted(FarluckResult r)
@@ -87,7 +87,7 @@ namespace LightKeeper.Core.Tests
             if (r.Type == "ko") return $"ko pack {pack}";
             string flags = Flags(r.Flags) + " kept " + string.Join(",", r.Kept.Select(kv => kv.Key + "=" + kv.Value));
             if (r.Type == "close") return $"close via {r.Via} pack {pack} shards {r.ReturnShards} flags {flags}";
-            return $"done via {r.Via} pack {pack} shards {r.ReturnShards} seeds {r.Gorgrain}/{r.Charbean}/{r.Jeewa} soups {r.Soups} recipes {string.Join(",", r.Recipes)} charm {r.Charm} " +
+            return $"done via {r.Via} pack {pack} shards {r.ReturnShards} seeds {r.Gorgrain}/{r.Charbean}/{r.Jeewa} soups {r.Soups} recipes {string.Join(",", r.Recipes)} " +
                 $"level {r.Level} flags {flags} anchors {string.Join(",", r.Anchors)} clues {string.Join(" | ", r.Clues)}";
         }
 
@@ -118,7 +118,6 @@ namespace LightKeeper.Core.Tests
                     string before = f.Said;
                     if (s.ContainsKey("pick")) f.Answer(I(s["pick"]));
                     else if (s.ContainsKey("battle")) f.BattleClosed((bool)s["battle"], s.TryGetValue("plots", out var po) ? L(po).Select(I).ToArray() : null, s.TryGetValue("fear", out var fo2) ? I(fo2) : (int?)null);
-                    else if (s.ContainsKey("charm")) f.UseCharm();
                     else if (s.ContainsKey("shard")) f.UseShard();
                     else { f.Act((string)s["verb"], (string)s["hot"]); where += $" ({s["verb"]} {s["hot"]})"; }
                     string said = f.Said == before ? null : f.Said;

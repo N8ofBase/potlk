@@ -161,9 +161,11 @@ namespace LightKeeper.Game.Castle
         public DigDown Down { get; private set; }
         string digNote;
 
+        string DigAgainText => Rules.DigsLeft > 0 ? $"Dig again ({Rules.DigsLeft} left today)" : "Dig again";
+
         public void StartDig()
         {
-            if (Rules.DugToday) { Box.ShowToast("Shnee: \"" + Rules.NotToday("dug") + "\""); return; }   // one dig a day (N8, Nov 25)
+            if (Rules.DugToday) { Box.ShowToast("Shnee: \"" + Rules.NotToday("dug") + "\""); return; }   // three digs a day (N8, Dec 3)
             Rules.MarkDug(); Keep();
             digNote = null;
             if (S.Level("scrap") >= 2) { Dig = null; Down = new DigDown(Rules, Dice, Save.warm.Contains("shnee")); ShowDigDown(); }
@@ -235,7 +237,7 @@ namespace LightKeeper.Game.Castle
                     }
                     else { cell.label.text = mark; cell.label.color = mark == "!!!" ? Ui.Hex("#ff8a5a") : mark == "?" ? Comet : Ui.Hex("#c9b38a"); }
                 }
-            if (d.Over) ResultLine(new GameResult { Text = d.Message }, StartDig, "Dig again", beside, besideW);
+            if (d.Over) ResultLine(new GameResult { Text = d.Message }, StartDig, DigAgainText, beside, besideW);
             else
             {
                 if (!string.IsNullOrEmpty(digNote)) Words(beside, digNote, 16, Ink);
@@ -267,7 +269,7 @@ namespace LightKeeper.Game.Castle
                         Ui.Pin(star.rectTransform, new Vector2(.5f, .5f), Vector2.zero, new Vector2(size * .9f, size * .9f));
                     }
                 }
-            if (Dig.Over) ResultLine(Dig.Result, StartDig, "Dig again", beside, besideW);
+            if (Dig.Over) ResultLine(Dig.Result, StartDig, DigAgainText, beside, besideW);
             else
             {
                 if (!string.IsNullOrEmpty(digNote)) Words(beside, digNote, 16, Ink);

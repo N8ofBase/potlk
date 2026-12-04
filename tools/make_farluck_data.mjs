@@ -48,7 +48,6 @@ async function step(F, act) {
   const before = F.document.getElementById('narr').innerHTML;
   if (act.pick != null) F.document.querySelectorAll('#choices button')[act.pick].click();
   else if (act.battle != null) F.dispatchEvent(new F.MessageEvent('message', { data: { type: 'cq-battle-close', won: act.battle, ...(act.plots ? { plots: act.plots } : {}), ...(act.fear != null ? { fear: act.fear } : {}) } }));
-  else if (act.charm) F.eval('useCharm()');
   else if (act.shard) F.eval('goHome("shard")');
   else { F.eval('verb = ' + JSON.stringify(act.verb) + '; setItem(null); act(scene.hot.find(h => h.id === ' + JSON.stringify(act.hot) + '))'); }
   await sleep(5);
@@ -66,7 +65,6 @@ async function walk(seed, cfg, len = 45) {
     let act;
     if (b) act = { pick: Math.floor(pr() * b.opts.length) };
     else if (st.busy) { act = { battle: pr() < .8 }; const kind = F.eval('fightKind'); if (act.battle && kind === 'garden') act.plots = [0, 1, 2, 3].map(() => Math.floor(pr() * 4)); if (act.battle && (kind === 'nest' || kind === 'cloaks')) act.fear = Math.floor(pr() * 10); }
-    else if (st.scene.startsWith('cave-') && st.pack["Cecil's Charm"] && pr() < .05) act = { charm: true };
     else if (st.pack['Return Shard'] && pr() < .04) act = { shard: true };
     else {
       let r = pr(), verb = 'Walk'; for (const [v, w] of verbs) { if (r < w) { verb = v; break; } r -= w; }
@@ -136,15 +134,17 @@ try {
       fs.writeFileSync(path.join(artDir, name + '.png'), Buffer.from(r.data, 'base64')); console.log('baked ' + name);
     };
     const scenes = [['farluck-clearing', 'clearing', {}], ['farluck-clearing-taken', 'clearing', { thread: 1 }], ['farluck-lane', 'lane', {}], ['farluck-yard', 'yard', {}], ['farluck-yard-cleared', 'yard', { met: 1, cleared: 1 }], ['farluck-yard-cleared-in', 'yard', { met: 1, cleared: 1, ankle: 1, indoors: 1 }]];   // -in: Cecil is indoors (after his ankle talk, before dusk)
+    // -night: the same places at dusk (N8, Dec 3: one time of day for every outdoor screen; Cecil is out in the yard at dusk)
+    for (const [name, id, fl] of scenes.filter(s => !/yard$|-in$/.test(s[0]))) scenes.push([name + '-night', id, { ...fl, ...(id === 'yard' ? { dusk: 1 } : {}), night: 1 }]);
     // steps 4 to 11: every mix of the flags a scene's drawing changes with, named farluck-<scene>-<flag>-<flag>
     // (FarluckView.PaintFlags lists the same flags in the same order)
-    const PAINT = { orchard: ['bucketA', 'maple'], spring: ['bucketB', 'rotfang'], kitchen: ['souped', 'dusk'], garden: ['garden'], creek: ['thread2', 'rotfang'], cavemouth: [],
+    const PAINT = { orchard: ['bucketA', 'maple', 'night'], spring: ['bucketB', 'rotfang', 'night'], kitchen: ['souped', 'dusk', 'night'], garden: ['garden', 'night'], creek: ['thread2', 'rotfang', 'night'], cavemouth: ['night'],
       'cave-gap': [], 'cave-fork': [], 'cave-drip': [], 'cave-nest': ['nestWon'], 'cave-twinA': [], 'cave-twinB': [], 'cave-rockfall': ['rockMoved'], 'cave-ledge': [], 'cave-ash': [],
       'cave-grotto': [], 'cave-squeeze': [], 'cave-sigil': ['sigilOut'], 'cave-hollow': ['trey'], 'cave-seal': ['cloaksWon'] };
     for (const [id, fl] of Object.entries(PAINT))
       for (let m = 0; m < 1 << fl.length; m++) { const on = fl.filter((_, i) => m >> i & 1); scenes.push(['farluck-' + id + on.map(f => '-' + f).join(''), id, { ...Object.fromEntries(on.map(f => [f, 1])), ...(id.startsWith('cave-') ? { lantern: 1 } : {}) }]); }
     for (const [name, id, flags] of scenes) {
-      const svg = await evaluate(`sceneArt(${JSON.stringify(id)}, ${JSON.stringify(flags)})`);
+      const svg = await evaluate(`sceneArt(${JSON.stringify(id)}, ${JSON.stringify({ night: 0, ...flags })})`);   // night is set for every bake, so it never falls back to the story flags
       await shot(name, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="1920" height="1080" style="display:block">${svg}</svg>`, 1920, 1080, false);
     }
     const b = await evaluate('bits()');
@@ -189,7 +189,7 @@ try {
   for (let w = 0; w < CAVE_WALKS; w++) {
     const id = chambers[w % chambers.length], k = Math.floor(w / chambers.length);
     const cave = { ...(k % 4 === 1 ? { lantern: 1, trey: 1 } : {}), ...(k % 3 === 0 ? { rockMoved: 1, ashOk: 1 } : {}), ...(k % 5 === 2 ? { sigilOut: 1, squeezeOk: 1 } : {}), ...(k % 6 === 4 ? { nestWon: 1, vineSeen: 1 } : {}) };
-    const kept = { ...(k % 3 !== 2 ? { "Cecil's Charm": 1 } : {}), ...(cave.lantern ? { "Trey's lantern": 1, "Trey's note": 1 } : {}) };
+    const kept = { ...(cave.lantern ? { "Trey's lantern": 1, "Trey's note": 1 } : {}) };
     const cfg = { lf: lfs[w % 5], role: roles[(w >> 1) % 5], style: styles[(w >> 2) % 4], name: 'Tamsin', ...(FEATS[w % FEATS.length] ? { feature: FEATS[w % FEATS.length] } : {}), returnShards: w % 4 === 3 ? 0 : 1, start: 'cave-' + id, flags: { ...doneStage, ...cave, kept } };
     walks.push(await evaluate(`walk(${3001 + w}, ${JSON.stringify(cfg)}, 70)`));
   }

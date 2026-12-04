@@ -70,7 +70,7 @@ Pulled from prototypes/html/farluck-adventure.html. Scenes: clearing (old landin
 
 ### giveGifts()
 
-- [ask] "Well I'll be! Not a scratch on the shed, either. Here: the last of my seeds, some soup for the road, and how to make it. My grandmother's recipe, so don't go changing it."
+- [ask] "Well I'll be! Not a scratch on the shed, either. Here: the last of my seeds, some soup for the road, and how to make it. A family recipe, so don't go changing it."
 - [ask] "Thank you, Cecil."
 - [note] Cecil let you mark his hearth: a way home to the Comet, and a place to land next time.
 - [toast] Gifts from Cecil

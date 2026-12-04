@@ -96,7 +96,7 @@ namespace LightKeeper.EditorTools
             Shot(cam, battle, Path.Combine(dir, "battle-scroll-enhancement.png")); battle.Hud.HideScroll();
             battle.Hud.ShowCard(LightKeeper.Core.Battle.FarluckFight.Text["garden"].Title, SparringBattle.GardenCardText(4));
             Shot(cam, battle, Path.Combine(dir, "battle-garden-card.png")); battle.Hud.HideCard();
-            battle.Hud.ShowSpeaker(Resources.Load<Texture2D>("Farluck/face-cecil"), "Cecil", "\"Hang on, friend! My grandmother's salve. Catch!\"", "He throws a jar of Snarp Root Salve from the bank! You heal 15 Life.");
+            battle.Hud.ShowSpeaker(Resources.Load<Texture2D>("Farluck/face-cecil"), "Cecil", "\"Hang on, friend! The family salve. Catch!\"", "He throws a jar of Snarp Root Salve from the bank! You heal 15 Life.");
             Shot(cam, battle, Path.Combine(dir, "battle-cecil.png")); battle.Hud.HideSpeaker();
 
             // play on to the next round's Speed rolls, with the two sides close: no die should cover a Keeper or another die

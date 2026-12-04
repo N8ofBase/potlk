@@ -27,7 +27,7 @@ Step 8 becomes the story and the charm instead.
 | 5 | Gremlins jump you at the spring well (2 or 3) | the spring well (fight) | the first real fight with an item |
 | 6 | Carry the water home without spilling (a Speed check) | spring well → yard | choices with consequences |
 | 7 | Soup on Cecil's stove, and a salve for his leg | **Cecil's kitchen** | cooking and crafting, a taste of the Comet's Kitchen and Mystic |
-| 8 | Over soup: the old visitor, the sphere, and Grandmother's charm | Cecil's kitchen | listening; the Keepers' job is to clear the way |
+| 8 | Over soup: the old visitor and the sphere (no charm since Dec 3) | Cecil's kitchen | listening; the Keepers' job is to clear the way |
 | 9 | Dusk: gremlins raid the garden. Keep them off the plots for 4 rounds | **the garden** (fight) | protecting things, not only beating foes |
 | 10 | Rotfang, a big sick gremlin, nests in the dry creek bed and fouls the spring. Level 2 after | **the creek bed** (boss fight) | terrain, Feature actions, a boss |
 | 11 | The spring runs clean and the garden is saved, but the creek stays dry: something in the caves blocks it. Treywind went up there and never came back | yard | the next quest |
@@ -87,9 +87,9 @@ Step 8 becomes the story and the charm instead.
 
 ## Step 7: soup and salve (Cecil's kitchen)
 
-**New scene: Cecil's kitchen.** You reach it by using the farmhouse door once you have water. A stove, a table, his grandmother's shelf, and a window to the garden.
+**New scene: Cecil's kitchen.** You reach it by using the farmhouse door once you have water. A stove, a table, a shelf, and a window to the garden.
 - Use water on the stove:
-  - [ask] Cecil: "Char beans in, water in, and stir slow. My grandmother always said soup knows when you're in a hurry."
+  - [ask] Cecil: "Char beans in, water in, and stir slow. Soup knows when you're in a hurry."
   - "Stir slow." → a short version of the Comet's cooking game: 15 seconds, one pot.
   - **Result:** 2 or 3 bowls of Char Bean Soup, depending on the water. A bowl goes into your Item slots if there's room.
 - **Salve:** this needs Mapleweed (the orchard) and Snarp Root (dug from the yard's soft corner, which Cecil points out).
@@ -117,8 +117,8 @@ The lines are short on purpose. Cecil is a farmer, not a sage.
   - (Sit with him a while.) *(Shy)* ★
   - "If anyone can find Trey, it's me." *(Smug)*
 - [note] "Cecil's friend Treywind went up to the creek caves, looking for a medallion, and never came back."
-- **Grandmother's charm:**
-  - [ask] Cecil: "This is my grandmother's charm: Snarp Root and creek water in a knot of twine. Gremlins don't care for it. She said Fear can't stand a thing made with care."
+- **The charm (dropped, N8 Dec 3: no grandmother; the soup and salve are family recipes):**
+  - [ask] Cecil: "This is a family charm: Snarp Root and creek water in a knot of twine. Gremlins don't care for it. She said Fear can't stand a thing made with care."
   - Pack: Cecil's Charm.
   - [toast] "Cecil's Charm: in a fight, use it to cure Plagued, and gremlins near you lose their nerve (-1 to hit for 1 round)." **(check)** The old design said the charm lets you Cleanse gremlins instead of driving them off. The canon rule is that at 0 Life a being is inspired and gives up, so this draft makes the charm a cure and a nerve-steadier, not a new way to win.
 - [note] "Cecil keeps a glowing sphere for 'the bright one who is coming.' It isn't ours to take. Our job is to make the way safe."

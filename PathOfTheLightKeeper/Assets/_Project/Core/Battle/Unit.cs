@@ -57,6 +57,10 @@ namespace LightKeeper.Core.Battle
         public bool FreeMove, AbilityUsed, Spent;
         /// <summary>A boss (Rotfang): rolls no Calamities or Enhancements (N8, Nov 24).</summary>
         public bool Boss;
+        /// <summary>Gremlins, Rotfang and the red cloaks: they feel no Fear (fears() in the prototypes).</summary>
+        public bool Monster;
+        /// <summary>The Fear meter, 0 to 10 (N8, Dec 3): see <see cref="Bout.AddFear"/>.</summary>
+        public int Fear;
         public Unit LastHitBy;
 
         public override string ToString() => Name;

@@ -39,6 +39,7 @@ namespace LightKeeper.Game.UI
             foreach (var k in new[] { "porridge", "soup", "tart", "cooler", "stew", "shard", "thread", "seeds", "charm", "lantern", "note", "bucket", "salve" })
                 if (t.Contains(k)) return k;
             if (t.Contains("weed") || t.Contains("root") || t.Contains("herb")) return "herbs";
+            if (t == "stone") return "stone"; if (t == "wood") return "wood";   // the creek bed's materials
             return null;
         }
 

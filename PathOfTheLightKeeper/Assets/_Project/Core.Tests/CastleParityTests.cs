@@ -204,7 +204,9 @@ namespace LightKeeper.Core.Tests
         {
             var s = CastleState.New(data); var r = new CastleRules(data, s);
             Assert.IsFalse(r.CanRest, "no sleep before Farluck's story is done");
-            Assert.IsFalse(r.DugToday); r.MarkDug(); Assert.IsTrue(r.DugToday, "one dig a day");
+            Assert.IsFalse(r.DugToday); Assert.AreEqual(3, r.DigsLeft);
+            r.MarkDug(); r.MarkDug(); Assert.IsFalse(r.DugToday, "two digs leave one more"); Assert.AreEqual(1, r.DigsLeft);
+            r.MarkDug(); Assert.IsTrue(r.DugToday, "three digs a day (N8, Dec 3)");
             StringAssert.Contains("once Cecil's story", r.NotToday("dug"));
             s.farluckDone = true; s.farluckQuestDone = true; s.questDoneDay = s.day;   // home from Farluck, Cecil's story done
             Assert.IsTrue(r.CanRest);

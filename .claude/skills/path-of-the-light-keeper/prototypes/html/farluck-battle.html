@@ -291,7 +291,7 @@ body.inBattle { overflow: hidden; }
   <div class="win" id="helpWin" role="dialog" aria-label="How to play"><h3>How to play <button type="button" data-close>Close</button></h3>
     <p>Each turn you get <b>one free Move plus two actions</b>. You may Attack twice, but only one ability (or Combo) a round.</p>
     <p>Press an action in the bar, then tap a lit hex or a circled target. Hover a button or a Hero for a reminder.</p>
-    <p>Your <b>Crit Dice</b> roll on the field: a D20 to hit (beat the target's Defense), then the damage dice. A natural 20 is a crit and doubles the damage dice. A natural 1 misses and brings a Calamity.</p>
+    <p>Your <b>Crit Dice</b> roll on the field: a D20 to hit (beat the target's Defense), then the damage dice. A natural 20 is a crit and doubles the damage dice. A natural 1 misses and brings a Calamity. The Speed roll at the start of each round counts too: a natural 1 brings a Calamity and a natural 20 an Enhancement.</p><p><b>Fear</b> (0 to 10): at 3, 6 and 9 it is -1, -2 and -3 to your rolls, and at 6 foes get +1 to hit you. It rises when a foe rolls a natural 20 on you, when an ally is inspired, and when two or more foes crowd you as a round starts. It eases when you inspire a foe.</p>
     <p>Trees give cover, hills give +1 to hit from above, rocks block sight. The Chronicle keeps every roll.</p></div>
 </section>
 
@@ -492,6 +492,17 @@ const occupied = (c, r, except) => G.units.find(u => u.alive && u !== except && 
 const cur = () => G.order[G.turn];
 const enemiesOf = u => G.units.filter(x => x.alive && x.team !== u.team);
 const alliesOf = u => G.units.filter(x => x.alive && x.team === u.team);
+// Fear (N8, Dec 3): every Keeper has a Fear meter, 0 to 10, like the caves'. At 3, 6 and 9 it is -1, -2 and -3 to their
+// rolls, and at 6 or more foes are +1 to hit them. It rises when a foe rolls a natural 20 on them, when an ally is
+// inspired, and when two or more foes crowd them at the start of a round; it eases when a foe is inspired.
+// Gremlins, Rotfang and the red cloaks feel none (their own ways raise yours: see farluck-battle.html).
+const fears = u => !u.gremlin && !u.cloak && !u.boss;
+const fearPen = u => u.fear >= 9 ? 3 : u.fear >= 6 ? 2 : u.fear >= 3 ? 1 : 0;
+function addFear(u, d) {
+  if (!fears(u) || (d > 0 && !u.alive)) return null;
+  const was = u.fear || 0; u.fear = Math.max(0, Math.min(10, was + d));
+  return u.fear === was ? null : `${u.name}'s Fear ${u.fear > was ? 'rises' : 'eases'} to ${u.fear}`;
+}
 const stat = (u, k) => Math.max(0, (u.st[k] || 0) + (k === 'C' && u.fx.charm ? u.fx.charm[0] : 0));
 const timed = (t, [v, d]) => [v, d + (t === cur() ? 1 : 0)]; // a buff on the Hero whose turn it is lasts through their next turns too
 const strip = s => s.replace(/<[^>]+>/g, '');
@@ -533,7 +544,7 @@ function buildUnit(sp, team, i) {
   const life = R.life + 2 * R.grow;
   return { id: team + i, team, sp, role: sp.role, lf: sp.lf, branch: sp.branch, name: '', alive: true, c, r, life, max: life,
     def: 10 + (L.def || 0) + (R.def || 0), st, main: R.main, wRange: R.wRange, weapon: R.weapon, roleDmg: R.dmg || 0, color: R.color,
-    abs: [abOf(sp, 1), abOf(sp, 3)], cd: [0, 0], fx: {}, actions: 0, freeMove: false, abUsed: false, spent: false };
+    abs: [abOf(sp, 1), abOf(sp, 3)], cd: [0, 0], fx: {}, actions: 0, freeMove: false, abUsed: false, spent: false, fear: 0 };
 }
 function nameTeam(list, word) {
   const count = {}; list.forEach(u => count[u.role] = (count[u.role] || 0) + 1);
@@ -649,6 +660,7 @@ function mods(att, tgt, statKey, o = {}) {
   if (flanked(tgt, att)) add(2, 'flanking');
   if (tgt.fx.mark && tgt.team !== att.team) add(2, 'Marked');
   if (o.allyBonus && alliesOf(att).some(a => a !== att && dist(pos(a), pos(tgt)) === 1)) add(o.allyBonus, 'ally close');
+  add(-fearPen(att), 'Fear'); if (tgt.team !== att.team && fearPen(tgt) >= 2) add(1, 'afraid');
   let def = tgt.def; const dp = [];
   const dadd = (n, label) => { if (n) { def += n; dp.push(`${n > 0 ? '+' : ''}${n} ${label}`); } };
   if (tgt.fx.defUp) dadd(tgt.fx.defUp[0], 'guarded');
@@ -668,11 +680,12 @@ function floatOn(u, text, cls) {
   setTimeout(() => { G.floats = G.floats.filter(x => x !== f); draw(); }, 1500 * PACE[G.pace] + 200);
 }
 function hurt(t, n, src) {
-  const notes = [];
+  const notes = [], was = t.alive;
   if (src && src.team !== t.team) t.lastHitBy = src;
   t.life = Math.max(0, t.life - n);
   floatOn(t, '-' + n, 'dmg');
-  if (t.life === 0) { t.alive = false; t.out = 'ko'; notes.push(`${t.name} is inspired and gives up`); }
+  if (t.life === 0) { t.alive = false; t.out = 'ko'; notes.push(`${t.name} is inspired and gives up`);
+    if (was) for (const u of G.units) if (u.alive) { const f = addFear(u, u.team === t.team ? 1 : -1); if (f) notes.push(f); } }   // an ally down shakes you; a foe down steadies you
   if (src && src.alive && t.fx.thorns) { const d = rollDice([[t.fx.thornsN || 1, 6]]); notes.push(`thorns sting ${src.name} for ${d}`); const r = hurt(src, d, null); notes.push(...r); }
   return notes;
 }
@@ -711,6 +724,7 @@ async function strike(att, tgt, sp) {
     let gnote = '';
     if (tgt.fx.guard && dmg > 1) { dmg -= 1; delete tgt.fx.guard; gnote = ' (Defend took 1 off)'; }
     const notes = hurt(tgt, dmg, att);
+    if (r === 20) { const f = addFear(tgt, 1); if (f) notes.push(f); }   // a natural 20 shakes whoever it lands on
     res.lines.push(line + ` · <b>${crit ? (r === 20 ? 'NATURAL 20, max damage! ' : 'CRIT! ') : 'Hit, '}${dmg} damage</b>${gnote}${notes.length ? ' · ' + notes.join(' · ') : ''}`);
     if (crit && !att.boss) res.lines.push(enhancement(att));
     await sleep(reduce ? 0 : 120);
@@ -978,11 +992,15 @@ function startBout() {
 async function nextRound() {
   if (checkEnd()) return;
   G.round++;
-  G.order = G.units.filter(u => u.alive).map(u => ({ u, s: rng(20) + stat(u, 'S') - (u.fx.slow ? u.fx.slow[0] : 0) - (u.fx.last ? 40 : 0) + Math.random() }))
-    .sort((a, b) => b.s - a.s).map(x => x.u);
+  const rolled = G.units.filter(u => u.alive).map(u => { const d = rng(20); return { u, d, s: d + stat(u, 'S') - (u.fx.slow ? u.fx.slow[0] : 0) - (u.fx.last ? 40 : 0) + Math.random() }; });
+  G.order = [...rolled].sort((a, b) => b.s - a.s).map(x => x.u);
   G.order.forEach(u => { u.fx.last = false; if (u.fx.slow && --u.fx.slow[1] <= 0) delete u.fx.slow; });
-  log(null, [`Round ${G.round}: ${G.order.map(u => u.name).join(', ')}.`]);
-  G.turn = -1; return nextTurn();
+  G.turn = -1;
+  const L = [`Round ${G.round}: ${G.order.map(u => u.name).join(', ')}.`];
+  for (const { u, d } of rolled) if ((d === 1 || d === 20) && !u.boss) L.push(`${u.name} rolls a natural ${d} for Speed.`, d === 20 ? enhancement(u) : calamity(u));
+  for (const u of G.units) if (u.alive && enemiesOf(u).filter(e => dist(pos(e), pos(u)) === 1).length >= 2) { const f = addFear(u, 1); if (f) L.push(`Crowded by foes: ${f}.`); }
+  log(null, L);
+  return nextTurn();
 }
 async function nextTurn() {
   if (checkEnd()) return;
@@ -1236,7 +1254,7 @@ function abTip(a, u) {
 }
 function unitTip(u) {
   return `<b>${u.name}</b> <span class="t2">${u.lf} · ${u.branch}${u.team === 'B' ? ' · computer' : ''}</span>
-    <div>Life ${u.life}/${u.max} · Defense ${u.def} · Move ${moveRange(u)}</div>
+    <div>Life ${u.life}/${u.max} · Defense ${u.def} · Move ${moveRange(u)}${fears(u) ? ` · Fear ${u.fear || 0}` : ''}</div>
     <div>${'PESC'.split('').map(k => `${STATN[k]} ${stat(u, k)}`).join(' · ')}</div>
     <div class="t2">${u.weapon}: 1d6+${STATN[u.main]}${u.roleDmg ? '+1' : ''}, range ${u.wRange}</div>
     ${u.abs.map((a, i) => `<div class="ab"><b>${a.name}</b> <span class="t2">${u.cd[i] ? `resting ${u.cd[i]}` : 'ready'}${rangeTxt(a)}</span><div>${a.t}</div></div>`).join('')}
@@ -1373,7 +1391,7 @@ function hud() {
   card.hidden = false;
   const mine = actor.team === 'A' && !G.autoA, my = myTurn();
   $('actName').textContent = u.name; $('actSub').textContent = `${u.lf} · ${u.branch}${mine ? ' · your turn' : ''}`;
-  $('actBar').style.width = (100 * u.life / u.max) + '%'; $('actLife').textContent = `Life ${u.life} / ${u.max}`;
+  $('actBar').style.width = (100 * u.life / u.max) + '%'; $('actLife').textContent = `Life ${u.life} / ${u.max}${u.fear ? ` · Fear ${u.fear}` : ''}`;
   $('actStats').innerHTML = `<div title="Defense"><b>${u.def + (u.fx.defUp ? u.fx.defUp[0] : 0) + (u.fx.def ? u.fx.def[0] : 0)}</b>Def</div>` + 'PESC'.split('').map(k => `<div class="${k === u.main ? 'main' : ''}" title="${STATN[k]}"><b>${stat(u, k)}</b>${STATN[k].slice(0, 3)}</div>`).join('') + `<div title="Move"><b>${moveRange(u)}</b>Move</div>`;
   $('actTags').innerHTML = tagsHTML(u);
   $('pips').innerHTML = `<span class="pip ${u.freeMove ? 'on' : ''}" title="Free move"></span><span class="pipgap"></span>` + [0, 1].map(i => `<span class="pip ${i < (u.actions || 0) ? 'on' : ''}" title="Action"></span>`).join('');
@@ -1671,9 +1689,11 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
 //     -1 to hit for a round). Below half Life it calls 2 gremlins, once. At 0 Life it is inspired and limps away.
 //     Cecil helps once: the first time you drop below 10% Life he throws Snarp Root Salve, back up to half your Life.
 // The Creek Caves (mission 2, N8 2026-11-18): your Keeper is level 2 (cfg.level: one ability, the level 2 stat, Life +grow),
-// and the cave's Fear comes in as cfg.fear (0 to 10) and goes back out in the close message:
-//   3 to 5: -1 to your rolls; 6 to 8: -2, and foes +1 to hit; 9 or more: -3. +1 Fear every 3 rounds, +1 each time a red
-//   cloak hits you, -1 each time a foe is inspired. cfg.curse (the Fear sigil): -1 to hit.
+// and the cave's Fear comes in as cfg.fear (0 to 10) and goes back out in the close message. Fear works in every fight now
+// (N8, Dec 3; the rules are with fears() in the battle core): 3 to 5: -1 to your rolls; 6 to 8: -2, and foes +1 to hit;
+// 9 or more: -3. -1 each time a foe is inspired, +1 for a foe's natural 20 on you, +1 when two or more foes crowd you at
+// the start of a round. The foes' own ways: Rotfang's Screech +2, each red cloak hit +1, and in the caves +1 every 3 rounds.
+// cfg.curse (the Fear sigil): -1 to hit.
 //   "nest": two of Rotfang's kin in the Gremlin Nest.
 //   "cloaks": two Red Cloaks (12 Life, Defense 10, Ember Lash 1d6 + Energy 2 at range 2; tuned Nov 18 to about 51% to 57%
 //     solo wins at level 2, Fear 2 to 7, tools/sim_farluck_fights.mjs) by the Legion's seal, on a cave map:
@@ -1707,9 +1727,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
   }[FIGHT] || null;
   if (!TEXT) return;
   const CAVE = FIGHT === 'nest' || FIGHT === 'cloaks', LEVEL = cfg.level || 1;
-  G.fear = CAVE ? Math.max(0, Math.min(10, cfg.fear || 0)) : 0;
-  const fearPen = () => G.fear >= 9 ? 3 : G.fear >= 6 ? 2 : G.fear >= 3 ? 1 : 0;
-  const addFear = d => { G.fear = Math.max(0, Math.min(10, G.fear + d)); };
+  const youOfFear = () => G.units.find(u => u.team === 'A');   // your Keeper, whose Fear goes back to the caves
   document.title = 'Farluck Battle';
   $('battleView').style.setProperty('--role', ROLE_FRAME[cfg.role] || '#a8821f');
   document.querySelectorAll('#battleView .corner').forEach(c => c.innerHTML = cornerSVG(cfg.role));
@@ -1724,7 +1742,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
   };
   buildUnit = (sp, team, i) => {
     const u = baseBuild(sp, team, i);
-    if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; if (LEVEL >= 2) u.life = u.max = ROLES[sp.role].life + ROLES[sp.role].grow; else { u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life; }
+    if (team === 'A') { u.abs = [u.abs[0]]; u.cd = [0]; u.fear = CAVE ? Math.max(0, Math.min(10, cfg.fear || 0)) : 0; if (LEVEL >= 2) u.life = u.max = ROLES[sp.role].life + ROLES[sp.role].grow; else { u.st[sp.l2] -= 1; u.life = u.max = ROLES[sp.role].life; }
       if (FEAT === 'Hardy') u.life = u.max = u.max + 4;
       if (sp.weapon) { u.weapon = sp.weapon; u.wRange = sp.wRange || u.wRange; } if (sp.def) u.def += sp.def; if (sp.dmg) u.roleDmg += sp.dmg; if (sp.color) u.color = sp.color; }
     else if (FIGHT === 'rotfang' && i === 0) { // the boss
@@ -1756,20 +1774,18 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
     mods = (att, tgt, statKey, o = {}) => {
       const m = baseMods(att, tgt, statKey, o);
       const add = (n, label) => { if (n) { m.sum += n; m.parts.push(`${n > 0 ? '+' : ''}${n} ${label}`); } };
-      if (att.team === 'A') { add(-fearPen(), 'Fear'); if (cfg.curse) add(-1, 'Fear sigil'); }
-      else if (G.fear >= 6) add(1, 'Fear');
+      if (att.team === 'A' && cfg.curse) add(-1, 'Fear sigil');
       return m;
     };
     const baseHurt = hurt;
     hurt = (t, n, src) => {
       const was = t.alive, notes = baseHurt(t, n, src);
-      if (src && src.cloak && t.team === 'A' && n > 0) { addFear(1); notes.push(`Fear rises to ${G.fear}`); }
-      if (was && !t.alive && t.team === 'B') { addFear(-1); notes.push(`Fear eases to ${G.fear}`); }
+      if (src && src.cloak && t.team === 'A' && n > 0) { const f = addFear(t, 1); if (f) notes.push(f); }   // a red cloak's fire
       return notes;
     };
     const baseRound = nextRound;
     nextRound = async () => {
-      if (G.round > 0 && G.round % 3 === 0 && !G.over) { addFear(1); log(null, [`The dark presses closer. Fear ${G.fear}.`]); }
+      const y = youOfFear(); if (G.round > 0 && G.round % 3 === 0 && !G.over) { addFear(y, 1); log(null, [`The dark presses closer. Fear ${y.fear}.`]); }
       return baseRound();
     };
   }
@@ -1836,8 +1852,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
       if (!u.boss) return baseAi(u);
       const every = T.screech ?? 3; if (every && G.round % every === 2 % every && G.screech !== G.round) { // a Screech every third round, from round 2
         G.screech = G.round;
-        G.units.filter(x => x.team === 'A' && x.alive).forEach(x => x.fx.hit = [-1, 1]);
-        const L = ['<b>Screech!</b> A sour howl rings off the stones: your Keepers have -1 to hit for a round.']; say(u, L); log(u, L); draw(); await beat(1400, true); u.actions--;
+        const L = ['<b>Screech!</b> A sour howl rings off the stones: your Keepers have -1 to hit for a round, and their Fear rises.'];
+        G.units.filter(x => x.team === 'A' && x.alive).forEach(x => { x.fx.hit = [-1, 1]; const f = addFear(x, 2); if (f) L.push(f + '.'); }); say(u, L); log(u, L); draw(); await beat(1400, true); u.actions--;
       }
       const lives = new Map(G.units.filter(x => x.team === 'A').map(x => [x, x.life]));
       await baseAi(u);
@@ -1898,8 +1914,8 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
       const res = await strike(u, t, sp); L.push(...res.lines);
       if (guard && t.alive && !t.fx.guard) t.fx.guard = guard;
       if (ACT === 'Heavy Blow' && res.hit && t.alive) L.push(`${t.name}: ${shove(u, t, 2, 1)}.`);
-    } else if (ACT === 'Courage') { addFear(-2); u.fx.hitUp = timed(u, [1, 2]); L.push(`Courage: +1 to hit for 2 rounds${CAVE ? `, and Fear eases to ${G.fear}` : ''}.`); }
-    else if (ACT === 'Kind Hands') { const h = healUnit(u, rng(6)); addFear(-1); L.push(`Kind Hands: heals ${h}${CAVE ? `, and Fear eases to ${G.fear}` : ''}.`); }
+    } else if (ACT === 'Courage') { const f = addFear(u, -2); u.fx.hitUp = timed(u, [1, 2]); L.push(`Courage: +1 to hit for 2 rounds${f ? ', and ' + f : ''}.`); }
+    else if (ACT === 'Kind Hands') { const h = healUnit(u, rng(6)), f = addFear(u, -1); L.push(`Kind Hands: heals ${h}${f ? ', and ' + f : ''}.`); }
     else if (ACT === 'Herbal Poultice') { const h = healUnit(u, rng(8)), sick = !!u.fx.dot; delete u.fx.dot; L.push(`Herbal Poultice: heals ${h}${sick ? ' and cures the Plagued' : ''}.`); }
     else if (ACT === 'Shadowstep') { const d = dist(pos(u), spot); [u.c, u.r] = spot; u.fx.shadow = 1; L.push(`Shadowstep: vanishes and reappears ${d} hex${d > 1 ? 'es' : ''} away, +2 to hit this turn.`); }
     return L;
@@ -1937,7 +1953,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelecto
     b.innerHTML = `<div><h2>${won ? TEXT.win[0] : 'Knocked out'}</h2><p>${won ? TEXT.win[1] : TEXT.lose}${extra} ${G.round} rounds.</p>
       <button class="btn primary" type="button" id="newBtn">${won ? TEXT.back : 'Wake on the Comet'}</button></div>`;
     $('board').appendChild(b);
-    const msg = { type: 'cq-battle-close', won, fight: FIGHT, ...(FIGHT === 'garden' ? { plots: PLOTS.map(p => p.left) } : {}), ...(CAVE ? { fear: G.fear } : {}) };
+    const msg = { type: 'cq-battle-close', won, fight: FIGHT, ...(FIGHT === 'garden' ? { plots: PLOTS.map(p => p.left) } : {}), ...(CAVE ? { fear: youOfFear().fear || 0 } : {}) };
     $('newBtn').onclick = () => { if (parent !== window) parent.postMessage(msg, '*'); else { b.remove(); location.reload(); } };
     parent.postMessage({ type: 'cq-battle', won, fight: FIGHT }, '*');
   };

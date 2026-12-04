@@ -110,7 +110,9 @@ namespace LightKeeper.PlayModeTests
                 Assert.IsTrue(a.Visible.Any(h => h.Id == "garden"), "the garden path shows at dusk");
                 void Do(string verb, string spot) { view.SetVerb(verb); view.ClickSpot(a.Scene.HotSpot(spot)); view.Arrive(); }
                 Do("Walk", "garden"); Assert.AreEqual("garden", a.Scene.Id);
-                Assert.AreEqual("farluck-garden", view.PaintingName());
+                Assert.AreEqual("farluck-garden-night", view.PaintingName(), "dusk on every outdoor screen until the finale (N8, Dec 3)");
+                Do("Walk", "west"); Assert.AreEqual("farluck-yard-cleared-night", view.PaintingName(), "and the yard is at dusk too");
+                Do("Walk", "garden");
                 Do("Use", "plots");
                 yield return WaitForScene("Sparring3v3_Prototype");
                 var battle = Object.FindAnyObjectByType<SparringBattle>();
@@ -122,7 +124,7 @@ namespace LightKeeper.PlayModeTests
                 view = Object.FindAnyObjectByType<FarluckView>(); a = view.Adv;
                 Assert.IsTrue(a.Flags.Contains("garden"));
                 Assert.AreEqual(5, a.PackCount("Char Bean")); Assert.AreEqual(4, a.PackCount("Jeewa"));
-                Assert.AreEqual("farluck-garden-garden", view.PaintingName());
+                Assert.AreEqual("farluck-garden-garden-night", view.PaintingName());
                 Do("Walk", "west"); Do("Use", "house"); view.Answer(0);  // home by the hearth
                 yield return WaitForScene("CastleComet");
                 var cc = GameSave.Load().castle;
@@ -175,7 +177,7 @@ namespace LightKeeper.PlayModeTests
 
         /// <summary>
         /// Mission 2: from Cecil's yard up the dry creek bed to the cave mouth, through the gap into the Creek Caves, into the
-        /// dark Fork Hall (the dark and the Fear meter show), Cecil's Charm, then the red cloaks' fight on its cave map.
+        /// dark Fork Hall (the dark and the Fear meter show), a day trip after the finale, then the red cloaks' fight on its cave map.
         /// </summary>
         [UnityTest]
         public IEnumerator IntoTheCreekCaves()
@@ -186,7 +188,7 @@ namespace LightKeeper.PlayModeTests
             var c = save.castle; c.started = true; c.built.AddRange(new[] { "barracks", "scrap" }); c.farluckDone = true; c.farluckQuestDone = true; c.questDoneDay = 1; c.day = 4;   /* 3 days after the finale: the caves are open (N8, Nov 25) */ c.returnShards = 1; c.anchors.Add("farluck-hearth");
             foreach (var f in new[] { "met", "cleared", "gifts", "hearth", "thread", "ankle", "bucketA", "bucketB", "wellWon", "hauled", "carried", "souped", "salved", "maple", "snarp", "story", "dusk", "garden", "creekSeen", "thread2", "rotfang", "yardBack", "done" })
                 c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = f, n = 1 });
-            c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = "level", n = 2 }); c.farluckKept.Add(new LightKeeper.Core.Castle.Count { k = "Cecil's Charm", n = 1 });
+            c.farluckFlags.Add(new LightKeeper.Core.Castle.Count { k = "level", n = 2 });
             save.Save();
             try
             {
@@ -196,7 +198,11 @@ namespace LightKeeper.PlayModeTests
                 yield return WaitForScene(FarluckView.SceneName);
                 var view = Object.FindAnyObjectByType<FarluckView>(); var a = view.Adv;
                 void Do(string verb, string spot) { view.SetVerb(verb); view.ClickSpot(a.Scene.HotSpot(spot)); view.Arrive(); }
+                Assert.IsFalse(a.Night, "a later trip is day, though dusk fell at the end of Cecil's story (N8, Dec 3)");
                 Do("Walk", "east"); Do("Walk", "east"); Do("Walk", "creekbed"); Assert.AreEqual("creek", a.Scene.Id);
+                Do("Walk", "west"); Assert.AreEqual("spring", a.Scene.Id);
+                Assert.Greater(a.HeroX, 480, "back from the creek bed, you stand by it on the right, not at the left (N8, Dec 3)");
+                Do("Walk", "creekbed"); Assert.AreEqual("creek", a.Scene.Id);
                 Assert.IsTrue(a.Visible.Any(h => h.Id == "upstream"), "the path into the hills after the finale");
                 Do("Walk", "upstream"); Assert.AreEqual("cavemouth", a.Scene.Id); Assert.AreEqual("farluck-cavemouth", view.PaintingName());
                 Do("Walk", "gap"); Assert.AreEqual("cave-gap", a.Scene.Id); Assert.IsTrue(a.CaveLit, "daylight at the Boulder Gap");
@@ -204,7 +210,6 @@ namespace LightKeeper.PlayModeTests
                 Assert.AreEqual("cave-fork", a.Scene.Id); Assert.IsFalse(a.CaveLit, "Fork Hall is dark");
                 yield return null;
                 var dark = GameObject.Find("Dark"); Assert.IsNotNull(dark); Assert.IsTrue(dark.activeInHierarchy, "the dark shows");
-                int before = a.Fear; a.UseCharm(); Assert.AreEqual(System.Math.Max(0, before - 2), a.Fear, "Cecil's Charm eases Fear");
                 Assert.AreEqual("farluck-cave-fork", view.PaintingName());
 
                 SparringBattle.Farluck = true; SparringBattle.FarluckKind = "cloaks"; SparringBattle.FarluckLevel = 2; SparringBattle.FarluckFear = 4; SparringBattle.FarluckCurse = false;

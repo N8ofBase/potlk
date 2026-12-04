@@ -68,7 +68,7 @@ namespace LightKeeper.Core.Tests
                 }
                 Assert.AreEqual((bool)e["won"], f.Won, where + " won");
                 Assert.AreEqual(I(e["rounds"]), b.Round, where + " rounds");
-                if (e["fear"] != null) Assert.AreEqual(I(e["fear"]), f.Fear, where + " Fear");
+                if (e.TryGetValue("fear", out var fe) && fe != null) Assert.AreEqual(I(fe), f.Fear, where + " Fear");
                 if (e["plots"] is List<object> plots) CollectionAssert.AreEqual(plots.Select(I).ToList(), f.Plots.Select(p => p.Left).ToList(), where + " plots");
                 foreach (var endO in L(e["end"]))
                 {
